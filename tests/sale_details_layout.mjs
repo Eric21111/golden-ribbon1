@@ -38,7 +38,13 @@ assert.match(form, /setError\('Select a reason\.'\)/, 'and says what is missing 
 assert.match(form, /label="Cancel"[\s\S]*label="Review void"/, 'Cancel | Review void side by side');
 // the same call, the same checks and the same confirmation as before
 assert.ok(form.includes("await voidCashierSaleItem(item, count, reason, reason === 'Other' ? note.trim() : '');"));
-assert.ok(form.includes("count > 0 && count <= item.quantity && !!reason && (reason !== 'Other' || !!note.trim())"));
+assert.ok(form.includes("const count = acceptedVoidQuantity(quantity, item.quantity);"));
+assert.ok(form.includes("const accepted = acceptedVoidQuantity(quantity, item.quantity);"));
+assert.ok(form.includes("count != null && !!reason && (reason !== 'Other' || !!note.trim())"));
+assert.ok(form.includes('function acceptedVoidQuantity'));
+assert.ok(form.includes('/^' + '\\d+$/.test(quantity)'));
+assert.ok(form.includes('count > 0 && count <= sold'));
+assert.equal(form.includes('/^d+$/'), false);
 assert.ok(form.includes("'Void this item?'") && form.includes("{ confirm: 'Confirm void', tone: 'danger' }"));
 assert.ok(form.includes("const reasons = ['Wrong item', 'Wrong quantity', 'Duplicate entry', 'Customer changed order', 'Order cancelled', 'Other'];"), 'the same reasons');
 assert.match(form, /if \(profile\?\.role !== 'cashier' \|\| profile\.id !== cashierId\) return null;/, 'only the sale\'s own cashier');

@@ -77,7 +77,25 @@ for (const invalid of ['ExistingBetaPassword', '12345', '1234567', '12a456', ' 1
   assert.equal((await send('valid',invalid)).status,400);
 }
 assert.equal(closed,1);assert.equal(revoked,1);
-console.log('PIN input, verified account, incorrect credentials and rejection of beta passwords and invalid PINs passed.');
+const beforeClose=closed;
+const preflight=await handler(new Request('https://test.invalid',{
+  method:'OPTIONS',
+  headers:{
+    Origin:'http://localhost',
+    'Access-Control-Request-Method':'POST',
+    'Access-Control-Request-Headers':'authorization, x-client-info, apikey, content-type, x-gr-half-egg',
+  },
+}));
+assert.equal(preflight.status,200);
+assert.equal(closed,beforeClose,'preflight does not close a shift');
+const allow=preflight.headers.get('access-control-allow-headers')??'';
+for (const name of ['authorization','x-client-info','apikey','content-type','x-gr-half-egg']) {
+  assert.match(allow, new RegExp(name));
+}
+assert.match(preflight.headers.get('access-control-allow-methods')??'', /POST/);
+assert.match(readFileSync('supabase/functions/employee-admin/index.ts','utf8'), /x-gr-half-egg/);
+assert.match(readFileSync('src/lib/supabase.ts','utf8'), /x-gr-half-egg/);
+console.log('PIN input, verified account, incorrect credentials, invalid PINs, and End Shift CORS preflight passed.');
 
 // Validate at the service boundary as well as in the form.
 let authCalls=0;

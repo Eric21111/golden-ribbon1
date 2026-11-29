@@ -39,12 +39,58 @@ export async function reopenCashierShift(reason: string): Promise<string> {
   return data;
 }
 
+function safeEndShiftMessage(message: unknown, credential: string): string | null {
+  if (typeof message !== 'string') return null;
+  const text = message.trim();
+  if (!text || text.length > 240) return null;
+  if (credential && text.includes(credential)) return null;
+  if (/bearer\s+\S|sb_secret|service_role|eyJ[A-Za-z0-9_-]{10,}/i.test(text)) return null;
+  return text;
+}
+
+function endShiftStatusMessage(status: number): string {
+  if (status === 401) return 'Your session expired. Sign in again.';
+  if (status === 403) return 'Incorrect six-digit PIN.';
+  if (status === 400) return 'Enter your current six-digit PIN.';
+  if (status === 409) return 'Unable to start closing this shift. Refresh its status.';
+  if (status === 429) return 'Too many attempts. Try again later.';
+  if (status === 503) return 'Could not confirm End Shift. Refresh the shift status before retrying.';
+  if (status > 0) return `End Shift was rejected (HTTP ${status}). Refresh the shift status.`;
+  return 'Unable to confirm End Shift. Check your connection and shift status.';
+}
+
+/** Distinguishes a failed request, an HTTP rejection, and a function failure. Never includes the PIN or token. */
+async function endShiftInvokeError(error: unknown, credential: string): Promise<Error> {
+  const name = error instanceof Error ? error.name : '';
+  if (name === 'FunctionsFetchError') {
+    return new Error('Unable to reach End Shift. Check your connection and try again.');
+  }
+  if (name === 'FunctionsRelayError') {
+    return new Error('End Shift could not be reached. Try again in a moment.');
+  }
+  const context = error && typeof error === 'object' && 'context' in error
+    ? (error as { context?: unknown }).context
+    : undefined;
+  const response = context instanceof Response ? context : null;
+  if (name === 'FunctionsHttpError' || response) {
+    let bodyMessage: string | null = null;
+    if (response) {
+      try {
+        const body = await response.clone().json() as { message?: unknown };
+        bodyMessage = safeEndShiftMessage(body?.message, credential);
+      } catch {
+        bodyMessage = null;
+      }
+    }
+    if (bodyMessage) return new Error(bodyMessage);
+    return new Error(endShiftStatusMessage(response?.status ?? 0));
+  }
+  return new Error('Unable to confirm End Shift. Check your connection and shift status.');
+}
+
 async function readBeginCashierShiftClose(shiftId: string, credential: string): Promise<ShiftCloseBeginResult> {
   const {data,error} = await supabase.functions.invoke('confirm-end-shift',{body:{shiftId,credential}});
-  if (error) {
-    const body = await error.context?.json?.().catch(() => null);
-    throw new Error(body?.message ?? 'Unable to confirm End Shift. Check your connection and shift status.');
-  }
+  if (error) throw await endShiftInvokeError(error, credential);
   return data as ShiftCloseBeginResult;
 }
 

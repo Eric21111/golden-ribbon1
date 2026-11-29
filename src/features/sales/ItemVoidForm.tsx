@@ -14,6 +14,14 @@ import { voidCashierSaleItem, type SaleItem } from '@/services/saleService';
 const reasons = ['Wrong item', 'Wrong quantity', 'Duplicate entry', 'Customer changed order', 'Order cancelled', 'Other'];
 const reasonOptions = [{ label: 'Select a reason', value: '' }, ...reasons.map((reason) => ({ label: reason, value: reason }))];
 
+/** Whole sale quantities only. The preview and Review void both use this check. */
+export function acceptedVoidQuantity(quantity: string, sold: number): number | null {
+  if (!/^\d+$/.test(quantity)) return null;
+  const count = Number(quantity);
+  if (!(count > 0 && count <= sold)) return null;
+  return count;
+}
+
 /**
  * "Void item" at the end of a receipt line: a small red icon button that opens a bottom sheet (item, quantity stepper, reason, Cancel | Review void),
  * so the receipt itself stays clean. The checks, the confirmation and the voidCashierSaleItem call are exactly as before.
@@ -29,14 +37,15 @@ export function ItemVoidForm({ item, name, cashierId }: { item: SaleItem; name: 
   const [pending, setPending] = useState(false);
   const locked = useRef(false);
   if (profile?.role !== 'cashier' || profile.id !== cashierId) return null;
-  const count = Number(quantity);
-  const valid = /^\d+$/.test(quantity) && count > 0 && count <= item.quantity && !!reason && (reason !== 'Other' || !!note.trim());
+  const typed = Number(quantity);
+  const count = acceptedVoidQuantity(quantity, item.quantity);
+  const valid = count != null && !!reason && (reason !== 'Other' || !!note.trim());
   const close = () => {
     if (pending) return;
     setEditing(false);
     setError('');
   };
-  async function submit() {
+  async function submit(count: number) {
     if (locked.current) return;
     locked.current = true;
     setPending(true);
@@ -55,7 +64,8 @@ export function ItemVoidForm({ item, name, cashierId }: { item: SaleItem; name: 
   }
   // The red button is always solid; pressing it with something missing says what, instead of a faded button that explains nothing.
   const review = () => {
-    if (!(/^d+$/.test(quantity) && count > 0 && count <= item.quantity)) {
+    const accepted = acceptedVoidQuantity(quantity, item.quantity);
+    if (accepted == null) {
       setError(`Enter a quantity from 1 to ${item.quantity}.`);
       return;
     }
@@ -69,18 +79,18 @@ export function ItemVoidForm({ item, name, cashierId }: { item: SaleItem; name: 
     }
     setError('');
     confirmAction(
-      'Void this item?', `${count} × ${name}
-Deduct ${formatMoney(item.unit_price * count)} from this sale and restore its stock.
+      'Void this item?', `${accepted} × ${name}
+Deduct ${formatMoney(item.unit_price * accepted)} from this sale and restore its stock.
 Reason: ${reason === 'Other' ? note : reason}`,
-      () => void submit(), { confirm: 'Confirm void', tone: 'danger' }
+      () => void submit(accepted), { confirm: 'Confirm void', tone: 'danger' }
     );
   };
   const step = (delta: number) => {
-    const current = Number.isFinite(count) && count > 0 ? count : 1;
+    const current = Number.isFinite(typed) && typed > 0 ? typed : 1;
     setQuantity(String(Math.min(item.quantity, Math.max(1, current + delta))));
   };
-  const atMin = pending || count <= 1;
-  const atMax = pending || count >= item.quantity;
+  const atMin = pending || typed <= 1;
+  const atMax = pending || typed >= item.quantity;
   return (
     <>
       <Pressable
@@ -126,7 +136,7 @@ Reason: ${reason === 'Other' ? note : reason}`,
             <TextInput placeholder="Enter the reason" placeholderTextColor={managerColors.subtext} accessibilityLabel="Other reason" value={note} onChangeText={(value) => { setError(''); setNote(value); }} editable={!pending} maxLength={250} style={styles.input} />
           ) : null}
 
-          {valid ? <Text style={styles.deduct}>Deducts {formatMoney(item.unit_price * count)} from this sale and restores its stock.</Text> : null}
+          {valid && count != null ? <Text style={styles.deduct}>Deducts {formatMoney(item.unit_price * count)} from this sale and restores its stock.</Text> : null}
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
 
           <View style={styles.actions}>
