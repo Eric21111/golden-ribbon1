@@ -17,7 +17,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `);
 for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace('create extension if not exists pgcrypto;', ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace('create extension if not exists pgcrypto;', ''));
 }
 
 const owner = '10000000-0000-4000-8000-000000000001';

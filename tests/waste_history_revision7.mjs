@@ -109,11 +109,11 @@ assert.match(
   /WasteHistoryScreen/,
 );
 assert.match(
-  readFileSync('supabase/migrations/20261117150000_waste_history_branch_and_main.sql', 'utf8'),
+  readFileSync('supabase/migrations/20261117150000_waste_history_branch_and_main.sql', 'utf8').replace(/\r\n/g, '\n'),
   /scope' = 'main'/,
 );
 assert.match(
-  readFileSync('supabase/migrations/20261117150000_waste_history_branch_and_main.sql', 'utf8'),
+  readFileSync('supabase/migrations/20261117150000_waste_history_branch_and_main.sql', 'utf8').replace(/\r\n/g, '\n'),
   /main_inventory/,
 );
 
@@ -129,7 +129,7 @@ await db.exec(`
 `);
 for (const file of readdirSync('supabase/migrations').filter((name) => name.endsWith('.sql')).sort()) {
   await db.exec(
-    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''),
+    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''),
   );
 }
 

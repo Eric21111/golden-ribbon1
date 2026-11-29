@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 const MIGRATION = '20261023110000_save_product_stock_uses.sql';
-const migrationSrc = readFileSync(`supabase/migrations/${MIGRATION}`, 'utf8');
+const migrationSrc = readFileSync(`supabase/migrations/${MIGRATION}`, 'utf8').replace(/\r\n/g, '\n');
 const code = migrationSrc.replace(/--[^\n]*/g, '');
 
 // ---------------------------------------------------------------- 0. static: additive, scoped, locking design
@@ -40,7 +40,7 @@ const code = migrationSrc.replace(/--[^\n]*/g, '');
     '20261123120000_piece_half_step_stock_uses.sql',
   ];
   for (const later of readdirSync('supabase/migrations').filter((f) => f > MIGRATION && !KNOWN_FOLLOW_UPS.includes(f))) {
-    const text = readFileSync(`supabase/migrations/${later}`, 'utf8').replace(/--[^\n]*/g, '');
+    const text = readFileSync(`supabase/migrations/${later}`, 'utf8').replace(/\r\n/g, '\n').replace(/--[^\n]*/g, '');
     assert.doesNotMatch(text, /function public\.(create|update)_complete_product/i, `${later} redefines a product RPC`);
   }
 }
@@ -59,7 +59,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `);
 for (const file of readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 }
 
 const id = (n) => `53000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

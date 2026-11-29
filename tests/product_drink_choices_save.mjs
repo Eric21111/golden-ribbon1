@@ -9,13 +9,13 @@ const strip = (text) => text.replace(/--[^\n]*/g, '').replace(/comment on [\s\S]
 
 // ---------------------------------------------------------------- 0. static: additive and scoped
 {
-  const table = strip(readFileSync(`supabase/migrations/${TABLE_MIGRATION}`, 'utf8'));
+  const table = strip(readFileSync(`supabase/migrations/${TABLE_MIGRATION}`, 'utf8').replace(/\r\n/g, '\n'));
   assert.doesNotMatch(table, /\bdrop\b|\bupdate public\.|\bdelete from\b|\binsert into\b|create (or replace )?function/i);
   assert.deepEqual([...table.matchAll(/alter table (public\.\w+)/gi)].map((m) => m[1]), ['public.product_drink_choices'], 'the only table altered is the new one (to enable row level security)');
   assert.equal((table.match(/create table/gi) ?? []).length, 1);
   assert.match(table, /revoke all on public\.product_drink_choices from public, anon, authenticated;\s*grant select on public\.product_drink_choices to authenticated;/);
 
-  const save = strip(readFileSync(`supabase/migrations/${SAVE_MIGRATION}`, 'utf8'));
+  const save = strip(readFileSync(`supabase/migrations/${SAVE_MIGRATION}`, 'utf8').replace(/\r\n/g, '\n'));
   assert.doesNotMatch(save, /confirm_sale|\balter table\b|\bcreate table\b|\bcreate (unique )?index\b/i);
   assert.equal((save.match(/drop function if exists/gi) ?? []).length, 2, 'only the two product RPCs are replaced');
   assert.match(save, /p_stock_uses jsonb default null,\s*p_drink_choices jsonb default null\s*\)/);
@@ -41,7 +41,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `);
 for (const file of readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 }
 
 const id = (n) => `59000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

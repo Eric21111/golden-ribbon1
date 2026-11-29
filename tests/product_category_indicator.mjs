@@ -57,7 +57,8 @@ pin('app/(manager)/manager/products/index.tsx', /options=\{CATEGORY_CHIPS\}/, 'c
 pin('src/features/inventory/InventoryListItem.tsx', /\{\.\.\.categoryRowProps\(item\.product\.product_category\)\}/, 'owner + manager inventory rows');
 pin('app/(manager)/manager/inventory/index.tsx', /\{\.\.\.categoryRowProps\(item\.product\.product_category\)\}/, 'manager inventory list');
 pin('app/(manager)/manager/inventory/index.tsx', /\{\.\.\.categoryRowProps\(selected\.product\.product_category\)\}/, 'stock details');
-pin('app/(manager)/manager/catalog.tsx', /<CategoryIcon category=\{item\.product\.product_category\}/, 'branch catalog');
+pin('app/(manager)/manager/catalog.tsx', /<CategoryIcon category=\{row\.product\.product_category\}/, 'branch catalog details');
+pin('app/(manager)/manager/catalog.tsx', /\{\.\.\.categoryRowProps\(item\.product\.product_category\)\}/, 'branch catalog rows');
 pin('src/features/pos/PosProductRow.tsx', /getCategoryIndicator\(item\.product\.product_category\)/, 'cashier POS rows');
 assert.doesNotMatch(read('src/features/pos/PosProductRow.tsx'), /name="fast-food-outline"/, 'the fixed POS icon is gone');
 pin('src/features/stock/QuantityListScreen.tsx', /<CategoryIcon category=\{row\.category\}/, 'cashier local purchase and create return');
@@ -71,7 +72,7 @@ pin('src/features/products/recipePreviewData.ts', /category: product\.category \
 const service = read('src/services/inventoryService.ts');
 assert.match(service, /product_category: categories\.get\(row\.product_id\) \?\? null/);
 assert.match(service, /from\('products'\)\.select\('id, product_category'\)/);
-assert.match(service, /if \(error \|\| !data\) return new Map\(\);/, 'icons are decoration: a failed category read still loads the list');
+assert.match(service, /catch \{\s*return new Map\(\);\s*\}/, 'icons are decoration: a failed category read still loads the list');
 assert.equal((service.match(/listCashierProductCategories\(\)/g) ?? []).length, 3, 'defined once, used by the POS and local-purchase lists');
 
 // ---- the BBQ stick is drawn in code, and every place that shows a category icon can draw it

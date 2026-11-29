@@ -21,7 +21,7 @@ assert.match(readFileSync('src/features/products/CreateProductWizard.tsx', 'utf8
 assert.match(readFileSync('src/features/products/EditProductWizard.tsx', 'utf8'), /NonReturnableField/);
 assert.match(readFileSync('app/(manager)/manager/products/index.tsx', 'utf8'), /setProductNonReturnable/);
 assert.equal(existsSync('app/(cashier)/cashier/local-purchase.tsx'), true);
-assert.match(readFileSync('app/(cashier)/cashier/dashboard.tsx', 'utf8'), /local-purchase/);
+assert.match(readFileSync('app/(cashier)/cashier/inventory.tsx', 'utf8'), /local-purchase/);
 assert.match(readFileSync('app/(cashier)/_layout.tsx', 'utf8'), /local-purchase/);
 
 const names = readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort();
@@ -50,7 +50,7 @@ await db.exec(`
 `);
 for (const file of names) {
   await db.exec(
-    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''),
+    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''),
   );
 }
 
@@ -87,6 +87,7 @@ await db.exec(`
   insert into public.branch_inventory(branch_id,product_id,quantity_on_hand) values
     ('${main}','${drink}',100),('${main}','${meal}',50),('${main}','${pares}',0),('${main}','${bbq}',40),
     ('${branch}','${drink}',5),('${branch}','${meal}',3),('${branch}','${bbq}',7);
+  update public.products set product_category = 'drinks' where id = '${drink}';
 `);
 
 const asUser = async (userId, work) => {
@@ -111,7 +112,7 @@ const qty = async (branchId, productId) =>
 // Catalog lists only non-returnable PCS
 const catalog = await asUser(cashier, () => db.query('select * from public.list_cashier_local_purchase_catalog()'));
 assert.equal(catalog.rows.some((r) => r.product_id === drink), true);
-assert.equal(catalog.rows.some((r) => r.product_id === bbq), true);
+assert.equal(catalog.rows.some((r) => r.product_id === bbq), false, 'a cashier local-purchase list is drinks only');
 assert.equal(catalog.rows.some((r) => r.product_id === meal), false);
 
 // Local purchase increases branch stock without touching Main

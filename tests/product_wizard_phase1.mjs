@@ -53,7 +53,10 @@ const pricingSrc = read('src/features/products/BranchPricingStep.tsx');
     }
     assert.match(block, /productCategory:/, `${name}: category is saved for the stock and drink pickers`);
     for (const required of ['name:', 'sku:', 'description:', 'default_price:', 'variants:', 'closingStockBehavior:', 'isNonReturnable', 'stockUses:', 'drinkChoices:']) {
-      assert.ok(block.includes(required), `${name}: submit values keep ${required}`);
+      const present = required === 'stockUses:'
+        ? block.includes('stockUses:') || block.includes('stockUses,')
+        : block.includes(required);
+      assert.ok(present, `${name}: submit values keep ${required}`);
     }
   }
   console.log('phase1 unsaved-category notice removed: ok');
@@ -115,7 +118,7 @@ const pricingSrc = read('src/features/products/BranchPricingStep.tsx');
   assert.doesNotMatch(indexSrc, /onClose=\{\(\) => setCreateOpen\(false\)\}/, 'create sheet no longer closes unconditionally');
   assert.doesNotMatch(indexSrc, /onClose=\{\(\) => setEditProduct\(null\)\}/, 'edit sheet no longer closes unconditionally');
   assert.match(indexSrc, /decideClose\(\{ dirty: createDirtyRef\.current, submitting: isSubmitting \}\)/);
-  assert.match(indexSrc, /decideClose\(\{ dirty: editDirtyRef\.current, submitting: isEditSubmitting \}\)/);
+  assert.match(indexSrc, /decideClose\(\{ dirty: editDirtyRef\.current, submitting: isEditSubmitting \|\| isArchiving \}\)/);
   assert.match(indexSrc, /confirmAction\(DISCARD_DIALOG\.title, DISCARD_DIALOG\.message, closeNow/);
   assert.match(indexSrc, /onDirtyChange=\{\(dirty\) => \{\s*createDirtyRef\.current = dirty;/);
   assert.match(indexSrc, /onDirtyChange=\{\(dirty\) => \{\s*editDirtyRef\.current = dirty;/);

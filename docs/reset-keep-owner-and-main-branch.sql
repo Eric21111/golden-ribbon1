@@ -65,10 +65,12 @@ insert into reset_scope(table_name, action) values
   ('product_stock_uses', 'clear'),
   ('product_variants', 'clear'),
   ('products', 'clear'),
+  ('cashier_drink_creations', 'clear'),
   ('branches', 'keep_main'),
   ('profiles', 'keep_accounts'),
   ('sale_pricing_program_settings', 'keep_all'),
-  ('archive_settings', 'keep_all');
+  ('archive_settings', 'keep_all'),
+  ('inventory_feature_settings', 'keep_all');
 
 create temporary table reset_keep (
   kind text primary key, id uuid not null, label text not null

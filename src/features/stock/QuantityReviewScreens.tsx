@@ -1,5 +1,6 @@
 import { StockUnitHint } from '@/components/StockUnitHint';
 import Ionicons from '@react-native-vector-icons/ionicons';
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FormField } from '@/components/FormField';
@@ -64,10 +65,13 @@ export function QuantityReviewScreen({
   onNotesChange,
   notesMaxLength,
   notesLocked = false,
+  showNotes = true,
+  details,
   formError,
   lockedNote,
   canEdit = true,
   onBack,
+  onHeaderBack,
   confirmLabel = 'Confirm',
   confirming,
   onConfirm,
@@ -81,11 +85,17 @@ export function QuantityReviewScreen({
   onNotesChange: (value: string) => void;
   notesMaxLength: number;
   notesLocked?: boolean;
+  /** Local purchase and returns keep the notes field. A flow with no notes hides it. */
+  showNotes?: boolean;
+  /** Read-only facts shown above the lines, such as price and branch. */
+  details?: ReactNode;
   formError?: string | null;
   /** A request that was already saved and is waiting to be retried: read-only, only the retry button. */
   lockedNote?: string | null;
   canEdit?: boolean;
   onBack: () => void;
+  /** Header back. Defaults to the screen history when omitted. */
+  onHeaderBack?: () => void;
   confirmLabel?: string;
   confirming: boolean;
   onConfirm: () => void;
@@ -93,15 +103,16 @@ export function QuantityReviewScreen({
   return (
     <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
       <View style={styles.layout}>
-        <ManagerScreenHeader title={title} subtitle={subtitle} showBack />
+        <ManagerScreenHeader title={title} subtitle={subtitle} showBack onBack={onHeaderBack} />
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
+          {details}
           <LineList lines={lines} quantityCaption={quantityCaption} />
-          <FormField
+          {showNotes ? <FormField
             label="Notes (optional)"
             value={notes}
             onChangeText={onNotesChange}
@@ -111,7 +122,7 @@ export function QuantityReviewScreen({
             accentColor={managerColors.royalBlue}
             labelStyle={styles.fieldLabel}
             style={styles.fieldInput}
-          />
+          /> : null}
           {formError ? <Text style={styles.error}>{formError}</Text> : null}
           {lockedNote ? <Text style={styles.lockedNote}>{lockedNote}</Text> : null}
         </ScrollView>
@@ -145,7 +156,9 @@ export function QuantityDoneScreen({
   lines,
   quantityCaption,
   doneLabel,
+  note = null,
   onDone,
+  onHeaderBack,
 }: {
   title: string;
   subtitle: string;
@@ -154,12 +167,14 @@ export function QuantityDoneScreen({
   lines: ReviewLine[];
   quantityCaption: string;
   doneLabel: string;
+  note?: string | null;
   onDone: () => void;
+  onHeaderBack?: () => void;
 }) {
   return (
     <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
       <View style={styles.layout}>
-        <ManagerScreenHeader title={title} subtitle={subtitle} showBack />
+        <ManagerScreenHeader title={title} subtitle={subtitle} showBack onBack={onHeaderBack} />
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
           <View style={styles.hero}>
             <View style={styles.heroIcon}>
@@ -167,6 +182,7 @@ export function QuantityDoneScreen({
             </View>
             <Text style={styles.heroText}>{heading}</Text>
           </View>
+          {note ? <Text style={styles.error}>{note}</Text> : null}
           {lines.length > 0 ? <LineList lines={lines} quantityCaption={quantityCaption} /> : null}
         </ScrollView>
         <View style={styles.footer}>

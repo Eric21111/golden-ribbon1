@@ -11,7 +11,7 @@ create table auth.sessions(id uuid primary key,user_id uuid references auth.user
 create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 grant usage on schema public,auth to authenticated; grant execute on function auth.uid() to authenticated;`);
 for(const file of readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')).sort())
- await db.exec(readFileSync(`supabase/migrations/${file}`,'utf8').replace(/create extension if not exists pgcrypto;/g,''));
+ await db.exec(readFileSync(`supabase/migrations/${file}`,'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g,''));
 const id=n=>`81100000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const owner=id(1),manager=id(2),cashier=id(3),branch=id(4),product=id(5);
 await db.exec("insert into public.branches(name,code,is_main_branch) values ('Main Branch','MAIN',true) on conflict do nothing");
@@ -44,7 +44,10 @@ assert.equal((await snapshot()).quantity,10);assert.equal(await total(),1);
 await assert.rejects(correct(cashier,[...up.slice(0,4),11,...up.slice(5)]),/different correction/);
 await assert.rejects(correct(manager,await request(9,'correction-manager-001')),/Active cashier/);
 await assert.rejects(correct(owner,await request(9,'correction-owner-001')),/Active cashier/);
-for(const value of [-1,0.5,1000000,'NaN']) await assert.rejects(correct(cashier,await request(value,'invalid-value-key-001')),/valid whole/);
+await assert.rejects(correct(cashier,await request(-1,'invalid-value-key-neg1')),/exact half-step|out of range/);
+await assert.rejects(correct(cashier,await request(0.5,'invalid-value-key-half')),/not enabled yet/);
+await assert.rejects(correct(cashier,await request(1000000,'invalid-value-key-big1')),/exact half-step|out of range/);
+await assert.rejects(correct(cashier,await request('NaN','invalid-value-key-nan1')),/exact half-step|out of range/);
 await assert.rejects(correct(cashier,await request(10,'unchanged-value-key-001')),/unchanged/);
 const stale=await request(7,'correction-stale-001');
 await as(cashier,()=>db.query('select public.confirm_sale($1,$2::jsonb,10,$3)',[shift,JSON.stringify([{product_id:product,quantity:1}]),'correction-sale-001']));

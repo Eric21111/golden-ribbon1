@@ -39,7 +39,7 @@ const asUser = (db) => async (userId, fn) => {
 
 const db = await bootDb();
 for (const file of MIGRATION_FILES) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 }
 
 const id = (n) => `40000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -178,7 +178,7 @@ const priorMigrations = MIGRATION_FILES.slice(0, legacyIndex);
 
 const legacyDb = await bootDb();
 for (const file of priorMigrations) {
-  await legacyDb.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await legacyDb.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 }
 
 const legacyOwner = id(90);
@@ -191,7 +191,7 @@ await legacyDb.exec(`
 const legacyBefore = (await legacyDb.query(`select branch_id from public.profiles where id='${legacyOwner}'`)).rows[0];
 assert.equal(legacyBefore.branch_id, null, 'Pre-12.1 schema still allows a null-branch Owner (sanity check)');
 
-await legacyDb.exec(readFileSync(`supabase/migrations/${THIS_MIGRATION}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+await legacyDb.exec(readFileSync(`supabase/migrations/${THIS_MIGRATION}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 
 const legacyAfter = (await legacyDb.query(`select branch_id from public.profiles where id='${legacyOwner}'`)).rows[0];
 assert.equal(legacyAfter.branch_id, legacyMain, 'Existing Owner is backfilled onto the Main Branch by the 12.1 migration');

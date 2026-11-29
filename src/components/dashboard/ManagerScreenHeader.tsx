@@ -20,9 +20,11 @@ interface ManagerScreenHeaderProps {
   hideMenu?: boolean;
   /** A small action at the right end of the title row (e.g. an icon button). */
   right?: ReactNode;
+  /** Replaces the default history back action. Used when this header sits on an in-screen step. */
+  onBack?: () => void;
 }
 
-export function ManagerScreenHeader({ title, subtitle, showBack = false, badge, hideMenu = false, right }: ManagerScreenHeaderProps) {
+export function ManagerScreenHeader({ title, subtitle, showBack = false, badge, hideMenu = false, right, onBack }: ManagerScreenHeaderProps) {
   const { profile } = useAuth();
   // Selling-branch managers have no drawer to open (see app/(manager)/_layout.tsx) — the
   // hamburger would do nothing, so it never renders for them regardless of hideMenu.
@@ -39,6 +41,10 @@ export function ManagerScreenHeader({ title, subtitle, showBack = false, badge, 
         ? '/cashier/dashboard'
         : '/manager/dashboard';
   const goBack = () => {
+    if (onBack) {
+      onBack();
+      return;
+    }
     if (router.canGoBack()) {
       router.back();
     } else {

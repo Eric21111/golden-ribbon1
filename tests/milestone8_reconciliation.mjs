@@ -23,7 +23,7 @@ await db.exec(`
 // Apply all migrations in order
 for (const file of readdirSync('supabase/migrations').filter(f => f.endsWith('.sql')).sort()) {
   console.log(`Applying ${file}...`);
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 }
 
 // User UUIDs

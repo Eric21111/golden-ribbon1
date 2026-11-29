@@ -1,5 +1,5 @@
 import Ionicons from '@react-native-vector-icons/ionicons';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
@@ -62,7 +62,7 @@ import { getErrorMessage, getProductErrorMessage, getRetentionActionMessage } fr
 import { alertNotice, confirmAction } from '@/lib/confirmAction';
 import { endSubmit, tryBeginSubmit } from '@/lib/submitLock';
 import { DISCARD_DIALOG, decideClose } from '@/features/products/wizardGuards';
-import { setProductCategory, setProductNonReturnable, setProductSellInPos, setProductStatus } from '@/services/productService';
+import { getCashierDrinkOrigin, setProductCategory, setProductNonReturnable, setProductSellInPos, setProductStatus } from '@/services/productService';
 import type { Product } from '@/types/models';
 
 function compareSellingPrice(a: Product, b: Product): number {
@@ -106,6 +106,11 @@ export default function ManagerProductListScreen() {
   const [createOpen, setCreateOpen] = useState(false);
   const [createKey, setCreateKey] = useState(0);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
+  const drinkOrigin = useQuery({
+    queryKey: ['cashier-drink-origin', editProduct?.id ?? ''],
+    queryFn: () => getCashierDrinkOrigin(editProduct!.id),
+    enabled: Boolean(editProduct),
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEditSubmitting, setIsEditSubmitting] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
@@ -613,6 +618,7 @@ export default function ManagerProductListScreen() {
               }))}
               ingredientProducts={ingredientProducts}
               branchOptions={branchOptions}
+              origin={drinkOrigin.data ? { branchName: drinkOrigin.data.branch_name, cashierName: drinkOrigin.data.cashier_name } : null}
               loading={isEditSubmitting}
               error={
                 modeError

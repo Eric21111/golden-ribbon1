@@ -18,7 +18,7 @@ await db.exec(`
 
 for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
   await db.exec(
-    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(
+    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(
       /create extension if not exists pgcrypto;/g,
       '',
     ),

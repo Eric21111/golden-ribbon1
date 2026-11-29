@@ -114,7 +114,7 @@ const data = read('src/features/products/recipePreviewData.ts');
     assert.doesNotMatch(src, /Product details|sectionTitle|sectionDivider/, name);
     assert.match(src, /Each drink is its own product, like Coke Mismo\./, name);
     // fields keep their order: category, then POS, then the saved settings
-    assert.match(src, /<ProductCategoryField[^\n]*\n\s*\{POS_AVAILABILITY_ENABLED \? <PosAvailabilityField[\s\S]*?<SectionHeader title="Other settings"[\s\S]*?<NonReturnableField/, name);
+    assert.match(src, /<ProductCategoryField[^\n]*\n(?:\s*\{STOCK_UNIT_SPLIT_ENABLED[\s\S]*?\n)?\s*\{POS_AVAILABILITY_ENABLED \? <PosAvailabilityField[\s\S]*?<SectionHeader title="Other settings"[\s\S]*?<NonReturnableField/, name);
   }
   const status = read('src/features/products/ProductStatusField.tsx');
   assert.match(status, /label="Enable Product"/);
@@ -194,7 +194,7 @@ const data = read('src/features/products/recipePreviewData.ts');
   // Local purchase: the long intro paragraph is gone; the empty state still names the setting that puts a product on this list
   const localPurchase = read('app/(cashier)/cashier/local-purchase.tsx');
   assert.doesNotMatch(localPurchase, /Only enabled products set to Keep Unsold Stock at Branch/);
-  assert.match(localPurchase, /Ask Main to turn on Keep Unsold Stock at Branch for a product first\./);
+  assert.match(localPurchase, /Only drinks enabled at this branch are listed\. Keep Unsold Stock at Branch must already be on, or use Create Drink Product\./);
 }
 
 console.log('wizard_cleanup: ALL PASS');

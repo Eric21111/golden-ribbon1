@@ -24,8 +24,10 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
   assert.deepEqual([at('2026-11-01T08:00:00Z', 5).tone, at('2026-11-01T08:00:00Z', 6).tone], ['warning', 'normal'], 'low is 5 or fewer, like the list');
   assert.equal(at('2026-11-01T08:00:00Z', 6).note, null);
   const odd = at('2026-11-01T08:00:00Z', 2.5);
-  assert.deepEqual([odd.value, odd.tone], ['Unavailable', 'danger'], 'a quantity that is not whole pieces is never shown as a number');
-  assert.match(odd.note, /not a whole number/);
+  assert.deepEqual([odd.value, odd.tone, odd.note], ['2.5 pcs', 'warning', null], 'an exact half-step is shown');
+  const uneven = at('2026-11-01T08:00:00Z', 2.3);
+  assert.deepEqual([uneven.value, uneven.tone], ['Unavailable', 'danger'], 'a quantity that is not a half-step is never shown as a number');
+  assert.match(uneven.note, /not a whole number/);
   console.log('1. stock card: ok');
 }
 
@@ -45,7 +47,8 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
   assert.equal(d.wasteAction(item({})).kind, 'waste');
   assert.equal(d.wasteAction(item({ updated_at: null, quantity_on_hand: 0 })).kind, 'hidden');
   assert.equal(d.wasteAction(item({ quantity_on_hand: 0 })).kind, 'hidden');
-  assert.equal(d.wasteAction(item({ quantity_on_hand: 2.5 })).kind, 'hidden');
+  assert.equal(d.wasteAction(item({ quantity_on_hand: 2.5 })).kind, 'waste', 'an exact half-step can be recorded as waste');
+  assert.equal(d.wasteAction(item({ quantity_on_hand: 2.3 })).kind, 'hidden', 'a quantity that is not a half-step stays hidden');
   console.log('2. send action: ok');
 }
 

@@ -17,7 +17,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `);
 for (const file of readdirSync('supabase/migrations').filter((name) => name.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 }
 
 const id = (n) => `61000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

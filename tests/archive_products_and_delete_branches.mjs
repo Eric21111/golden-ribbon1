@@ -19,7 +19,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `);
 for (const file of readdirSync('supabase/migrations').filter((name) => name.endsWith('.sql')).sort()) {
-  const sql = readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, '');
+  const sql = readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, '');
   try {
     await db.exec(sql);
   } catch (error) {
@@ -394,10 +394,10 @@ await db.exec(`
   set is_active = true, sell_in_pos = true, selling_price = 20
   where id = '${stocked.id}';
   update public.products
-  set is_active = true, is_non_returnable = true
+  set is_active = true, is_non_returnable = true, product_category = 'drinks'
   where id = '${localDrink.id}';
   insert into public.branch_products(branch_id, product_id, selling_price, is_active)
-  values ('${booth}', '${stocked.id}', 20, true);
+  values ('${booth}', '${stocked.id}', 20, true), ('${booth}', '${localDrink.id}', 20, true);
   insert into public.branch_inventory(branch_id, product_id, quantity_on_hand, quantity_awaiting_return)
   values
     ('${booth}', '${stocked.id}', 2, 0),

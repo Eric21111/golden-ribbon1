@@ -22,7 +22,7 @@ const migrations = readdirSync('supabase/migrations')
 const milestone12 = '20260918133000_milestone_12_branch_products.sql';
 const applyMigration = (file) =>
   db.exec(
-    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(
+    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(
       /create extension if not exists pgcrypto;/g,
       '',
     ),

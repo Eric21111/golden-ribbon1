@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { CreateDrinkPurchase } from '@/features/stock/CreateDrinkPurchase';
 import { QuantityListScreen, type QuantityRow } from '@/features/stock/QuantityListScreen';
 import { QuantityDoneScreen, QuantityReviewScreen, type ReviewLine } from '@/features/stock/QuantityReviewScreens';
 import { getInventoryErrorMessage } from '@/lib/errors';
@@ -21,6 +22,7 @@ export default function LocalPurchaseScreen() {
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [reviewing, setReviewing] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [recorded, setRecorded] = useState<ReviewLine[] | null>(null);
   const keyRef = useRef(makeIdempotencyKey('local-purchase'));
 
@@ -63,6 +65,8 @@ export default function LocalPurchaseScreen() {
         client.invalidateQueries({ queryKey: ['local-purchase-catalog'] }),
         client.invalidateQueries({ queryKey: ['inventory'] }),
         client.invalidateQueries({ queryKey: ['cashier-pos-inventory'] }),
+        client.invalidateQueries({ queryKey: ['cashier-day-stock'] }),
+        client.invalidateQueries({ queryKey: ['products'] }),
       ]);
     },
     onError: (failure) => setError(getInventoryErrorMessage(failure)),
@@ -82,6 +86,10 @@ export default function LocalPurchaseScreen() {
         onDone={() => router.replace('/cashier/dashboard')}
       />
     );
+  }
+
+  if (creating) {
+    return <CreateDrinkPurchase onClose={() => setCreating(false)} onFinished={() => setCreating(false)} />;
   }
 
   if (reviewing) {
@@ -127,8 +135,9 @@ export default function LocalPurchaseScreen() {
       onRetry={() => void catalog.refetch()}
       quantities={qty}
       onQuantityChange={(id, value) => setQty((current) => ({ ...current, [id]: value }))}
-      emptyTitle="Nothing to purchase"
-      emptyMessage="Ask Main to turn on Keep Unsold Stock at Branch for a product first."
+      emptyTitle="No drinks to purchase"
+      emptyMessage="Only drinks enabled at this branch are listed. Keep Unsold Stock at Branch must already be on, or use Create Drink Product."
+      headerAction={{ label: 'Create Drink Product', onPress: () => { setError(''); setCreating(true); } }}
       formError={null}
       actionLabel="Review purchase"
       actionLoading={false}

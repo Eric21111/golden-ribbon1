@@ -77,6 +77,7 @@ export function QuantityListScreen({
   actionDisabled,
   actionLoading,
   onAction,
+  headerAction,
 }: {
   title: string;
   subtitle: string;
@@ -98,6 +99,8 @@ export function QuantityListScreen({
   actionDisabled: boolean;
   actionLoading: boolean;
   onAction: () => void;
+  /** A second action kept visible above the list, including the empty state. */
+  headerAction?: { label: string; onPress: () => void } | null;
 }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('all');
@@ -121,6 +124,16 @@ export function QuantityListScreen({
     <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
       <View style={styles.layout}>
         <ManagerScreenHeader title={title} subtitle={subtitle} showBack />
+        {headerAction ? (
+          <View style={styles.headerAction}>
+            <ManagerActionButton
+              label={headerAction.label}
+              icon="add-circle-outline"
+              variant="secondary"
+              onPress={headerAction.onPress}
+            />
+          </View>
+        ) : null}
 
         {hasRows ? (
           <View style={styles.filters}>
@@ -289,6 +302,7 @@ export function QuantityListScreen({
 const styles = StyleSheet.create({
   screen: { flexGrow: 1, padding: 0, gap: 0 },
   layout: { flex: 1, minHeight: 0 },
+  headerAction: { paddingHorizontal: 20, paddingTop: 12 },
   filters: { gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
   scroll: { flex: 1, minHeight: 0 },
   scrollContent: { padding: 20, gap: 12, paddingBottom: 20 },

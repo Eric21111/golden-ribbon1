@@ -122,6 +122,8 @@ interface EditProductWizardProps {
   branchOptions: Array<{ id: string; name: string }>;
   loading?: boolean;
   error?: string;
+  /** Present only when this product was created by a cashier. Read from the creation record. */
+  origin?: { branchName: string; cashierName: string } | null;
   /**
    * `pricing` is only the branches that need writing (new or changed prices). Saving keeps what is switched off at a branch.
    */
@@ -153,6 +155,7 @@ export function EditProductWizard({
   branchOptions,
   loading = false,
   error,
+  origin = null,
   onSubmit,
   onDirtyChange,
 }: EditProductWizardProps) {
@@ -667,6 +670,9 @@ export function EditProductWizard({
           />
           {category === 'drinks' ? (
             <Text style={styles.hint}>Each drink is its own product, like Coke Mismo.</Text>
+          ) : null}
+          {origin ? (
+            <Text style={styles.hint}>{`Created by ${origin.cashierName} at ${origin.branchName}.`}</Text>
           ) : null}
           <FormField
             ref={skuFieldRef}

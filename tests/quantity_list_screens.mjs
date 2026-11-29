@@ -80,7 +80,7 @@ const rows = [R('1', 'Egg', 'supplies', 50), R('2', 'Coke Mismo', 'drinks', 50),
   assert.equal(plusOff(render({ quantities: { 3: '500' } }), 'Beef Curry'), false);
 
   const entered = flat(render({ quantities: { 1: '10', 3: '2', 2: '0' }, actionDisabled: false }));
-  assert.match(entered, /\|2\|products\|12 pcs\|total pcs\|/, 'products and total pieces (a 0 does not count)');
+  assert.match(entered, /\|2\|products\|2 stock items\|selected stock items\|/, 'product count and selected stock items (a 0 does not count)');
   assert.equal(flat(render({ quantities: { 1: '1' } })).includes('|1|product|'), true, 'singular');
 
   assert.match(flat(render({ rows: [], emptyTitle: 'Nothing to purchase', emptyMessage: 'Ask Main.' })), /EMPTY:Nothing to purchase:Ask Main\./);
@@ -144,15 +144,17 @@ const rows = [R('1', 'Egg', 'supplies', 50), R('2', 'Coke Mismo', 'drinks', 50),
   assert.ok(listCall.includes('capAtOnHand'), 'Create return: never more than is on hand (the database refuses it)');
   assert.doesNotMatch(ret, /over`|\$\{difference\} over/, 'no "over" tag');
   const listSrc = read('src/features/stock/QuantityListScreen.tsx');
-  assert.ok(listSrc.includes('capAtOnHand && Number(value) > row.onHand ? String(row.onHand) : value'), 'typing 999 settles at what is on hand, like Send stock');
-  assert.ok(listSrc.includes('Math.min(capAtOnHand ? row.onHand : 999999, current + 1)'), '+ stops at the ceiling');
+  assert.ok(listSrc.includes('capAtOnHand && Number(value) > row.onHand'), 'typing past what is on hand settles at what is on hand');
+  assert.ok(listSrc.includes('formatHalfStepDisplay(row.onHand)'), 'the ceiling uses the same quantity display');
+  assert.ok(listSrc.includes('const maxQty = capAtOnHand ? row.onHand : 999999'), '+ stops at the ceiling');
+  assert.ok(listSrc.includes('nudgePieceOpsQuantity(safeCurrent, 1, row.stock_unit_code, 0, maxQty)'), '+ uses that ceiling');
   assert.ok(ret.includes("subtitle={branchLine}") && ret.includes("const branchLine = `${profile?.branch?.name ?? 'Assigned branch'} → Main Branch`;"));
   // what is sent is exactly as before
   assert.ok(ret.includes("if (!raw || !Number.isInteger(quantity) || quantity <= 0) return [];"), 'whole pieces above zero only');
   assert.ok(ret.includes("p_items: lines.map(({ product_id, quantity }) => ({ product_id, quantity_returned: quantity })),"));
   assert.ok(ret.includes("p_notes: notes.trim() || null,") && ret.includes("p_idempotency_key: makeIdempotencyKey('return'),"));
   assert.ok(ret.includes('useReturnStore.getState().save(user, { request });') && ret.includes('useReturnStore.getState().save(user, { request, id });'), 'the saved request / retry protection is unchanged');
-  assert.ok(ret.includes("['22023', '42501', '23514', 'P0001', '40P01', '40001']"), 'same terminal error codes');
+  assert.ok(ret.includes("['22023', '42501', '23514', 'P0001', '40P01', '40001', '55000', 'PGRST202']"), 'same terminal error codes');
   // a saved, unconfirmed request is shown as saved and can only be retried unchanged
   assert.ok(ret.includes('canEdit={!savedRequest}') && ret.includes('notesLocked={Boolean(savedRequest)}') && ret.includes("confirmLabel={savedRequest ? 'Retry' : 'Confirm'}"));
   assert.ok(ret.includes('Stock is never deducted twice.'));

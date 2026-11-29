@@ -26,7 +26,7 @@ create function auth.uid() returns uuid language sql as $$ select nullif(current
 grant usage on schema public, auth to authenticated;
 grant execute on function auth.uid() to authenticated;`);
 for (const file of readdirSync('supabase/migrations').filter(f => f.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace('create extension if not exists pgcrypto;', ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace('create extension if not exists pgcrypto;', ''));
 }
 const user = '10000000-0000-4000-8000-000000000001';
 const other = '10000000-0000-4000-8000-000000000002';

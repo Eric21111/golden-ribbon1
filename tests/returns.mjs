@@ -8,7 +8,7 @@ create schema auth; create table auth.users(id uuid primary key,email text);
 create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 grant usage on schema public,auth to authenticated; grant execute on function auth.uid() to authenticated;`);
 for (const file of readdirSync('supabase/migrations').filter(f => f.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace('create extension if not exists pgcrypto;', ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace('create extension if not exists pgcrypto;', ''));
 }
 const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const [manager,other,owner,cashier,main,branch,otherBranch,p1,p2] = [1,2,3,4,5,6,7,8,9].map(uuid);
@@ -24,8 +24,8 @@ const items = [{product_id:p1,quantity_returned:20},{product_id:p2,quantity_retu
 const send = (key, data=items, notes=null) => db.query('select public.create_stock_return($1::jsonb,$2,$3) id',[JSON.stringify(data),notes,key]);
 assert.equal((await db.query('select * from public.list_return_inventory()')).rows.length,2);
 await assert.rejects(send('invalid-empty-return',[]), /1 to 200/);
-await assert.rejects(send('invalid-zero-return',[{product_id:p1,quantity_returned:0}]), /positive/);
-await assert.rejects(send('invalid-fraction-return',[{product_id:p1,quantity_returned:1.5}]), /positive/);
+await assert.rejects(send('invalid-zero-return',[{product_id:p1,quantity_returned:0}]), /out of range/);
+await assert.rejects(send('invalid-fraction-return',[{product_id:p1,quantity_returned:1.5}]), /not enabled yet/);
 await assert.rejects(send('insufficient-stock-return',[{product_id:p1,quantity_returned:31}]), /Insufficient stock/);
 await db.exec(`reset role;
 create function public.fail_return_movement() returns trigger language plpgsql as $$ begin raise exception 'injected failure'; end $$;

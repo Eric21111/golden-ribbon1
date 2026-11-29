@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 const NEW_MIGRATION = '20261023100000_confirm_sale_shared_inventory.sql';
-const migrationSrc = readFileSync(`supabase/migrations/${NEW_MIGRATION}`, 'utf8');
+const migrationSrc = readFileSync(`supabase/migrations/${NEW_MIGRATION}`, 'utf8').replace(/\r\n/g, '\n');
 
 // ---------------------------------------------------------------- 0. the migration is additive and scoped
 {
@@ -31,7 +31,7 @@ const migrationSrc = readFileSync(`supabase/migrations/${NEW_MIGRATION}`, 'utf8'
     '20261123120100_confirm_sale_half_step_deductions.sql',
   ];
   for (const later of readdirSync('supabase/migrations').filter((f) => f > NEW_MIGRATION && !KNOWN_FOLLOW_UPS.includes(f))) {
-    const text = readFileSync(`supabase/migrations/${later}`, 'utf8').replace(/--[^\n]*/g, '');
+    const text = readFileSync(`supabase/migrations/${later}`, 'utf8').replace(/\r\n/g, '\n').replace(/--[^\n]*/g, '');
     assert.doesNotMatch(text, /function public\.confirm_sale/i, `${later} redefines confirm_sale`);
   }
 }
@@ -53,7 +53,7 @@ async function boot(skip = []) {
   await db.exec(BOOT);
   for (const file of readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort()) {
     if (skip.includes(file)) continue;
-    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
   }
   return db;
 }

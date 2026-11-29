@@ -216,6 +216,23 @@ export async function recordBranchLocalPurchase(
   return data as string;
 }
 
+/** Creates one universal drink and its first purchase at the signed-in cashier's branch. */
+export async function createCashierDrinkPurchase(input: {
+  name: string;
+  sellingPrice: string;
+  quantity: string;
+  idempotencyKey: string;
+}): Promise<string> {
+  const { data, error } = await supabase.rpc('create_cashier_drink_purchase', {
+    p_name: input.name,
+    p_selling_price: input.sellingPrice,
+    p_quantity: input.quantity,
+    p_idempotency_key: input.idempotencyKey,
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function listCashierLocalPurchaseCatalog(...args: Parameters<typeof readListCashierLocalPurchaseCatalog>) {
   return withStockUnits(await readListCashierLocalPurchaseCatalog(...args));
 }

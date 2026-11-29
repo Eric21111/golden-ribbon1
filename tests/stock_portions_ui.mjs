@@ -63,10 +63,15 @@ const html = renderToStaticMarkup(React.createElement(VariantRecipePreview, {
 assert.match(html, /stock units \(legacy\)/, 'legacy/whole-number items keep the integer entry');
 assert.ok(inputProps);
 assert.equal(inputProps.maxLength, undefined, 'native truncation must not turn pasted 10.5 into 10');
+inputProps.onChangeText('0.3');
+inputProps.onChangeText('-1');
+assert.equal(changes.length, 0, 'a non-half-step and a negative quantity are rejected');
 inputProps.onChangeText('0.5');
 inputProps.onChangeText('10.5');
-inputProps.onChangeText('-1');
-assert.equal(changes.length, 0);
 inputProps.onChangeText('1');
-assert.deepEqual(changes, [[{ itemId: 'legacy', quantity: 1 }]]);
-console.log('Rendered recipe editor passed: correct unit and rejection of fractional/negative input.');
+assert.deepEqual(changes, [
+  [{ itemId: 'legacy', quantity: 0.5 }],
+  [{ itemId: 'legacy', quantity: 10.5 }],
+  [{ itemId: 'legacy', quantity: 1 }],
+]);
+console.log('Rendered recipe editor passed: half-steps are accepted and 0.3 and negatives are rejected.');

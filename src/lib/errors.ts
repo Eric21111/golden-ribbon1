@@ -603,3 +603,68 @@ export function getArchiveErrorMessage(error: unknown): string {
   if (isNetworkError(message)) return 'Unable to connect. Check your internet connection and try again.';
   return 'The archive operation could not be completed. No data was deleted.';
 }
+
+const CERTAIN_DRINK_FAILURES = [
+  'already exists',
+  'products_name_unique_ci',
+  'different drink purchase',
+  'pending remittance',
+  'cashier access',
+  'unauthorized',
+  'not authorized',
+  '42501',
+  'selling price',
+  '2 to 120',
+  'half-step',
+  'whole numbers',
+  'quantity is out of range',
+  'valid stock quantity',
+  'branch assignment',
+  'selling branch',
+  'invalid confirmation key',
+];
+
+/** A drink create whose outcome is not a definite server rejection. Retry must reuse the same payload. */
+export function isUncertainCashierDrinkError(error: unknown): boolean {
+  const message = readErrorMessage(error).toLowerCase();
+  if (!message || isNetworkError(message) || message.includes('timeout') || message.includes('aborted')) return true;
+  return !CERTAIN_DRINK_FAILURES.some((part) => message.includes(part));
+}
+
+/** Cashier drink creation. Does not describe an existing product as assigned to this branch. */
+export function getCashierDrinkErrorMessage(error: unknown): string {
+  const message = readErrorMessage(error).toLowerCase();
+  if (message.includes('already exists') || message.includes('products_name_unique_ci')) {
+    return 'A product with this name already exists. It was not added to your branch.';
+  }
+  if (message.includes('different drink purchase')) {
+    return 'This attempt was already saved with different details. Return to Local Purchase and look for the drink before trying again. No extra stock was added.';
+  }
+  if (message.includes('pending remittance')) return 'Complete pending remittance before creating a drink.';
+  if (
+    message.includes('cashier access')
+    || message.includes('unauthorized')
+    || message.includes('not authorized')
+    || message.includes('42501')
+  ) {
+    return 'You are not authorized to create a drink.';
+  }
+  if (message.includes('selling price')) return 'Enter a selling price greater than zero, with at most two decimals.';
+  if (message.includes('2 to 120')) return 'Enter a product name with 2 to 120 characters.';
+  if (
+    message.includes('half-step')
+    || message.includes('whole numbers')
+    || message.includes('valid stock quantity')
+    || message.includes('quantity is out of range')
+  ) {
+    return 'Enter a purchased quantity in the allowed steps. Half quantities work only when that stock setting is on.';
+  }
+  if (message.includes('branch assignment') || message.includes('selling branch')) {
+    return 'Your assigned branch cannot create drinks.';
+  }
+  if (message.includes('invalid confirmation key')) return 'The confirmation key is invalid. Start the drink again.';
+  if (isUncertainCashierDrinkError(error)) {
+    return 'The result is uncertain. Retry sends the same name, price, and quantity so stock is not added twice.';
+  }
+  return 'The drink could not be created. No stock was added.';
+}

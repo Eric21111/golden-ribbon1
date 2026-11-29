@@ -21,7 +21,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `);
 for (const file of readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 }
 
 const id = (n) => `20103131-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -46,6 +46,7 @@ await db.exec(`
   insert into public.branch_inventory(branch_id,product_id,quantity_on_hand) values
     ('${main}','${soda}',50),('${main}','${meal}',50),('${main}','${stockOnly}',50),('${main}','${kept}',50),
     ('${booth}','${soda}',5),('${booth}','${meal}',5),('${booth}','${kept}',5);
+  update public.products set product_category = 'drinks' where id in ('${soda}','${kept}');
 `);
 
 const asUser = async (userId, work) => {

@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const migrationsDir = 'supabase/migrations';
 const allMigrations = readdirSync(migrationsDir).filter((n) => n.endsWith('.sql')).sort();
-const stripCrypto = (sql) => sql.replace(/create extension if not exists pgcrypto;/g, '');
+const stripCrypto = (sql) => sql.replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, '');
 
 async function boot() {
   const db = new PGlite();
@@ -100,7 +100,7 @@ const finalize = (db, cashier, shiftId, actualCash, products) =>
 {
   assert.ok(existsSync('supabase/migrations/20260928150000_revision_7c_close_baselines_and_lifecycle.sql'));
   assert.ok(existsSync('supabase/migrations/20260928150100_revision_7c_freeze_and_close_rpcs.sql'));
-  const mig = readFileSync('supabase/migrations/20260928150100_revision_7c_freeze_and_close_rpcs.sql', 'utf8');
+  const mig = readFileSync('supabase/migrations/20260928150100_revision_7c_freeze_and_close_rpcs.sql', 'utf8').replace(/\r\n/g, '\n');
   assert.match(mig, /begin_cashier_shift_close/);
   assert.match(mig, /finalize_cashier_shift_reconciliation/);
   assert.match(mig, /Use finalize cashier shift reconciliation/);

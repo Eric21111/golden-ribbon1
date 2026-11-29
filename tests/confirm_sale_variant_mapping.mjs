@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 const FIX = '20261023120000_confirm_sale_variant_mapping.sql';
-const fixSrc = readFileSync(`supabase/migrations/${FIX}`, 'utf8');
+const fixSrc = readFileSync(`supabase/migrations/${FIX}`, 'utf8').replace(/\r\n/g, '\n');
 const stepTwo = readFileSync('supabase/migrations/20261023100000_confirm_sale_shared_inventory.sql', 'utf8').replace(/\r\n/g, '\n');
 const cutFn = (text) => {
   const i = text.indexOf('create or replace function public.confirm_sale(');
@@ -57,7 +57,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `);
 for (const file of readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 }
 
 const id = (n) => `55000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -365,13 +365,13 @@ const counts = async () => ({
   console.log('legacy behaviour: ok');
 }
 
-// ---------------------------------------------------------------- 12. the function is still a single, correctly granted confirm_sale
+// ---------------------------------------------------------------- 12. payment-method overload plus the five-argument wrapper, both granted only to authenticated
 {
   const fns = (await db.query(`select pg_get_function_identity_arguments(p.oid) a, pg_get_functiondef(p.oid) d from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='confirm_sale'`)).rows;
-  assert.equal(fns.length, 1);
-  assert.match(fns[0].d, /master_variant_id/);
+  assert.equal(fns.length, 2);
+  assert.ok(fns.some((fn) => fn.d.includes('master_variant_id')), 'the sale function still resolves the master variant');
   const grants = (await db.query(`select grantee from information_schema.routine_privileges where routine_schema='public' and routine_name='confirm_sale' and privilege_type='EXECUTE' and grantee in ('anon','authenticated','PUBLIC') order by grantee`)).rows.map((r) => r.grantee);
-  assert.deepEqual(grants, ['authenticated']);
+  assert.deepEqual(grants, ['authenticated', 'authenticated']);
 }
 
 console.log('confirm_sale_variant_mapping: ALL PASS');

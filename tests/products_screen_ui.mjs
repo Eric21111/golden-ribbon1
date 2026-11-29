@@ -95,7 +95,7 @@ const card = read('src/components/dashboard/ListRowCard.tsx');
   assert.match(screen, /bleed=\{COLUMN_PADDING\}/);
   assert.match(screen, /const COLUMN_PADDING = 20;/);
   assert.match(screen, /column: \{ flex: 1, paddingHorizontal: COLUMN_PADDING/);
-  assert.match(chipRow, /style=\{bleed > 0 \? \{ marginHorizontal: -bleed \} : undefined\}/, 'the row runs out to the screen edges');
+  assert.match(chipRow, /style=\{\[styles\.scroll, bleed > 0 \? \{ marginHorizontal: -bleed \} : null\]\}/, 'the row runs out to the screen edges');
   assert.match(chipRow, /paddingLeft: bleed, paddingRight: bleed/, 'and starts and ends with the same inset');
   assert.match(chipRow, /showsHorizontalScrollIndicator=\{false\}/);
   assert.match(chipRow, /scrollRef\.current\?\.scrollTo/, 'the selected chip is scrolled into view');

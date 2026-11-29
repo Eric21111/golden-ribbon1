@@ -9,7 +9,7 @@ const files = readdirSync(dir).filter((name) => name.endsWith('.sql')).sort();
 const HEAD = '20260928150300';
 const applied = files.filter((name) => name.slice(0, 14) <= HEAD);
 const pending = files.filter((name) => name.slice(0, 14) > HEAD);
-const strip = (sql) => sql.replace(/create extension if not exists pgcrypto;/g, '');
+const strip = (sql) => sql.replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, '');
 const id = (n) => `51000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 assert.equal(pending.length, 23, `expected 23 migrations after ${HEAD}, found ${pending.length}: ${pending.join(', ')}`);

@@ -17,7 +17,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `);
 for (const file of readdirSync('supabase/migrations').filter((file) => file.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace('create extension if not exists pgcrypto;', ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace('create extension if not exists pgcrypto;', ''));
 }
 
 const id = (n) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -166,29 +166,29 @@ assert.doesNotMatch(archiveSource, /Saved \$\{pack\.manifest\.package_name\}/);
 // the hub opens the two tools; the steps are one at a time
 assert.match(readFileSync('src/features/archive/DataArchiveScreen.tsx', 'utf8'), /data-archive\/notifications[\s\S]*data-archive\/sales/);
 assert.match(readFileSync('src/features/archive/OldSalesDetailsScreen.tsx', 'utf8'), /canCleanup =\s+archive\?\.status === 'verified' && confirmation === ARCHIVE_CLEANUP_CONFIRMATION && !busy/, 'deleting still needs a verified archive and the typed phrase');
-assert.match(readFileSync('supabase/migrations/20260913140000_milestone_11_3_data_archive.sql', 'utf8'), /DELETE ARCHIVED DATA/);
+assert.match(readFileSync('supabase/migrations/20260913140000_milestone_11_3_data_archive.sql', 'utf8').replace(/\r\n/g, '\n'), /DELETE ARCHIVED DATA/);
 assert.match(
-  readFileSync('supabase/migrations/20261117090000_archive_cleanup_sales_only.sql', 'utf8'),
+  readFileSync('supabase/migrations/20261117090000_archive_cleanup_sales_only.sql', 'utf8').replace(/\r\n/g, '\n'),
   /Keeps shifts, remittances, waste/,
 );
 assert.match(
-  readFileSync('supabase/migrations/20261117103000_archive_void_history_remittance_guard.sql', 'utf8'),
+  readFileSync('supabase/migrations/20261117103000_archive_void_history_remittance_guard.sql', 'utf8').replace(/\r\n/g, '\n'),
   /void_history/,
 );
 assert.match(
-  readFileSync('supabase/migrations/20261117103000_archive_void_history_remittance_guard.sql', 'utf8'),
+  readFileSync('supabase/migrations/20261117103000_archive_void_history_remittance_guard.sql', 'utf8').replace(/\r\n/g, '\n'),
   /archive_assert_remittance_safe/,
 );
 assert.match(
-  readFileSync('supabase/migrations/20261117120000_archive_fresh_export_required.sql', 'utf8'),
+  readFileSync('supabase/migrations/20261117120000_archive_fresh_export_required.sql', 'utf8').replace(/\r\n/g, '\n'),
   /export_format_version/,
 );
 assert.match(
-  readFileSync('supabase/migrations/20261117120000_archive_fresh_export_required.sql', 'utf8'),
+  readFileSync('supabase/migrations/20261117120000_archive_fresh_export_required.sql', 'utf8').replace(/\r\n/g, '\n'),
   /status in \('exported', 'verified'\)/,
 );
 assert.doesNotMatch(
-  readFileSync('supabase/migrations/20261117120000_archive_fresh_export_required.sql', 'utf8'),
+  readFileSync('supabase/migrations/20261117120000_archive_fresh_export_required.sql', 'utf8').replace(/\r\n/g, '\n'),
   /status in \('exported', 'verified', 'failed'\)/,
 );
 assert.match(readFileSync('src/lib/archiveExport.ts', 'utf8'), /void_events\.csv/);

@@ -99,7 +99,7 @@ await db.exec(`
 `);
 for (const file of readdirSync('supabase/migrations').filter((name) => name.endsWith('.sql')).sort()) {
   await db.exec(
-    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''),
+    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''),
   );
 }
 
@@ -129,9 +129,11 @@ await db.exec(`
     ('${cookie}','Cookie','COOKIE',15,true,'piece_stock','keep_at_branch');
   insert into public.products(id,name,sku,selling_price,is_active,inventory_mode,closing_stock_behavior,is_non_returnable) values
     ('${water}','Local Water','WATER',20,true,'piece_stock','keep_at_branch',true);
+  update public.products set product_category = 'drinks' where id = '${water}';
   insert into public.branch_products(branch_id,product_id,selling_price,is_active) values
     ('${sm1}','${piece}',50,true),('${sm1}','${drink}',25,true),
-    ('${sm2}','${piece}',50,true),('${sm2}','${drink}',25,true);
+    ('${sm2}','${piece}',50,true),('${sm2}','${drink}',25,true),
+    ('${sm2}','${water}',20,true);
 `);
 
 const asUser = async (userId, work) => {

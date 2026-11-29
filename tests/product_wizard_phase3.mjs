@@ -78,7 +78,7 @@ function functionBody(src, signature) {
   assert.match(fieldSrc, /description="Show this product on the cashier menu\."/);
 
   for (const src of [createSrc, editSrc]) {
-    assert.match(src, /<SectionHeader title="Category & availability" \/>\s*<ProductCategoryField[^\n]*\n\s*\{POS_AVAILABILITY_ENABLED \? <PosAvailabilityField/);
+    assert.match(src, /<SectionHeader title="Category & availability" \/>\s*<ProductCategoryField[^\n]*\n(?:\s*\{STOCK_UNIT_SPLIT_ENABLED[\s\S]*?\n)?\s*\{POS_AVAILABILITY_ENABLED \? <PosAvailabilityField/);
   }
   assert.doesNotMatch(fieldSrc, /INVENTORY_ONLY_MESSAGE|\{!value \?/, 'no extra message box: the one-line description already says what Off means');
   for (const [name, src] of [['create', createSrc], ['edit', editSrc]]) {
@@ -167,7 +167,10 @@ function functionBody(src, signature) {
     assert.match(src, /sellInPos: false/);
     assert.match(src, /default_price: ''/);
     for (const required of ['name:', 'sku:', 'description:', 'default_price:', 'variants:', 'closingStockBehavior:', 'isNonReturnable', 'stockUses:', 'drinkChoices:']) {
-      assert.ok(block.includes(required), `${name}: saved values keep ${required}`);
+      const present = required === 'stockUses:'
+        ? block.includes('stockUses:') || block.includes('stockUses,')
+        : block.includes(required);
+      assert.ok(present, `${name}: saved values keep ${required}`);
     }
     // pricing is still validated by the one submit(); an inventory-only product is not exempt from it
     assert.match(src, /Enter a valid selling price\./);

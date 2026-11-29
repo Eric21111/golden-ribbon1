@@ -20,7 +20,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `);
 for (const file of names) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 }
 
 const id = (n) => `20111111-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -53,6 +53,7 @@ await db.exec(`
     ('${main}','${water}',1000),('${main}','${coke}',2000),('${main}','${cheese}',3000),('${main}','${meal}',4000),
     ('${sm1}','${water}',57),('${sm1}','${coke}',48),('${sm1}','${cheese}',2),('${sm1}','${meal}',9),
     ('${sm2}','${water}',500),('${sm2}','${coke}',600),('${sm2}','${onlySm2}',700),('${sm2}','${meal}',800);
+  update public.products set product_category = 'drinks' where id in ('${water}','${coke}','${onlySm2}');
 `);
 
 const asUser = async (userId, work) => {
@@ -71,12 +72,13 @@ const stock = async (branch, product) => Number((await db.query('select quantity
 
 // ---------------------------------------------------------------- 1. Local purchase: each cashier sees only their branch
 {
-  assert.deepEqual(await catalog(cashier1), { 'Bottled Water': 57, 'Coke Mismo': 48, Cheesestick: 2 }, 'SM 1: SM 1 quantities only (not SM 2\'s 500/600, not Main\'s 1000/2000/3000), only what is enabled at SM 1');
-  assert.deepEqual(await catalog(cashier2), { 'Bottled Water': 500, 'Coke Mismo': 600, 'SM2 Only Drink': 700 }, 'SM 2: its own quantities, its own products');
-  // a product enabled here but never counted here reads 0, not another branch's number
-  await db.exec(`delete from public.branch_inventory where branch_id='${sm1}' and product_id='${cheese}'`);
-  assert.equal((await catalog(cashier1)).Cheesestick, 0);
-  await db.exec(`insert into public.branch_inventory(branch_id,product_id,quantity_on_hand) values ('${sm1}','${cheese}',2)`);
+  assert.deepEqual(await catalog(cashier1), { 'Bottled Water': 57, 'Coke Mismo': 48 }, 'SM 1: drinks enabled at SM 1, with SM 1 quantities');
+  assert.deepEqual(await catalog(cashier2), { 'Bottled Water': 500, 'Coke Mismo': 600, 'SM2 Only Drink': 700 }, 'SM 2: its own quantities, its own drinks');
+  assert.equal((await catalog(cashier1)).Cheesestick, undefined, 'a non-drink stays off the cashier list');
+  // a drink enabled here but never counted here reads 0, not another branch's number
+  await db.exec(`delete from public.branch_inventory where branch_id='${sm1}' and product_id='${coke}'`);
+  assert.equal((await catalog(cashier1))['Coke Mismo'], 0);
+  await db.exec(`insert into public.branch_inventory(branch_id,product_id,quantity_on_hand) values ('${sm1}','${coke}',48)`);
   console.log('1. local purchase list: ok');
 }
 
@@ -89,13 +91,23 @@ const stock = async (branch, product) => Number((await db.query('select quantity
   assert.equal(await stock(sm2, water), before.sm2, 'SM 2 unchanged');
   assert.equal((await catalog(cashier1))['Bottled Water'], 60);
   assert.equal((await catalog(cashier2))['Bottled Water'], 500);
-  // even a request for a product that SM 2 has and SM 1 does not (the app never offers it) only ever writes to the caller's branch
+  // a drink enabled only at SM 2 cannot be purchased or assigned by SM 1's cashier
   const sm2Before = await stock(sm2, onlySm2);
   const mainBefore = await stock(main, onlySm2);
-  await asUser(cashier1, () => db.query('select public.record_branch_local_purchase($1::jsonb,$2,$3)', [JSON.stringify([{ product_id: onlySm2, quantity: '1' }]), null, 'scope-local-purchase-0002']));
+  await asUser(cashier1, () => assert.rejects(
+    () => db.query('select public.record_branch_local_purchase($1::jsonb,$2,$3)', [JSON.stringify([{ product_id: onlySm2, quantity: '1' }]), null, 'scope-local-purchase-0002']),
+    /not enabled for sale at your branch/i,
+  ));
+  assert.equal(await stock(sm1, onlySm2), 0, 'SM 1 gains no stock from an unassigned drink');
+  assert.equal((await db.query('select count(*)::int n from public.branch_products where branch_id=$1 and product_id=$2', [sm1, onlySm2])).rows[0].n, 0);
   assert.equal(await stock(sm2, onlySm2), sm2Before, 'SM 2\'s balance is never touched by SM 1\'s cashier');
   assert.equal(await stock(main, onlySm2), mainBefore, 'nor Main\'s');
   assert.deepEqual(await catalog(cashier2), { 'Bottled Water': 500, 'Coke Mismo': 600, 'SM2 Only Drink': 700 }, 'and SM 2 still reads its own numbers');
+  await asUser(mainMgr, () => db.query('select public.configure_branch_products($1,$2::jsonb)', [sm1, JSON.stringify([{ product_id: onlySm2, selling_price: '25', is_active: true }])]));
+  await asUser(cashier1, () => db.query('select public.record_branch_local_purchase($1::jsonb,$2,$3)', [JSON.stringify([{ product_id: onlySm2, quantity: '1' }]), null, 'scope-local-purchase-0003']));
+  assert.equal(await stock(sm1, onlySm2), 1, 'SM 1 can purchase after the manager assigns it');
+  assert.equal(await stock(sm2, onlySm2), sm2Before);
+  assert.equal(await stock(main, onlySm2), mainBefore);
   console.log('2. recording a purchase: ok');
 }
 

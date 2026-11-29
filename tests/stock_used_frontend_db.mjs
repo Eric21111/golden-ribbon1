@@ -87,11 +87,17 @@ const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
     { ingredient_product_id: 'self', quantity: 3, variant_name: 'New One' },
   ], 'a list for an option that no longer exists is dropped');
   // invalid quantities and duplicate ingredients fail closed (never silently dropped)
-  for (const bad of [0, 100, 1.5, 0.5]) {
+  for (const bad of [0, 100, 0.3]) {
     assert.throws(
       () => buildStockUsePayload({ k1: [{ itemId: 'p-egg', quantity: bad }] }, refs),
       /Quantity must|whole number|half-step/i,
       `quantity ${bad} is rejected`,
+    );
+  }
+  for (const ok of [0.5, 1.5]) {
+    assert.doesNotThrow(
+      () => buildStockUsePayload({ k1: [{ itemId: 'p-egg', quantity: ok }] }, refs),
+      `quantity ${ok} is an exact half-step`,
     );
   }
   assert.throws(
@@ -141,7 +147,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `);
 for (const file of readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 }
 
 const id = (n) => `57000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -357,7 +363,7 @@ const opened = {};
   // the wizard never builds an invalid payload; if one is forced through the RPC anyway the whole save is refused
   await assert.rejects(
     asUser(mainMgr, () => db.query(`select * from public.update_complete_product(p_product_id := $1, p_name := 'Changed Name', p_sku := 'XEGG-S5', p_description := null, p_is_active := false, p_variants := '[]'::jsonb, p_deleted_variant_ids := '[]'::jsonb, p_branches := $2::jsonb, p_selling_price := '25.00', p_stock_uses := $3::jsonb)`, [extraEgg.id, J([{ branch_id: booth, selling_price: '25.00' }]), J([{ ingredient_product_id: egg, quantity: 0 }])])),
-    /half-step from 0\.5 to 99/,
+    /whole number from 1 to 99/,
   );
   assert.deepEqual(await describe(extraEgg.id), before);
   assert.equal((await db.query(`select name from public.products where id=$1`, [extraEgg.id])).rows[0].name, 'Extra Egg (Whole)', 'the product was not renamed either');

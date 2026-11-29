@@ -35,7 +35,7 @@ const receipt = (program, amount, method = 'gcash', status = 'completed') => ({
 });
 assert.deepEqual(paymentBreakdown([receipt('standard', 10.01), receipt('employee_meal', 0)], 'gcash').employeeMeals, 1);
 
-assert.match(readFileSync('supabase/migrations/20261117160000_manager_shift_payments.sql', 'utf8'), /manager_shift_payments/);
+assert.match(readFileSync('supabase/migrations/20261117160000_manager_shift_payments.sql', 'utf8').replace(/\r\n/g, '\n'), /manager_shift_payments/);
 assert.match(readFileSync('src/features/reports/ShiftRemittanceDetailScreen.tsx', 'utf8'), /<ShiftSalesBreakdown key=\{id\} shiftId=\{id\}/);
 assert.match(readFileSync('src/features/reports/ShiftSalesBreakdown.tsx', 'utf8'), /not remitted cash/);
 assert.match(readFileSync('src/features/reports/ShiftRemittanceScreen.tsx', 'utf8'), /tenderMeta/);
@@ -52,7 +52,7 @@ await db.exec(`
 `);
 for (const file of readdirSync('supabase/migrations').filter((name) => name.endsWith('.sql')).sort()) {
   await db.exec(
-    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''),
+    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''),
   );
 }
 

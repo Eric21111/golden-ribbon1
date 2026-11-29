@@ -24,7 +24,7 @@ const cartStore = readFileSync('src/stores/cartStore.ts', 'utf8');
 assert.doesNotMatch(cartStore, /isKgMeal\(product\.inventory_mode\)/);
 
 const reconScreen = readFileSync('src/features/reports/InventoryReconciliationScreen.tsx', 'utf8');
-assert.match(reconScreen, /formatLiveStock/);
+assert.match(reconScreen, /formatReconEraQuantity/);
 assert.doesNotMatch(reconScreen, /formatSnapshottedQuantity/);
 
 const db = new PGlite();
@@ -43,7 +43,7 @@ await db.exec(`
 
 for (const file of readdirSync('supabase/migrations').filter((name) => name.endsWith('.sql')).sort()) {
   await db.exec(
-    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(
+    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(
       /create extension if not exists pgcrypto;/g,
       '',
     ),

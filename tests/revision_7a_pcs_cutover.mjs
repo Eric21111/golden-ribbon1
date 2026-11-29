@@ -7,7 +7,7 @@ const allMigrations = readdirSync(migrationsDir).filter((n) => n.endsWith('.sql'
 const before7a = allMigrations.filter((n) => n < '20260928130000');
 const from7a = allMigrations.filter((n) => n >= '20260928130000');
 
-const stripCrypto = (sql) => sql.replace(/create extension if not exists pgcrypto;/g, '');
+const stripCrypto = (sql) => sql.replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, '');
 
 async function boot() {
   const db = new PGlite();

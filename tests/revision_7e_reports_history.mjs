@@ -134,7 +134,7 @@ assert.match(ownerHub, /Waste History/);
 assert.doesNotMatch(branchPerf, /formatLiveStock|CURRENT INVENTORY|Not tracked|Unmeasured/);
 assert.match(productSales, /Items sold|Total items sold/);
 assert.doesNotMatch(productSales, /\bKG\b|kilogram/i);
-assert.match(invRecon, /formatLiveStock/);
+assert.match(invRecon, /formatReconEraQuantity/);
 assert.doesNotMatch(invRecon, /formatSnapshottedQuantity/);
 
 // Historical snapshot paths preserved

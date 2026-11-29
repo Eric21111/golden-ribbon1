@@ -8,7 +8,7 @@ const allMigrations = readdirSync(migrationsDir).filter((n) => n.endsWith('.sql'
 const FINAL_MIG = '20260928150200_revision_7_final_audit_hardening.sql';
 const PATCH2_MIG = '20260928150300_revision_7_final_hardening_patch2.sql';
 const PHASE1_MIG = '20260928150400_phase1_critical_fixes.sql';
-const stripCrypto = (sql) => sql.replace(/create extension if not exists pgcrypto;/g, '');
+const stripCrypto = (sql) => sql.replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, '');
 
 async function boot() {
   const db = new PGlite();
@@ -125,9 +125,9 @@ const ownerUpdate = (db, owner, employeeId, { fullName, role, branchId, isActive
   assert.ok(existsSync(`supabase/migrations/${PHASE1_MIG}`));
   assert.ok(existsSync('docs/pcs-cutover-closing-behavior-review.sql'));
   assert.ok(existsSync('docs/pcs-pending-remittance-stranded-cashiers.sql'));
-  const mig = readFileSync(`supabase/migrations/${FINAL_MIG}`, 'utf8');
-  const patch2 = readFileSync(`supabase/migrations/${PATCH2_MIG}`, 'utf8');
-  const phase1 = readFileSync(`supabase/migrations/${PHASE1_MIG}`, 'utf8');
+  const mig = readFileSync(`supabase/migrations/${FINAL_MIG}`, 'utf8').replace(/\r\n/g, '\n');
+  const patch2 = readFileSync(`supabase/migrations/${PATCH2_MIG}`, 'utf8').replace(/\r\n/g, '\n');
+  const phase1 = readFileSync(`supabase/migrations/${PHASE1_MIG}`, 'utf8').replace(/\r\n/g, '\n');
   assert.match(mig, /shifts_one_open_per_branch_idx/);
   assert.match(mig, /lock_shift_inventory_gate/);
   assert.match(mig, /unfinished shift or remittance/i);

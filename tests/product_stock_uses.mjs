@@ -24,7 +24,7 @@ const migration = readFileSync(migrationFile, 'utf8');
   const ALLOW_SHAPE = new Set(['20261123120000_piece_half_step_stock_uses.sql']);
   for (const later of readdirSync('supabase/migrations').filter((f) => f > '20261023090000_product_stock_uses.sql')) {
     if (ALLOW_SHAPE.has(later)) continue;
-    const text = readFileSync(`supabase/migrations/${later}`, 'utf8').replace(/--[^\n]*/g, '');
+    const text = readFileSync(`supabase/migrations/${later}`, 'utf8').replace(/\r\n/g, '\n').replace(/--[^\n]*/g, '');
     assert.doesNotMatch(text, /alter table public\.product_stock_uses|drop table public\.product_stock_uses|drop index[^;]*product_stock_uses/i, later);
   }
 }
@@ -43,7 +43,7 @@ await db.exec(`
   grant execute on function auth.uid() to authenticated;
 `);
 for (const file of readdirSync('supabase/migrations').filter((name) => name.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''));
 }
 
 const id = (n) => `51000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

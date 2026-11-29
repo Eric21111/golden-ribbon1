@@ -32,6 +32,19 @@ export async function listProducts(filters: ProductFilters = {}): Promise<Produc
   );
 }
 
+export type CashierDrinkOrigin = {
+  branch_name: string;
+  cashier_name: string;
+  created_at: string;
+};
+
+/** Main Branch Manager only. Empty when this product was not created by a cashier. */
+export async function getCashierDrinkOrigin(productId: string): Promise<CashierDrinkOrigin | null> {
+  const { data, error } = await supabase.rpc('cashier_drink_origin', { p_product_id: productId });
+  if (error) throw error;
+  return data?.[0] ?? null;
+}
+
 export async function getProduct(id: string): Promise<Product> {
   const { data, error } = await supabase.from('products').select('*').eq('id', id).single();
   if (error) throw error;

@@ -406,6 +406,19 @@ export type Database = {
         };
         Returns: string;
       };
+      create_cashier_drink_purchase: {
+        Args: {
+          p_name: string;
+          p_selling_price: string;
+          p_quantity: string;
+          p_idempotency_key: string;
+        };
+        Returns: string;
+      };
+      cashier_drink_origin: {
+        Args: { p_product_id: string };
+        Returns: Array<{ branch_name: string; cashier_name: string; created_at: string }>;
+      };
       set_product_non_returnable: {
         Args: { p_product_id: string; p_is_non_returnable: boolean };
         Returns: Product;

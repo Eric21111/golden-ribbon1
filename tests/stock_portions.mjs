@@ -11,7 +11,7 @@ create table auth.sessions(id uuid primary key,user_id uuid references auth.user
 create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 grant usage on schema public,auth to authenticated; grant execute on function auth.uid() to authenticated;`);
 for(const file of readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')).sort())
- await db.exec(readFileSync(`supabase/migrations/${file}`,'utf8').replace(/create extension if not exists pgcrypto;/g,''));
+ await db.exec(readFileSync(`supabase/migrations/${file}`,'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g,''));
 const id=n=>`81100000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const owner=id(1),manager=id(2),cashier=id(3),branch=id(4),product=id(5);
 await db.exec("insert into public.branches(name,code,is_main_branch) values ('Main Branch','MAIN',true) on conflict do nothing");

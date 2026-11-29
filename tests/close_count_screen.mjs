@@ -56,7 +56,9 @@ const names = (list) => list.map((p) => p.product_name_snapshot);
 
   // each section fills on its own: only uncounted products with a whole system balance; waste untouched; the input is not changed
   const counts = { ...start, coke: { actualRemaining: '10', wasteQuantity: '2' }, curry: { actualRemaining: '', wasteQuantity: '3' }, rice: { actualRemaining: '1', wasteQuantity: '0' } };
-  assert.deepEqual(m.fillableProducts(split.withStock, counts).map((p) => p.product_id), ['egg', 'water', 'curry'], 'with stock: not Coke (counted), not Odd Stock (2.5 is not a whole count)');
+  assert.equal(m.systemPieces({ system_balance_before_waste: 2.5 }), 2.5);
+  assert.equal(m.systemPieces({ system_balance_before_waste: 0.3 }), null, 'a quantity that is not a half-step cannot be copied');
+  assert.deepEqual(m.fillableProducts(split.withStock, counts).map((p) => p.product_id), ['egg', 'water', 'curry', 'odd'], 'with stock: not Coke (counted); 2.5 is a half-step and can be copied');
   assert.deepEqual(m.fillableProducts(split.noStock, counts).map((p) => p.product_id), ['kulma'], 'no stock: not Rice, which was counted 1');
   const zeros = m.fillWithSystem(counts, m.fillableProducts(split.noStock, counts));
   assert.deepEqual(zeros.kulma, { actualRemaining: '0', wasteQuantity: '0' }, '"Set all to 0"');
@@ -103,11 +105,11 @@ const names = (list) => list.map((p) => p.product_name_snapshot);
   // no note, no big "fill everything" button
   assert.doesNotMatch(text, /count as 0|Fill \d+ uncounted|have no system stock and/, 'nothing hidden, so nothing to explain; no all-in-one fill button');
   // two sections, each with its own action, and EVERY product on the page
-  assert.match(text, /WITH STOCK \|5\|Use system stock for all\|Egg\|EGG · System 50\|Use 50\|Remaining[^]*Bottled Water[^]*Beef Curry[^]*Coke Mismo[^]*Odd Stock\|ODD · System 2\.5\|Remaining/, 'products with stock first, most first');
+  assert.match(text, /WITH STOCK \|5\|Use system stock for all\|Egg\|EGG · System 50\|Use 50\|Remaining[^]*Bottled Water[^]*Beef Curry[^]*Coke Mismo[^]*Odd Stock\|ODD · System 2\.5\|Use 2\.5\|Remaining/, 'products with stock first, most first');
   assert.match(text, /NO SYSTEM STOCK \|2\|Set all to 0\|Beef Kulma\|BEEF-KULMA · System 0\|Use 0\|Remaining[^]*Rice\|RICE · System 0\|Use 0\|Remaining/, 'the ones with no stock are there, in their own section');
   assert.ok(text.indexOf('WITH STOCK') < text.indexOf('Egg') && text.indexOf('Odd Stock') < text.indexOf('NO SYSTEM STOCK'));
   assert.equal((html.match(/aria-label="Actual remaining for /g) ?? []).length, 7, 'all seven are listed');
-  assert.equal((html.match(/aria-label="Set remaining to the system stock of /g) ?? []).length, 6, 'a "Use n" button on every product with a whole system balance (not 2.5)');
+  assert.equal((html.match(/aria-label="Set remaining to the system stock of /g) ?? []).length, 7, 'a "Use n" button on every half-step system balance, including 2.5 and zero');
   assert.doesNotMatch(text, /Meals &amp; Viands|Inventory Supplies/, 'no category headings');
   assert.match(text, /0 of 7 counted\|0%\|Complete End Shift\|$/, 'nothing is counted for the cashier');
   assert.match(html, /disabled=""[^>]*>Complete End Shift/);
@@ -158,7 +160,7 @@ const names = (list) => list.map((p) => p.product_name_snapshot);
   assert.ok(src.includes('buildFinalizePayload(allProducts, counts)') && src.includes('onSubmit(actualCash.trim(), products, actualGcash.trim())'));
   assert.ok(src.includes('disabled={!canSubmit || loading}'));
   // earlier behaviour kept
-  assert.ok(src.includes("onChangeText={(text) => onChange(text.replace(/[^\\d]/g, '').slice(0, 6))}"));
+  assert.ok(src.includes('onChangeText={(text) => {\n            if (acceptsPieceOpsQuantityText(text)) onChange(text);\n          }}'));
   assert.ok(src.includes('const settle = () => setSettled(countsRef.current);'));
   assert.ok(src.includes('returnKeyType="next"') && src.includes('else Keyboard.dismiss();'));
   assert.doesNotMatch(src, /useClientPagination|Pagination/);

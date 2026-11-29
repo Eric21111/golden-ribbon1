@@ -8,9 +8,9 @@ create schema auth; create table auth.users(id uuid primary key,email text);
 create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 grant usage on schema public,auth to authenticated; grant execute on function auth.uid() to authenticated;`);
 const target='20261127024853_egg_preparation_stock_mapping.sql';
-const migration=readFileSync(`supabase/migrations/${target}`,'utf8');
+const migration=readFileSync(`supabase/migrations/${target}`,'utf8').replace(/\r\n/g, '\n');
 for(const file of readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')&&f!==target).sort())
- await db.exec(readFileSync(`supabase/migrations/${file}`,'utf8').replace(/create extension if not exists pgcrypto;/g,''));
+ await db.exec(readFileSync(`supabase/migrations/${file}`,'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g,''));
 await db.exec(migration); // no-op on a fresh database
 const egg='9f0a71bf-3eaf-4edb-9a98-18177461f270',boiled='6bfe9edd-bab8-4435-80bf-2c9584a8d004',extra='82667279-eac5-45de-94cb-7e8974a42f0a';
 const tapa='7c828877-be6a-46f3-b388-9f3016810485',tocino='ada45fda-5837-4fbe-a09a-40b3f6b4c531';
