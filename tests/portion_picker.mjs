@@ -114,10 +114,15 @@ const mapping = loadTs('src/features/products/stockUseMapping.ts', {
 const payload = mapping.buildStockUsePayload({ product: [{ itemId: 'egg', quantity: toUnits(0.5, 'half_egg') }] }, []);
 assert.deepEqual(payload, [{ ingredient_product_id: 'egg', quantity: 1 }], '0.5 egg is saved as 1 half-egg unit');
 assert.ok(Number.isInteger(payload[0].quantity));
+assert.deepEqual(
+  mapping.buildStockUsePayload({ product: [{ itemId: 'rice', quantity: 0.5 }] }, []),
+  [{ ingredient_product_id: 'rice', quantity: 0.5 }],
+  'an ordinary piece keeps an exact half-step',
+);
 assert.throws(
-  () => mapping.buildStockUsePayload({ product: [{ itemId: 'egg', quantity: 0.5 }] }, []),
-  /whole number|half-step|Quantity must/i,
-  'a raw fraction is rejected explicitly (never silently dropped)',
+  () => mapping.buildStockUsePayload({ product: [{ itemId: 'egg', quantity: 0.3 }] }, []),
+  /half-step|Quantity must/i,
+  '0.3 is rejected explicitly (never silently dropped)',
 );
 // reopening a saved row shows the same amount again
 const saved = mapping.savedStockUsesToRecipes([{ variant_id: null, ingredient_product_id: 'egg', quantity: 3 }], 'p', []);
@@ -197,8 +202,7 @@ for (const [id, label] of [['rice', 'Rice'], ['old', 'Old Egg']]) {
   assert.match(html, new RegExp(`Increase ${label} quantity`), `${label}: the whole-number stepper is unchanged`);
   assert.match(html, /<input/, `${label}: the number input is unchanged`);
   assert.doesNotMatch(html, /quantity per order/, `${label}: no portion a11y wording`);
-  // FRACTIONAL_STOCK_USES_ENABLED is false: ordinary items stay on the integer pad (half-step UI is gated).
-  assert.equal(inputProps.keyboardType, 'number-pad', `${label}: integer pad while gate is off`);
+  assert.equal(inputProps.keyboardType, 'decimal-pad', `${label}: half-step pad while the client gate is on`);
 }
 const mixed = render([{ itemId: 'rice', quantity: 1 }, { itemId: 'egg', quantity: 1 }]);
 assert.match(mixed, /Increase Rice quantity/);

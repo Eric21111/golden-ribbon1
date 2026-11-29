@@ -223,7 +223,7 @@ console.log('3. listing rule: ok');
   assert.match(screen, /new Set<string>\(\[\.\.\.byId.keys\(\), \.\.\.\(stock.data\?\.keys\(\) \?\? \[\]\)\]\)/, 'catalog and branch stock are combined without duplicate rows');
   assert.doesNotMatch(screen, /STOCK ONLY AT BRANCH/, 'stock and listed products share one list');
   assert.match(read('src/hooks/useProducts.ts'), /queryKey: \['product-variants', 'with-options'\]/, 'refreshed by the existing product-save invalidation');
-  assert.match(read('src/services/productService.ts'), /from\('product_variants'\)\.select\('product_id'\)/);
+  assert.match(read('src/services/productService.ts'), /from\('product_variants'\)\.select\('id, product_id'\)/);
   // wording
   assert.doesNotMatch(screen, /No available products|available here/);
   assert.match(screen, /catalogEmptyState\(branchName, false\)/);

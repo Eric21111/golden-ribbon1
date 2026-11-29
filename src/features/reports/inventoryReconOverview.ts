@@ -6,7 +6,6 @@ import type {
   InventoryReconciliationItem,
   InventoryReconciliationResolvedDiscrepancy,
 } from '@/types/models';
-import type { DateFilterType } from './DateRangeFilter';
 
 export type InventoryReconBranchRow = {
   branchId: string;
@@ -314,36 +313,13 @@ export function buildInventoryReconBranchRows(
   return rows.sort(sortReconBranches);
 }
 
-function appendRange(
-  params: URLSearchParams,
-  args: { rangeType: DateFilterType; customStart?: string; customEnd?: string },
-) {
-  params.set('range', args.rangeType);
-  if (args.rangeType === 'custom') {
-    if (args.customStart) params.set('start', args.customStart);
-    if (args.customEnd) params.set('end', args.customEnd);
-  }
+export function inventoryReconOverviewHref(): string {
+  return '/owner/reports/inventory-reconciliation';
 }
 
-export function inventoryReconOverviewHref(args: {
-  rangeType: DateFilterType;
-  customStart?: string;
-  customEnd?: string;
-}): string {
-  const params = new URLSearchParams();
-  appendRange(params, args);
-  return `/owner/reports/inventory-reconciliation?${params.toString()}`;
-}
-
-export function inventoryReconBranchHref(args: {
-  branchId: string;
-  rangeType: DateFilterType;
-  customStart?: string;
-  customEnd?: string;
-}): string {
+export function inventoryReconBranchHref(args: { branchId: string }): string {
   const params = new URLSearchParams();
   params.set('branchId', args.branchId);
-  appendRange(params, args);
   return `/owner/reports/inventory-reconciliation?${params.toString()}`;
 }
 

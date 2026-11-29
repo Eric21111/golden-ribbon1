@@ -166,13 +166,17 @@ export function maxAdditional(
     return 0;
   }
   const used = cartUsage(ctx, cart);
-  let room = Number.POSITIVE_INFINITY;
+  // One meal can use the same inventory product in its recipe and as the chosen drink.
+  // confirm_sale adds those units together, so the limit has to as well.
+  const perMeal = new Map<string, number>();
   for (const use of lines) {
-    const free = (ctx.stock.get(use.ingredient_product_id) ?? 0) - (used.get(use.ingredient_product_id) ?? 0);
-    room = Math.min(room, Math.floor(free / use.quantity));
+    perMeal.set(use.ingredient_product_id, (perMeal.get(use.ingredient_product_id) ?? 0) + use.quantity);
   }
-  if (drinkId) {
-    room = Math.min(room, Math.floor((ctx.stock.get(drinkId) ?? 0) - (used.get(drinkId) ?? 0)));
+  if (drinkId) perMeal.set(drinkId, (perMeal.get(drinkId) ?? 0) + 1);
+  let room = Number.POSITIVE_INFINITY;
+  for (const [id, each] of perMeal) {
+    const free = (ctx.stock.get(id) ?? 0) - (used.get(id) ?? 0);
+    room = Math.min(room, Math.floor(free / each));
   }
   return Number.isFinite(room) ? Math.max(0, room) : 0;
 }

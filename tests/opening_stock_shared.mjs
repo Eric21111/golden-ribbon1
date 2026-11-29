@@ -94,8 +94,9 @@ const sharedNames = (s, products) => products.filter((p) => s.shared.has(p.id)).
   assert.ok(src.includes('items: selectedItems.map((item) => ({'));
 
   const svc = read('src/services/productService.ts');
-  assert.ok(svc.includes('.order(\'id\').range(from, from + SETUP_PAGE - 1)'), 'every row is read, in pages (a cut list could hide a product that needs stock)');
-  assert.ok(svc.includes("'product_variants', 'id, product_id, name, sort_order'"));
+  assert.match(svc, /readAllPages/, 'every row is read, in pages (a cut list could hide a product that needs stock)');
+  assert.match(svc, /from\('product_variants'\)\.select\('id, product_id, name, sort_order'\)/);
+  assert.doesNotMatch(svc.slice(svc.indexOf('listStockSetupData')), /\.range\(/);
   assert.doesNotMatch(svc.slice(svc.indexOf('listStockSetupData')), /\.(insert|update|delete|upsert|rpc)\(/, 'read only');
 
   const main = read('app/(manager)/manager/inventory/index.tsx');

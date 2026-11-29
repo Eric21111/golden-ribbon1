@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { formatCatalogPrice } from '@/lib/format';
 import { cartLineKey } from '@/lib/money';
+import { readAllPages, type PageSort } from '@/lib/postgrestPages';
 import type { DrinkChoicePayload } from '@/features/products/drinkChoiceMapping';
 import type { StockUsePayload } from '@/features/products/stockUseMapping';
 import type { ClosingStockBehavior, Product, ProductDrinkChoice, ProductStockUse, ProductVariant } from '@/types/models';
@@ -10,19 +11,25 @@ interface ProductFilters {
   activeOnly?: boolean;
 }
 
+const PRODUCT_ORDER: PageSort[] = [
+  { column: 'name', ascending: true },
+  { column: 'id', ascending: true },
+];
+
 export async function listProducts(filters: ProductFilters = {}): Promise<Product[]> {
-  let query = supabase.from('products').select('*').is('archived_at', null).order('name');
   const search = filters.search?.trim();
-
-  if (filters.activeOnly) query = query.eq('is_active', true);
-  if (search) {
-    const safeSearch = search.replace(/[,%()]/g, ' ').trim();
-    if (safeSearch) query = query.or(`name.ilike.%${safeSearch}%,sku.ilike.%${safeSearch}%`);
-  }
-
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
+  const safeSearch = search ? search.replace(/[,%()]/g, ' ').trim() : '';
+  return readAllPages<Product>(
+    () => {
+      let query = supabase.from('products').select('*').is('archived_at', null);
+      if (filters.activeOnly) query = query.eq('is_active', true);
+      if (safeSearch) query = query.or(`name.ilike.%${safeSearch}%,sku.ilike.%${safeSearch}%`);
+      return query;
+    },
+    PRODUCT_ORDER,
+    (row) => row.id,
+    (row) => [row.name, row.id],
+  );
 }
 
 export async function getProduct(id: string): Promise<Product> {
@@ -86,9 +93,13 @@ export type UpdateInventoryProductInput = InventoryProductInput & {
 
 /** Includes archived SKUs so a new product cannot reuse one that is only hidden. */
 export async function listProductSkus(): Promise<string[]> {
-  const { data, error } = await supabase.from('products').select('sku');
-  if (error) throw error;
-  return (data ?? []).map((row) => row.sku);
+  const rows = await readAllPages<{ id: string; sku: string }>(
+    () => supabase.from('products').select('id, sku'),
+    [{ column: 'id', ascending: true }],
+    (row) => row.id,
+    (row) => [row.id],
+  );
+  return rows.map((row) => row.sku);
 }
 
 export async function createCompleteProduct(input: CreateCompleteProductInput): Promise<Product> {
@@ -302,15 +313,21 @@ export async function configureProductVariants(
  * set up here" from a genuine single-price product, the same way the database does when it decides what the POS may sell.
  */
 export async function listArchivedProducts(search = ''): Promise<Product[]> {
-  let query = supabase.from('products').select('*').not('archived_at', 'is', null).order('archived_at', { ascending: false });
   const term = search.trim();
-  if (term) {
-    const safeSearch = term.replace(/[,%()]/g, ' ').trim();
-    if (safeSearch) query = query.or(`name.ilike.%${safeSearch}%,sku.ilike.%${safeSearch}%`);
-  }
-  const { data, error } = await query;
-  if (error) throw error;
-  return data ?? [];
+  const safeSearch = term ? term.replace(/[,%()]/g, ' ').trim() : '';
+  return readAllPages<Product>(
+    () => {
+      let query = supabase.from('products').select('*').not('archived_at', 'is', null);
+      if (safeSearch) query = query.or(`name.ilike.%${safeSearch}%,sku.ilike.%${safeSearch}%`);
+      return query;
+    },
+    [
+      { column: 'archived_at', ascending: false },
+      { column: 'id', ascending: true },
+    ],
+    (row) => row.id,
+    (row) => [row.archived_at ?? '', row.id],
+  );
 }
 
 export async function archiveProduct(productId: string): Promise<Product> {
@@ -331,23 +348,13 @@ export async function deleteArchivedProduct(productId: string): Promise<void> {
 }
 
 export async function listProductIdsWithOptions(): Promise<string[]> {
-  const { data, error } = await supabase.from('product_variants').select('product_id');
-  if (error) throw error;
-  return [...new Set((data ?? []).map((row) => row.product_id as string))];
-}
-
-const SETUP_PAGE = 1000;
-
-/** Reads every row of a table in pages, so the default 1000-row limit can never cut the list short (a cut list could hide a product that needs stock). */
-async function readAllRows<T>(table: string, columns: string): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += SETUP_PAGE) {
-    const { data, error } = await supabase.from(table).select(columns).order('id').range(from, from + SETUP_PAGE - 1);
-    if (error) throw error;
-    const page = (data ?? []) as unknown as T[];
-    rows.push(...page);
-    if (page.length < SETUP_PAGE) return rows;
-  }
+  const rows = await readAllPages<{ id: string; product_id: string }>(
+    () => supabase.from('product_variants').select('id, product_id'),
+    [{ column: 'id', ascending: true }],
+    (row) => row.id,
+    (row) => [row.id],
+  );
+  return [...new Set(rows.map((row) => row.product_id))];
 }
 
 /** What every product's sales take from stock, for working out which products have no stock of their own to count. Read only. */
@@ -356,10 +363,26 @@ export async function listStockSetupData(): Promise<{
   stockUses: Array<{ product_id: string; variant_id: string | null; ingredient_product_id: string; quantity: number }>;
   drinkChoices: Array<{ product_id: string; variant_id: string; drink_product_id: string }>;
 }> {
+  const byId: PageSort[] = [{ column: 'id', ascending: true }];
   const [variants, stockUses, drinkChoices] = await Promise.all([
-    readAllRows<{ id: string; product_id: string; name: string; sort_order: number }>('product_variants', 'id, product_id, name, sort_order'),
-    readAllRows<{ id: string; product_id: string; variant_id: string | null; ingredient_product_id: string; quantity: number | string }>('product_stock_uses', 'id, product_id, variant_id, ingredient_product_id, quantity'),
-    readAllRows<{ id: string; product_id: string; variant_id: string; drink_product_id: string }>('product_drink_choices', 'id, product_id, variant_id, drink_product_id'),
+    readAllPages<{ id: string; product_id: string; name: string; sort_order: number }>(
+      () => supabase.from('product_variants').select('id, product_id, name, sort_order'),
+      byId,
+      (row) => row.id,
+      (row) => [row.id],
+    ),
+    readAllPages<{ id: string; product_id: string; variant_id: string | null; ingredient_product_id: string; quantity: number | string }>(
+      () => supabase.from('product_stock_uses').select('id, product_id, variant_id, ingredient_product_id, quantity'),
+      byId,
+      (row) => row.id,
+      (row) => [row.id],
+    ),
+    readAllPages<{ id: string; product_id: string; variant_id: string; drink_product_id: string }>(
+      () => supabase.from('product_drink_choices').select('id, product_id, variant_id, drink_product_id'),
+      byId,
+      (row) => row.id,
+      (row) => [row.id],
+    ),
   ]);
   return { variants, stockUses: stockUses.map((row) => ({ ...row, quantity: Number(row.quantity) })), drinkChoices };
 }

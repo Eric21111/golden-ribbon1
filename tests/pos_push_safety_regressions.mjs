@@ -112,7 +112,7 @@ const supabaseStub = {
 const { getCashierLineSellingPrices } = loadTs('src/services/productService.ts', { '@/lib/supabase': supabaseStub });
 const { applyLiveCartPrices, cartLineKey } = loadTs('src/lib/money.ts');
 const { useCartStore } = loadTs('src/stores/cartStore.ts', { './checkoutStore': { useCheckoutStore: { getState: () => ({ request: null }) } } });
-const { buildStockContext, parseStockUses, withCartLimits, maxAdditional } = loadTs('src/features/pos/posAvailability.ts');
+const { buildStockContext, parseStockUses, withCartLimits, maxAdditional, preferredVariantId } = loadTs('src/features/pos/posAvailability.ts');
 const loadItems = async () =>
   (await as(cashier, () => db.query('select * from public.list_cashier_pos_inventory()'))).rows.map((row) => ({
     product: { id: row.product_id, name: row.product_name, sku: row.product_sku, selling_price: Number(row.selling_price) },
@@ -234,7 +234,17 @@ const loadItems = async () =>
   // item sheet source pins
   const sheet = read('src/features/pos/PosItemSheet.tsx');
   assert.match(sheet, /disabled=\{unavailable\}/);
-  assert.match(sheet, /find\(\(variant\) => !variant\.unavailable\)/, 'opens on an option that can be sold');
+  assert.match(sheet, /preferredVariantId\(item, newlyOpened \? null : previous\)/, 'open picks a sellable option; refresh keeps the cashier choice');
+  const blockedOption = { id: 'blocked', unavailable: true, max_quantity: 0 };
+  const sellableOption = { id: 'sell', max_quantity: 2 };
+  const sheetItem = { variants: [blockedOption, sellableOption], quantity_on_hand: 2 };
+  assert.equal(preferredVariantId(sheetItem, null), 'sell', 'opens on an option that can be sold');
+  assert.equal(preferredVariantId(sheetItem, 'blocked'), 'blocked', 'a refresh keeps the option the cashier already chose');
+  assert.equal(
+    preferredVariantId({ variants: [{ id: 'only', unavailable: true, max_quantity: 0 }], quantity_on_hand: 0 }, null),
+    'only',
+    'when every option is blocked the sheet still selects one so it can be shown as unavailable',
+  );
   assert.match(read('src/features/pos/posAvailability.ts'), /if \(variantId && ctx\.drinkBlocked\.has\(variantId\)\) return 0;/);
   console.log('2. required drinks all inactive: ok');
 }

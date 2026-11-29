@@ -1,7 +1,7 @@
 /**
  * Phase 4B — client ops/reporting compatibility for exact 0.5 piece_stock.
  * Gates temporarily ON only inside this disposable PGlite DB.
- * Production app keeps FRACTIONAL_STOCK_USES_ENABLED = false.
+ * The client gate is on. This database still starts with both server gates off.
  */
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -23,7 +23,7 @@ const closeDisplay = loadTs('src/features/shifts/closeDisplay.ts');
 const closeCount = loadTs('src/features/shifts/closeCountList.ts');
 const stockCorrection = loadTs('src/features/pos/stockCorrection.ts');
 
-assert.equal(half.FRACTIONAL_STOCK_USES_ENABLED, false, 'client activation gate stays OFF');
+assert.equal(half.FRACTIONAL_STOCK_USES_ENABLED, true, 'client activation gate is on');
 assert.equal(format.PIECE_QUANTITY_MAX_LENGTH, 8);
 assert.equal(format.formatLiveStock(9.5), '9.5 pcs', 'display still renders half-steps');
 assert.equal(format.formatLiveStock(10), '10 pcs');
@@ -31,17 +31,22 @@ assert.equal(format.formatLiveStock(0), '0 pcs');
 assert.equal(format.formatLiveStock(24.5), '24.5 pcs');
 assert.equal(format.formatLiveStock(24.3), format.INVALID_QUANTITY_LABEL);
 assert.equal(format.formatLiveStock(0.5, 'piece_stock', 'half_egg'), format.INVALID_QUANTITY_LABEL);
-assert.equal(format.isValidPieceQuantity('9.5'), false, 'ops input gated OFF');
+assert.equal(format.isValidPieceQuantity('9.5'), true, 'approved client gate accepts a half-step');
 assert.equal(format.isValidPieceQuantity('24'), true);
-assert.equal(format.isValidPieceQuantity('0.5'), false);
+assert.equal(format.isValidPieceQuantity('0.5'), true);
 assert.equal(format.isValidPieceQuantity('0'), false);
-assert.equal(format.isValidPieceQuantity('0.3'), false);
-assert.equal(closeDisplay.isValidClosePieceQuantity('9.5'), false);
+assert.equal(format.isValidPieceQuantity('0.3'), false, '0.3 is still rejected');
+assert.equal(closeDisplay.isValidClosePieceQuantity('9.5'), true);
 assert.equal(closeDisplay.isValidClosePieceQuantity('0'), true);
 assert.equal(closeDisplay.isValidClosePieceQuantity('0.3'), false);
 assert.equal(closeCount.systemPieces({ system_balance_before_waste: 9.5 }), 9.5);
-assert.equal(stockCorrection.parseStockCount('9.5'), null);
+assert.equal(stockCorrection.parseStockCount('9.5'), 9.5);
 assert.equal(stockCorrection.parseStockCount('0.3'), null);
+assert.equal(
+  half.isValidPieceOpsQuantity(9.5, { fractionalOps: false }),
+  false,
+  'an explicit disabled gate still rejects half-steps',
+);
 assert.equal(
   half.isValidPieceOpsQuantity(9.5, { fractionalOps: true }),
   true,
@@ -67,7 +72,11 @@ const BOOT = `
 const db = new PGlite();
 await db.exec(BOOT);
 for (const file of readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(
+    readFileSync(`supabase/migrations/${file}`, 'utf8')
+      .replace(/\r\n/g, '\n')
+      .replace(/create extension if not exists pgcrypto;/g, ''),
+  );
 }
 
 const id = (n) => `b4100000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -236,12 +245,12 @@ assert.equal(Number(reconRice.current_stock), 9.5);
 assert.equal(Number(reconRice.sale), 1);
 assert.equal(Number(reconRice.sale) % 0.5, 0);
 
-// Restore gates OFF (matches production default).
+// Restore the server gates to their default off state. The client gate stays on.
 await as(owner, () => db.query('select public.set_fractional_recipe_saving_enabled(false)'));
 await as(owner, () => db.query('select public.set_fractional_piece_ops_enabled(false)'));
 assert.equal((await db.query('select public.fractional_recipe_saving_enabled() e')).rows[0].e, false);
 assert.equal((await db.query('select public.fractional_piece_ops_enabled() e')).rows[0].e, false);
-assert.equal(half.FRACTIONAL_STOCK_USES_ENABLED, false);
+assert.equal(half.FRACTIONAL_STOCK_USES_ENABLED, true);
 
 console.log('Phase 4B fractional inventory UI/reporting: ok');
 await db.close();

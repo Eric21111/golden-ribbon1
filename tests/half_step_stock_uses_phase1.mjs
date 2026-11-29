@@ -1,6 +1,6 @@
 /**
  * Phase 1 — Approach A safety foundations (local only).
- * Fractional recipe saving stays gated off; invalid lines must error, not drop.
+ * The client gate is on. Invalid lines must error, not drop. An explicit disabled gate still rejects 0.5.
  */
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
@@ -25,8 +25,8 @@ const {
 
 const { buildStockUsePayload, FRACTIONAL_STOCK_USES_ENABLED: gateFromMapping } = mapping;
 
-assert.equal(FRACTIONAL_STOCK_USES_ENABLED, false, 'Phase 1–3 keep fractional recipe saving disabled');
-assert.equal(gateFromMapping, false);
+assert.equal(FRACTIONAL_STOCK_USES_ENABLED, true, 'client half-step quantities are enabled');
+assert.equal(gateFromMapping, true);
 
 // ---- exact half-step (no scale rounding)
 assert.equal(isExactHalfStep(0.5), true);
@@ -96,13 +96,21 @@ assert.throws(
   'duplicate ingredient is rejected',
 );
 
-for (const bad of [0, -0.5, 0.3, 0.49, 0.5, 1.5, 100]) {
+for (const bad of [0, -0.5, 0.3, 0.49, 100]) {
   assert.throws(
     () => buildStockUsePayload({ [PRODUCT_STOCK_KEY]: [{ itemId: 'egg', quantity: bad }] }, []),
     (err) => err?.name === 'StockUseValidationError' && /Quantity must/.test(String(err.message)),
-    `payload rejects ${bad} while gate is off`,
+    `payload rejects ${bad}`,
   );
 }
+assert.deepEqual(
+  buildStockUsePayload({ [PRODUCT_STOCK_KEY]: [{ itemId: 'rice', quantity: 0.5 }] }, []),
+  [{ ingredient_product_id: 'rice', quantity: 0.5 }],
+);
+assert.deepEqual(
+  buildStockUsePayload({ [PRODUCT_STOCK_KEY]: [{ itemId: 'rice', quantity: 1.5 }] }, []),
+  [{ ingredient_product_id: 'rice', quantity: 1.5 }],
+);
 
 // portion-compatible stored integer still saves under gate off
 assert.deepEqual(

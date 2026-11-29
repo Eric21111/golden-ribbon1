@@ -1,22 +1,23 @@
 import { formatCatalogPrice } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
+import { readAllPages } from '@/lib/postgrestPages';
 import type { BranchProduct, BranchProductVariant } from '@/types/models';
 
 export async function listBranchProducts(
   branchId: string,
   activeOnly = false,
 ): Promise<BranchProduct[]> {
-  let query = supabase
-    .from('branch_products')
-    .select('*')
-    .eq('branch_id', branchId)
-    .order('product_id');
-
-  if (activeOnly) query = query.eq('is_active', true);
-
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []).map((row) => ({
+  const rows = await readAllPages<BranchProduct>(
+    () => {
+      let query = supabase.from('branch_products').select('*').eq('branch_id', branchId);
+      if (activeOnly) query = query.eq('is_active', true);
+      return query;
+    },
+    [{ column: 'product_id', ascending: true }],
+    (row) => row.product_id,
+    (row) => [row.product_id],
+  );
+  return rows.map((row) => ({
     ...row,
     selling_price: Number(row.selling_price),
   }));
@@ -85,14 +86,17 @@ export async function listProductBranchVariantPrices(productId: string): Promise
 
 /** Every option row of one branch (all products), for the Branch Catalogs price ranges. */
 export async function listBranchVariantsForBranch(branchId: string): Promise<BranchProductVariant[]> {
-  const { data, error } = await supabase
-    .from('branch_product_variants')
-    .select('*')
-    .eq('branch_id', branchId)
-    .order('product_id')
-    .order('name');
-  if (error) throw error;
-  return (data ?? []).map((row) => ({
+  const rows = await readAllPages<BranchProductVariant>(
+    () => supabase.from('branch_product_variants').select('*').eq('branch_id', branchId),
+    [
+      { column: 'product_id', ascending: true },
+      { column: 'name', ascending: true },
+      { column: 'id', ascending: true },
+    ],
+    (row) => row.id,
+    (row) => [row.product_id, row.name, row.id],
+  );
+  return rows.map((row) => ({
     ...row,
     selling_price: Number(row.selling_price),
   }));

@@ -65,7 +65,7 @@ assert.doesNotMatch(ACTUAL_REMAINING_HELPER, /plus waste|including waste|and was
 
 // --- Waste defaults / validation ---
 assert.match(closeForm, /wasteQuantity: '0'/);
-assert.equal(isValidClosePieceQuantity('1.5'), false, 'client gate OFF');
+assert.equal(isValidClosePieceQuantity('1.5'), true, 'approved client gate accepts a half-step');
 assert.equal(isValidClosePieceQuantity('0.3'), false);
 assert.equal(isValidClosePieceQuantity('-1'), false);
 assert.equal(isValidClosePieceQuantity('10'), true);

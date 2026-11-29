@@ -154,7 +154,12 @@ const routesOf = (rendered) =>
 
   const source = readFileSync('app/(owner)/owner/dashboard.tsx', 'utf8');
   assert.doesNotMatch(source, /ADMINISTRATION|NavTile/);
-  assert.match(source, /half: \{ flex: 1 \}/);
+  assert.match(source, /StatTilePair/);
+  assert.match(
+    readFileSync('src/components/dashboard/StatTilePair.tsx', 'utf8'),
+    /half: \{ flex: 1, minWidth: 0 \}/,
+    'paired dashboard tiles still share the row',
+  );
 }
 
 // Owner Reports hub
@@ -170,7 +175,7 @@ const routesOf = (rendered) =>
     ['Inventory Reconciliation', '/owner/reports/inventory-reconciliation'],
     ['Transfer & Return Issues', '/owner/reports/discrepancies'],
     ['Waste History', '/owner/reports/waste-history'],
-    ['Stock correction', '/owner/reports/stock-count-changes'],
+    ['Stock corrections', '/owner/reports/stock-count-changes'],
     ['Void logs', '/owner/reports/void-logs'],
     ['Branch Operations', '/owner/reports/branch-performance'],
   ]);
@@ -183,7 +188,11 @@ const routesOf = (rendered) =>
     rendered.every((tile) => !tile.description),
     'report tiles are title-only',
   );
-  assert.ok(existsSync('app/(owner)/owner/reports/stock-count-changes.tsx'), 'stock correction screen kept');
+  assert.match(
+    readFileSync('app/(owner)/owner/reports/stock-count-changes/index.tsx', 'utf8'),
+    /StockCorrectionsOverviewScreen/,
+    'stock corrections screen kept',
+  );
   assert.ok(existsSync('app/(owner)/owner/reports/inventory-reconciliation.tsx'), 'inventory reconciliation stays separate');
 }
 
@@ -232,7 +241,7 @@ const routesOf = (rendered) =>
   assert.match(ownerBlock, /Transfer & return issues/);
   assert.match(ownerBlock, /href: '\/owner\/reports\/discrepancies'/);
   assert.match(ownerBlock, /href: '\/owner\/reports\/void-logs'/);
-  assert.match(ownerBlock, /Stock correction/);
+  assert.match(ownerBlock, /Stock corrections/);
   assert.match(ownerBlock, /href: '\/owner\/reports\/stock-count-changes'/);
   assert.match(ownerBlock, /Sales overview/);
   assert.match(ownerBlock, /href: '\/owner\/reports\/sales-overview'/);

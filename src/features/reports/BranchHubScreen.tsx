@@ -28,12 +28,14 @@ import { useBranchDailySales, useBranchSalesLog, useOwnerSalesByBranch } from '@
 import { getErrorMessage } from '@/lib/errors';
 import {
   formatDate,
+  formatManilaClock,
   formatManilaDate,
   formatMoney,
   isReportRangeReady,
   toNextDayStartManila,
   toStartOfDayManila,
 } from '@/lib/format';
+import { PAGE_SIZE } from '@/lib/pagination';
 import type { SaleWithRelations } from '@/services/saleService';
 import type { BranchDailySalesItem } from '@/types/models';
 
@@ -44,9 +46,33 @@ function businessDateKey(value: string): string {
   return value.slice(0, 10);
 }
 
-function formatSaleTime(value: string | null): string {
-  if (!value) return '—';
-  return new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit' }).format(new Date(value));
+function PaginatedOrderRows({
+  sales,
+  resetKey,
+  emptyMessage,
+  nested = false,
+}: {
+  sales: SaleWithRelations[];
+  resetKey: string;
+  emptyMessage: string;
+  /** Compact divider list inside an expanded day (no nested cards). */
+  nested?: boolean;
+}) {
+  const pagination = useClientPagination(sales, resetKey, PAGE_SIZE);
+  return (
+    <>
+      <OrderRows nested={nested} sales={pagination.pageItems} emptyMessage={emptyMessage} />
+      {pagination.showPagination && pagination.totalPages > 1 ? (
+        <View style={styles.pager}>
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            onPageChange={pagination.setPage}
+          />
+        </View>
+      ) : null}
+    </>
+  );
 }
 
 function OrderRows({
@@ -65,7 +91,7 @@ function OrderRows({
   return (
     <View style={nested ? styles.orderListNested : styles.orderList}>
       {sales.map((sale, index) => {
-        const when = nested ? formatSaleTime(sale.sold_at) : formatDate(sale.sold_at);
+        const when = nested ? formatManilaClock(sale.sold_at) : formatDate(sale.sold_at);
         const cashier = sale.cashier?.full_name ?? 'Cashier';
         return (
           <View
@@ -107,7 +133,12 @@ function DayOrdersPanel({ branchId, businessDate }: { branchId: string; business
   return (
     <View style={styles.ordersPanel}>
       <Text style={styles.ordersLabel}>ORDERS</Text>
-      <OrderRows nested sales={log.data} emptyMessage="No completed sales on this day." />
+      <PaginatedOrderRows
+        nested
+        sales={log.data ?? []}
+        resetKey={`${branchId}|${day}`}
+        emptyMessage="No completed sales on this day."
+      />
     </View>
   );
 }
@@ -316,8 +347,9 @@ export function BranchHubScreen() {
               />
             ) : null}
             {!ordersQuery.isLoading && !ordersQuery.error ? (
-              <OrderRows
-                sales={ordersQuery.data}
+              <PaginatedOrderRows
+                sales={ordersQuery.data ?? []}
+                resetKey={`${branchId}|${rangeType}|${customStart}|${customEnd}`}
                 emptyMessage="No completed sales in this range. Older detailed sales may have been archived."
               />
             ) : null}

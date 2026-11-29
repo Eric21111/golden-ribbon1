@@ -1,4 +1,5 @@
-import { formatDateShort, formatLiveStock, formatMoney } from '@/lib/format';
+import { manilaBusinessDate } from '@/features/reports/todayQuickview';
+import { formatDateShort, formatLiveStock, formatManilaClock, formatMoney } from '@/lib/format';
 import { formatEraStockQuantity } from '@/lib/stockUnitEra';
 import type { StockUnitCode } from '@/lib/stockUnits';
 import type {
@@ -8,19 +9,21 @@ import type {
   ShiftRemittanceReport,
 } from '@/types/models';
 
-const timeFormatter = new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit' });
+function manilaDay(value: string): string | null {
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms)) return null;
+  return manilaBusinessDate(ms);
+}
 
 /** A shift's day is already the section header above every row, so repeating the full date on
  * both ends of a same-day shift (as formatDateShort would) just makes the row wrap. Time-only
- * here, falling back to a dated label only when the shift actually spans into another day. */
+ * here, falling back to a dated label only when the shift actually spans into another Manila day. */
 export function formatShiftTimeRange(startedAt: string, endedAt: string | null) {
-  const start = new Date(startedAt);
-  const end = endedAt ? new Date(endedAt) : null;
-  const sameDay = !end || start.toDateString() === end.toDateString();
+  const sameDay = !endedAt || manilaDay(startedAt) === manilaDay(endedAt);
   if (sameDay) {
-    return `${timeFormatter.format(start)} – ${end ? timeFormatter.format(end) : 'In progress'}`;
+    return `${formatManilaClock(startedAt)} – ${endedAt ? formatManilaClock(endedAt) : 'In progress'}`;
   }
-  return `${formatDateShort(startedAt)} – ${endedAt ? formatDateShort(endedAt) : 'In progress'}`;
+  return `${formatDateShort(startedAt)} – ${formatDateShort(endedAt)}`;
 }
 
 /** Cash semantics from server: difference = expected - actual. */

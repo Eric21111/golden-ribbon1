@@ -1,4 +1,5 @@
 import Ionicons from '@react-native-vector-icons/ionicons';
+import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -22,6 +23,7 @@ import {
 } from '@/features/products/ProductFilterControls';
 import { DEFAULT_LIST_FILTERS, type ListFilterKey } from '@/features/products/listFilters';
 import { firstSearchParam, parseReportDateFilter, transferReturnIssuesHref } from '@/features/reports/branchHub';
+import { confirmedQueryData } from '@/features/reports/confirmedQueryData';
 import { DateRangeFilter, resolveReportRange, type DateFilterType } from '@/features/reports/DateRangeFilter';
 import {
   buildIssueBranchRows,
@@ -37,7 +39,8 @@ import { useReturnDiscrepanciesReport, useTransferDiscrepanciesReport } from '@/
 import { getErrorMessage } from '@/lib/errors';
 import { isReportRangeReady } from '@/lib/format';
 import { accentForName } from '@/lib/nameAccent';
-import { stockUnit } from '@/lib/stockUnits';
+import { discrepancyDiffBadgeLabel, discrepancyQuantityMeta } from '@/lib/stockUnitEra';
+import { getEggHalfUnitCutoverAt } from '@/services/stockUnitCutoverService';
 import type { ReturnDiscrepancyReportItem, TransferDiscrepancyReportItem } from '@/types/models';
 
 type KindFilter = 'all' | 'transfer' | 'return';
@@ -124,17 +127,36 @@ export default function OwnerDiscrepancyAnalytics() {
     startIso,
     endIso,
   );
+  const cutoverQuery = useQuery({
+    queryKey: ['egg-half-unit-cutover-at'],
+    queryFn: getEggHalfUnitCutoverAt,
+    staleTime: 60_000,
+  });
+  const cutoverAt = cutoverQuery.data ?? null;
+  const cutoverKnown = cutoverQuery.isSuccess;
+  const quantityEra = { cutoverAt, cutoverKnown };
 
-  const transferRows = transferQuery.data ?? [];
-  const returnRows = returnQuery.data ?? [];
+  const confirmedTransfers = confirmedQueryData(transferQuery);
+  const confirmedReturns = confirmedQueryData(returnQuery);
+  const transferRows = confirmedTransfers ?? [];
+  const returnRows = confirmedReturns ?? [];
+  const transfersConfirmed = confirmedTransfers !== undefined;
+  const returnsConfirmed = confirmedReturns !== undefined;
   const showHub = !selectedBranchId;
-  const loading = transferQuery.isLoading || returnQuery.isLoading || branches.isLoading;
-  const error = transferQuery.error ?? returnQuery.error;
+  const loading = (ready && (transferQuery.isLoading || returnQuery.isLoading)) || branches.isLoading;
+  const error = transferQuery.error ?? returnQuery.error ?? branches.error;
   const customIncomplete = rangeType === 'custom' && !ready;
+  const sectionsConfirmed =
+    !customIncomplete &&
+    (kindFilter === 'return' || transfersConfirmed) &&
+    (kindFilter === 'transfer' || returnsConfirmed);
 
   const branchRows = useMemo(
-    () => (showHub && ready && !error ? buildIssueBranchRows(transferRows, returnRows, branches.data) : []),
-    [showHub, ready, error, transferRows, returnRows, branches.data],
+    () =>
+      showHub && ready && transfersConfirmed && returnsConfirmed && !branches.isLoading
+        ? buildIssueBranchRows(transferRows, returnRows, branches.data, quantityEra)
+        : [],
+    [showHub, ready, transfersConfirmed, returnsConfirmed, transferRows, returnRows, branches.data, branches.isLoading, cutoverAt, cutoverKnown],
   );
 
   const term = search.trim().toLowerCase();
@@ -157,7 +179,7 @@ export default function OwnerDiscrepancyAnalytics() {
 
   const kpiTransfers = kindFilter === 'return' ? [] : scopedTransfers;
   const kpiReturns = kindFilter === 'transfer' ? [] : scopedReturns;
-  const kpiTotals = summarizeIssueRecords(kpiTransfers, kpiReturns);
+  const kpiTotals = summarizeIssueRecords(kpiTransfers, kpiReturns, quantityEra);
 
   type ListRow =
     | { kind: 'transfer'; item: TransferDiscrepancyReportItem }
@@ -203,10 +225,12 @@ export default function OwnerDiscrepancyAnalytics() {
   const filterCount =
     (kindFilter !== 'all' ? 1 : 0) + (typeFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0);
   const recordTotal = transferRows.length + returnRows.length;
+  const transferTileReady = !customIncomplete && (kindFilter === 'return' || transfersConfirmed);
+  const returnTileReady = !customIncomplete && (kindFilter === 'transfer' || returnsConfirmed);
+  const combinedReady = transferTileReady && returnTileReady;
 
   const rangeArgs = { rangeType, customStart, customEnd };
 
-  const kpiValue = (value: number) => (loading || error || customIncomplete ? '—' : value);
   const selectedBranchName =
     (branches.data ?? []).find((branch) => branch.id === selectedBranchId)?.name ??
     transferRows.find((row) => row.branch_id === selectedBranchId)?.branch_name ??
@@ -234,18 +258,18 @@ export default function OwnerDiscrepancyAnalytics() {
           emphasis
           icon="swap-horizontal-outline"
           label="Total discrepancy units"
-          value={kpiValue(kpiTotals.totalUnits)}
+          value={combinedReady ? kpiTotals.totalUnits : '—'}
         />
         <OwnerSummaryKpiPair
           left={{
             icon: 'arrow-forward-outline',
             label: 'Transfer units',
-            value: kpiValue(kpiTotals.transferUnits),
+            value: transferTileReady ? kpiTotals.transferUnits : '—',
           }}
           right={{
             icon: 'return-up-back-outline',
             label: 'Return units',
-            value: kpiValue(kpiTotals.returnUnits),
+            value: returnTileReady ? kpiTotals.returnUnits : '—',
           }}
         />
 
@@ -254,12 +278,12 @@ export default function OwnerDiscrepancyAnalytics() {
             left={{
               icon: 'alert-circle-outline',
               label: 'Open',
-              value: kpiValue(kpiTotals.openCount),
+              value: combinedReady ? kpiTotals.openCount : '—',
             }}
             right={{
               icon: 'checkmark-circle-outline',
               label: 'Resolved',
-              value: kpiValue(kpiTotals.resolvedCount),
+              value: combinedReady ? kpiTotals.resolvedCount : '—',
             }}
           />
         ) : null}
@@ -273,12 +297,13 @@ export default function OwnerDiscrepancyAnalytics() {
             onRetry={() => {
               void transferQuery.refetch();
               void returnQuery.refetch();
+              void branches.refetch();
             }}
           />
         ) : null}
         {ready && loading ? <LoadingState label="Loading transfer and return issues…" /> : null}
 
-        {showHub && ready && !loading && !error ? (
+        {showHub && ready && transfersConfirmed && returnsConfirmed && !branches.isLoading && !error ? (
           <View style={styles.section}>
             <ReportSectionHeading title="BRANCHES" />
             {branchRows.length === 0 ? (
@@ -322,7 +347,11 @@ export default function OwnerDiscrepancyAnalytics() {
               />
             </View>
             <ListFilterSummary
-              countText={`${listRows.length} of ${recordTotal} ${recordTotal === 1 ? 'record' : 'records'}`}
+              countText={
+                sectionsConfirmed
+                  ? `${listRows.length} of ${recordTotal} ${recordTotal === 1 ? 'record' : 'records'}`
+                  : '—'
+              }
               filters={DEFAULT_LIST_FILTERS}
               keys={NO_LIST_FILTERS}
               extra={filterRows}
@@ -331,7 +360,7 @@ export default function OwnerDiscrepancyAnalytics() {
           </View>
         ) : null}
 
-        {!showHub && ready && !loading && !error && listRows.length === 0 ? (
+        {!showHub && sectionsConfirmed && !error && listRows.length === 0 ? (
           <EmptyState
             title="No transfer or return issues"
             message="No missing or excess counts in this range for the selected branch."
@@ -350,13 +379,24 @@ export default function OwnerDiscrepancyAnalytics() {
                 : (item as ReturnDiscrepancyReportItem).quantity_returned;
               const isMissing = item.discrepancy_type === 'missing';
               const status = item.status ?? 'open';
-              const unit = stockUnit(item.stock_unit_code)?.plural ?? 'pcs';
+              const era = {
+                occurredAt: item.created_at,
+                cutoverAt,
+                cutoverKnown,
+              };
               return (
                 <ListRowCard
                   key={`${row.kind}-${item.id}`}
                   title={number}
                   subtitle={item.product_name}
-                  meta={`${item.branch_name} · ${unit} · ${isTransfer ? 'Sent' : 'Returned'} ${sent} → Received ${item.quantity_received}`}
+                  meta={discrepancyQuantityMeta({
+                    branchName: item.branch_name,
+                    stockUnitCode: item.stock_unit_code,
+                    leftQty: Number(sent),
+                    rightQty: Number(item.quantity_received),
+                    leftVerb: isTransfer ? 'Sent' : 'Returned',
+                    ...era,
+                  })}
                   trailing={
                     <View style={styles.trailing}>
                       <ManagerBadge
@@ -364,7 +404,12 @@ export default function OwnerDiscrepancyAnalytics() {
                         tone={status === 'resolved' ? 'success' : 'warning'}
                       />
                       <ManagerBadge
-                        label={isMissing ? `${item.difference} missing` : `${Math.abs(item.difference)} excess`}
+                        label={discrepancyDiffBadgeLabel({
+                          difference: Number(item.difference),
+                          discrepancyType: item.discrepancy_type,
+                          stockUnitCode: item.stock_unit_code,
+                          ...era,
+                        })}
                         tone={isMissing ? 'danger' : 'warning'}
                       />
                     </View>

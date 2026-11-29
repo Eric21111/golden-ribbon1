@@ -7,16 +7,16 @@ import { unitsPerWhole, type StockUnitCode } from '@/lib/stockUnits';
  * - product-wizard fractional recipe UI
  * - ops quantity inputs (transfer / return / waste / close / correction / opening)
  *
- * Keep false until every cashier/manager device runs this build and the owner
- * enables server fractional_piece_ops_enabled (and recipe saving when ready).
+ * The client gate is approved on: ordinary piece quantities use exact 0.5
+ * increments. The server still rejects those writes until an owner enables
+ * fractional_piece_ops_enabled. Recipe saves stay behind the separate
+ * fractional_recipe_saving_enabled setting (owner-only, default false).
  * Display formatters still render 0.5 if a balance already exists.
- *
- * Server recipe saves also require inventory_feature_settings.
- * fractional_recipe_saving_enabled (owner-only, default false).
+ * Portion products (half-egg and servings) stay whole stored units.
  */
 
-/** Must stay false until fractional stock is deliberately activated. */
-export const FRACTIONAL_STOCK_USES_ENABLED = false;
+/** Approved client half-step piece quantities. Server gates stay separate. */
+export const FRACTIONAL_STOCK_USES_ENABLED = true;
 
 /** Ops / live piece_stock max (matches parse_inventory_quantity). */
 export const PIECE_OPS_MAX = 999999;

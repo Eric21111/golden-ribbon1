@@ -1,5 +1,5 @@
 import { formatLiveStock, INVALID_QUANTITY_LABEL } from '@/lib/format';
-import { labelStockQuantity, type StockUnitCode } from '@/lib/stockUnits';
+import { formatPortions, labelStockQuantity, type StockUnitCode } from '@/lib/stockUnits';
 
 /**
  * Egg Approach C′ era helpers.
@@ -145,4 +145,14 @@ export function physicalEggAmount(
   if (liveCode !== 'half_egg') return stored;
   if (era === 'pre_cutover') return stored;
   return stored / 2;
+}
+
+/**
+ * Physical egg or serving total. Same words formatLiveStock uses after it converts stored portion units
+ * (1 stored half-egg unit → "0.5 eggs", 2 → "1 egg").
+ */
+export function formatPhysicalPortion(amount: number, kind: 'egg' | 'serving'): string {
+  if (!Number.isFinite(amount)) return INVALID_QUANTITY_LABEL;
+  const plural = kind === 'egg' ? 'eggs' : 'servings';
+  return `${formatPortions(amount)} ${Math.abs(amount) === 1 ? kind : plural}`;
 }

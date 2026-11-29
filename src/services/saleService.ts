@@ -173,30 +173,56 @@ export async function getSale(id: string): Promise<SaleDetails> {
   };
 }
 
+/** One keyset page. config max_rows is 1000; the cursor walks every following page. */
+const BRANCH_SALES_LOG_PAGE_SIZE = 100;
+
+/** Rows after (sold_at DESC, id ASC). A later insert or void cannot shift this cursor. */
+function branchSalesLogCursor(soldAt: string, id: string): string {
+  return `sold_at.lt.${soldAt},and(sold_at.eq.${soldAt},id.gt.${id})`;
+}
+
 export async function listBranchSalesLog(
   branchId: string,
   rangeType: 'today' | 'custom' | 'all_time' = 'today',
   startDate?: string,
   endDate?: string,
 ): Promise<SaleWithRelations[]> {
-  let query = supabase
-    .from('sales')
-    .select('*, cashier:profiles!sales_cashier_id_fkey(id, full_name)')
-    .eq('branch_id', branchId)
-    .eq('status', 'completed')
-    .order('sold_at', { ascending: false })
-    .limit(100);
+  const bounds =
+    rangeType === 'today'
+      ? getTodayRangeManila()
+      : rangeType === 'custom' && startDate && endDate
+        ? { start: startDate, end: endDate }
+        : null;
+  const rows: SaleWithRelations[] = [];
+  const seen = new Set<string>();
+  let cursor: { sold_at: string; id: string } | null = null;
+  for (;;) {
+    let query = supabase
+      .from('sales')
+      .select('*, cashier:profiles!sales_cashier_id_fkey(id, full_name)')
+      .eq('branch_id', branchId)
+      .eq('status', 'completed')
+      .order('sold_at', { ascending: false })
+      .order('id', { ascending: true });
+    if (bounds) query = query.gte('sold_at', bounds.start).lt('sold_at', bounds.end);
+    if (cursor) query = query.or(branchSalesLogCursor(cursor.sold_at, cursor.id));
 
-  if (rangeType === 'today') {
-    const { start, end } = getTodayRangeManila();
-    query = query.gte('sold_at', start).lt('sold_at', end);
-  } else if (rangeType === 'custom' && startDate && endDate) {
-    query = query.gte('sold_at', startDate).lt('sold_at', endDate);
+    const { data, error } = await query.limit(BRANCH_SALES_LOG_PAGE_SIZE);
+    // An unsatisfiable follow-up page is the end of the log, not a failed read.
+    if (error?.code === 'PGRST103' && rows.length > 0) return rows;
+    if (error) throw error;
+    const batch = (data as unknown as SaleWithRelations[]) ?? [];
+    for (const row of batch) {
+      if (!row?.id || !row.sold_at || seen.has(row.id)) {
+        throw new Error('Branch sales history could not be loaded completely. Retry.');
+      }
+      seen.add(row.id);
+    }
+    rows.push(...batch);
+    if (batch.length < BRANCH_SALES_LOG_PAGE_SIZE) return rows;
+    const last = batch[batch.length - 1]!;
+    cursor = { sold_at: last.sold_at, id: last.id };
   }
-
-  const { data, error } = await query;
-  if (error) throw error;
-  return data as unknown as SaleWithRelations[];
 }
 
 export async function reportBranchDailySales(

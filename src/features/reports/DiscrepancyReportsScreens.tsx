@@ -18,6 +18,8 @@ import { StatTile } from '@/components/dashboard/StatTile';
 import { managerColors } from '@/components/dashboard/theme';
 import { FilterIconButton } from '@/components/dashboard/ToolbarIconButtons';
 import { firstSearchParam, parseReportDateFilter } from '@/features/reports/branchHub';
+import { confirmedQueryData } from '@/features/reports/confirmedQueryData';
+import { formatDiscrepancyQuantityTotal } from '@/features/reports/discrepancyOverview';
 import { DateRangeFilter, resolveReportRange, type DateFilterType } from '@/features/reports/DateRangeFilter';
 import { useBranches } from '@/hooks/useBranches';
 import { useClientPagination } from '@/hooks/useClientPagination';
@@ -95,27 +97,32 @@ export function TransferDiscrepanciesReportScreen({
   const cutoverAt = cutoverQuery.data ?? null;
   const cutoverKnown = cutoverQuery.isSuccess;
 
+  const records = confirmedQueryData(query);
+  const resultsReady = records !== undefined;
   const discrepancies = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return (query.data ?? []).filter((item) => {
+    return (records ?? []).filter((item) => {
       if (statusFilter !== 'all' && (item.status ?? 'open') !== statusFilter) return false;
       if (!term) return true;
       return `${item.transfer_number} ${item.product_name} ${item.product_sku} ${item.branch_name}`
         .toLowerCase()
         .includes(term);
     });
-  }, [query.data, statusFilter, search]);
+  }, [records, statusFilter, search]);
   const pagination = useClientPagination(
     discrepancies,
     `${selectedBranchId}|${discrepancyType}|${statusFilter}|${rangeType}|${customStart}|${customEnd}|${search}`,
     10,
   );
-  const totalMissing = discrepancies
-    .filter((d) => d.discrepancy_type === 'missing')
-    .reduce((acc, d) => acc + Number(d.difference), 0);
-  const totalExcess = discrepancies
-    .filter((d) => d.discrepancy_type === 'excess')
-    .reduce((acc, d) => acc + Math.abs(Number(d.difference)), 0);
+  const quantityEra = { cutoverAt, cutoverKnown };
+  const totalMissing = formatDiscrepancyQuantityTotal(
+    discrepancies.filter((d) => d.discrepancy_type === 'missing'),
+    quantityEra,
+  );
+  const totalExcess = formatDiscrepancyQuantityTotal(
+    discrepancies.filter((d) => d.discrepancy_type === 'excess'),
+    quantityEra,
+  );
 
   const branchOptions = [
     { label: 'All branches', value: '' },
@@ -166,11 +173,11 @@ export function TransferDiscrepanciesReportScreen({
           emphasis
           icon="document-text-outline"
           label="Discrepancy records"
-          value={discrepancies.length}
+          value={resultsReady ? discrepancies.length : '—'}
         />
         <View style={styles.statsRow}>
-          <StatTile style={styles.statHalf} compact icon="arrow-down-circle-outline" label="Total missing items" value={totalMissing} />
-          <StatTile style={styles.statHalf} compact icon="arrow-up-circle-outline" label="Total excess items" value={totalExcess} />
+          <StatTile style={styles.statHalf} compact icon="arrow-down-circle-outline" label="Total missing items" value={resultsReady ? totalMissing : '—'} />
+          <StatTile style={styles.statHalf} compact icon="arrow-up-circle-outline" label="Total excess items" value={resultsReady ? totalExcess : '—'} />
         </View>
 
         {query.isLoading ? <LoadingState label="Loading transfer discrepancies…" /> : null}
@@ -180,14 +187,15 @@ export function TransferDiscrepanciesReportScreen({
         {rangeType === 'custom' && !query.isFetched && !query.isLoading ? (
           <EmptyState title="Select a date range" message="Enter both a start date and an end date to run this report." />
         ) : null}
-        {discrepancies.length === 0 && !query.isLoading && query.isFetched ? (
+        {resultsReady && discrepancies.length === 0 ? (
           <EmptyState
             title="No transfer discrepancies"
             message="Shown when a cashier counts a short or over shipment."
           />
         ) : null}
 
-        {pagination.pageItems.map((item) => {
+        {resultsReady
+          ? pagination.pageItems.map((item) => {
           const isMissing = item.discrepancy_type === 'missing';
           const status = item.status ?? 'open';
           const era = {
@@ -224,8 +232,9 @@ export function TransferDiscrepanciesReportScreen({
               onPress={() => router.push(detailHref(item.id) as never)}
             />
           );
-        })}
-        {pagination.showPagination ? (
+        })
+          : null}
+        {resultsReady && pagination.showPagination ? (
           <View style={styles.pager}>
             <Pagination page={pagination.page} totalPages={pagination.totalPages} onPageChange={pagination.setPage} />
           </View>
@@ -323,27 +332,32 @@ export function ReturnDiscrepanciesReportScreen({
   const cutoverAt = cutoverQuery.data ?? null;
   const cutoverKnown = cutoverQuery.isSuccess;
 
+  const records = confirmedQueryData(query);
+  const resultsReady = records !== undefined;
   const discrepancies = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return (query.data ?? []).filter((item) => {
+    return (records ?? []).filter((item) => {
       if (statusFilter !== 'all' && (item.status ?? 'open') !== statusFilter) return false;
       if (!term) return true;
       return `${item.return_number} ${item.product_name} ${item.product_sku} ${item.branch_name}`
         .toLowerCase()
         .includes(term);
     });
-  }, [query.data, statusFilter, search]);
+  }, [records, statusFilter, search]);
   const pagination = useClientPagination(
     discrepancies,
     `${selectedBranchId}|${discrepancyType}|${statusFilter}|${rangeType}|${customStart}|${customEnd}|${search}`,
     10,
   );
-  const totalMissing = discrepancies
-    .filter((d) => d.discrepancy_type === 'missing')
-    .reduce((acc, d) => acc + Number(d.difference), 0);
-  const totalExcess = discrepancies
-    .filter((d) => d.discrepancy_type === 'excess')
-    .reduce((acc, d) => acc + Math.abs(Number(d.difference)), 0);
+  const quantityEra = { cutoverAt, cutoverKnown };
+  const totalMissing = formatDiscrepancyQuantityTotal(
+    discrepancies.filter((d) => d.discrepancy_type === 'missing'),
+    quantityEra,
+  );
+  const totalExcess = formatDiscrepancyQuantityTotal(
+    discrepancies.filter((d) => d.discrepancy_type === 'excess'),
+    quantityEra,
+  );
 
   const branchOptions = [
     { label: 'All branches', value: '' },
@@ -394,11 +408,11 @@ export function ReturnDiscrepanciesReportScreen({
           emphasis
           icon="document-text-outline"
           label="Discrepancy records"
-          value={discrepancies.length}
+          value={resultsReady ? discrepancies.length : '—'}
         />
         <View style={styles.statsRow}>
-          <StatTile style={styles.statHalf} compact icon="arrow-down-circle-outline" label="Total missing items" value={totalMissing} />
-          <StatTile style={styles.statHalf} compact icon="arrow-up-circle-outline" label="Total excess items" value={totalExcess} />
+          <StatTile style={styles.statHalf} compact icon="arrow-down-circle-outline" label="Total missing items" value={resultsReady ? totalMissing : '—'} />
+          <StatTile style={styles.statHalf} compact icon="arrow-up-circle-outline" label="Total excess items" value={resultsReady ? totalExcess : '—'} />
         </View>
 
         {query.isLoading ? <LoadingState label="Loading return discrepancies…" /> : null}
@@ -408,11 +422,12 @@ export function ReturnDiscrepanciesReportScreen({
         {rangeType === 'custom' && !query.isFetched && !query.isLoading ? (
           <EmptyState title="Select a date range" message="Enter both a start date and an end date to run this report." />
         ) : null}
-        {discrepancies.length === 0 && !query.isLoading && query.isFetched ? (
+        {resultsReady && discrepancies.length === 0 ? (
           <EmptyState title="No return discrepancies" message="All return receipts matched the quantities returned." />
         ) : null}
 
-        {pagination.pageItems.map((item) => {
+        {resultsReady
+          ? pagination.pageItems.map((item) => {
           const isMissing = item.discrepancy_type === 'missing';
           const status = item.status ?? 'open';
           const era = {
@@ -449,8 +464,9 @@ export function ReturnDiscrepanciesReportScreen({
               onPress={() => router.push(detailHref(item.id) as never)}
             />
           );
-        })}
-        {pagination.showPagination ? (
+        })
+          : null}
+        {resultsReady && pagination.showPagination ? (
           <View style={styles.pager}>
             <Pagination page={pagination.page} totalPages={pagination.totalPages} onPageChange={pagination.setPage} />
           </View>

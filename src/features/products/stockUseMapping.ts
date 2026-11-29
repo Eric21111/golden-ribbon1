@@ -5,8 +5,9 @@
  * Kept free of React and path aliases so it can be unit-tested directly. It does not talk to the backend.
  *
  * Payload (sent as the COMPLETE recipe set of the product; see the 20261023110000 migration):
- *   { ingredient_product_id: "<products.id>" | "self", quantity: 1..99 (integer while
- *     FRACTIONAL_STOCK_USES_ENABLED is false — Phase 3 UI is wired but gated; Phase 4 enables save),
+ *   { ingredient_product_id: "<products.id>" | "self", quantity: 0.5..99 in exact
+ *     half-steps while FRACTIONAL_STOCK_USES_ENABLED is on (portion products still
+ *     save whole stored units),
  *     variant_id?: "<product_variants.id>"   (an option that already exists)
  *     variant_name?: "<name>"                (a new option; resolved after it is created)
  *   }  — neither variant field = the product-level list (a product sold at one price)

@@ -41,7 +41,7 @@ assert.equal(
 );
 assert.equal(
   branchInventoryReconciliationHref({ branchId: 'b1', rangeType: 'today' }),
-  '/owner/reports/inventory-reconciliation?branchId=b1&range=today',
+  '/owner/reports/inventory-reconciliation?branchId=b1',
 );
 assert.equal(
   branchTransferReturnIssuesHref({ branchId: 'b1', rangeType: 'this_week' }),

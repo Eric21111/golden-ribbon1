@@ -251,26 +251,39 @@ export function getInitials(name: string): string {
   return (parts[0]![0] + parts[parts.length - 1]![0]).toUpperCase();
 }
 
-export function formatDate(value: string | null): string {
-  if (!value) return 'Pending';
-  return new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+const MANILA_TIME_ZONE = 'Asia/Manila';
+
+function formatInManila(value: string | null, options: Intl.DateTimeFormatOptions, empty: string): string {
+  if (!value) return empty;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return empty;
+  return new Intl.DateTimeFormat('en-PH', { ...options, timeZone: MANILA_TIME_ZONE }).format(date);
 }
 
-/** YYYY-MM-DD (Manila business date) without a clock time. */
+/** Timestamp in Asia/Manila. Date-only business dates use formatManilaDate instead. */
+export function formatDate(value: string | null): string {
+  return formatInManila(value, { dateStyle: 'medium', timeStyle: 'short' }, 'Pending');
+}
+
+/** YYYY-MM-DD business date, formatted in UTC so the calendar day does not follow the device zone. */
 export function formatManilaDate(dateStr: string): string {
   const parts = dateStr.trim().split('-');
   if (parts.length !== 3) return dateStr;
   const [y, m, d] = parts.map(Number);
   if (!y || !m || !d) return dateStr;
-  return new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium' }).format(new Date(Date.UTC(y, m - 1, d, 12)));
+  return new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(y, m - 1, d)),
+  );
 }
 
-/** Compact date + time for tight list-row meta text — drops the year to avoid wrapping next to a badge. */
+/** Compact Asia/Manila date + time for tight list-row meta text — drops the year to avoid wrapping next to a badge. */
 export function formatDateShort(value: string | null): string {
-  if (!value) return 'Pending';
-  return new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(
-    new Date(value),
-  );
+  return formatInManila(value, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }, 'Pending');
+}
+
+/** Clock time in Asia/Manila, without a calendar date. */
+export function formatManilaClock(value: string | null): string {
+  return formatInManila(value, { hour: 'numeric', minute: '2-digit' }, '—');
 }
 
 export function formatTransferStatus(status: TransferStatus): string {

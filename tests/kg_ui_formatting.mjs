@@ -58,14 +58,14 @@ assert.equal(formatReportLiveOnHand(24, 'kg_meal', true), '24 pcs');
 assert.equal(formatReportLiveOnHand(24, 'piece_stock', true), '24 pcs');
 assert.equal(formatReportLiveOnHand(0, undefined, false), '0 pcs');
 
-// C. Piece formatting — display accepts half-steps; ops input gated OFF by default
+// C. Piece formatting — display and the approved client gate accept half-steps
 assert.equal(formatInventoryQuantity(24, 'piece_stock'), '24 pcs');
 assert.equal(formatInventoryQuantity('24', 'piece_stock'), '24 pcs');
 assert.equal(formatInventoryQuantity('24.000', 'piece_stock'), '24 pcs');
 assert.equal(formatInventoryQuantity(24.5, 'piece_stock'), '24.5 pcs');
 assert.equal(formatInventoryQuantity(24.3, 'piece_stock'), INVALID_QUANTITY_LABEL);
 assert.equal(isValidPieceQuantity('24'), true);
-assert.equal(isValidPieceQuantity('24.5'), false, 'client gate OFF rejects half-step ops input');
+assert.equal(isValidPieceQuantity('24.5'), true, 'approved client gate accepts a half-step');
 assert.equal(isValidPieceQuantity('24.3'), false);
 assert.equal(isValidInventoryQuantity('125.750', 'kg_meal'), true);
 assert.equal(KG_QUANTITY_MAX_LENGTH, 10);

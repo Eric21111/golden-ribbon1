@@ -24,6 +24,7 @@ import {
   branchOperationsIssueQty,
   branchOperationsMeta,
 } from '@/features/reports/branchPerformanceCards';
+import { confirmedQueryData } from '@/features/reports/confirmedQueryData';
 import { DateRangeFilter, resolveReportRange, type DateFilterType } from '@/features/reports/DateRangeFilter';
 import { ReportSectionHeading } from '@/features/reports/ReportSectionHeading';
 import { productSalesBranchHref, productSalesOverviewHref } from '@/features/reports/productSalesDashboard';
@@ -69,15 +70,18 @@ export function BranchPerformanceReportScreen() {
   const query = useBranchPerformance(rpcRangeType, startIso, endIso);
   const navRange: NavRange = { rangeType, customStart, customEnd };
 
-  const report = query.data ?? [];
-  const totalCompanyTx = report.reduce((acc, b) => acc + Number(b.transaction_count), 0);
-  const totalCompanyQtySold = report.reduce((acc, b) => acc + Number(b.quantity_sold), 0);
-  const totalIssueQty = report.reduce(
+  const report = confirmedQueryData(query);
+  const reportReady = report !== undefined;
+  const rows = report ?? [];
+  const totalCompanyTx = rows.reduce((acc, b) => acc + Number(b.transaction_count), 0);
+  const totalCompanyQtySold = rows.reduce((acc, b) => acc + Number(b.quantity_sold), 0);
+  const totalIssueQty = rows.reduce(
     (acc, b) => acc + Number(b.total_missing_qty) + Number(b.total_excess_qty),
     0,
   );
+  const tileValue = (value: number) => (reportReady ? value : '—');
   const rankedBranches = useMemo(
-    () => [...report].sort((a, b) => Number(b.total_sales) - Number(a.total_sales)),
+    () => [...(report ?? [])].sort((a, b) => Number(b.total_sales) - Number(a.total_sales)),
     [report],
   );
 
@@ -100,21 +104,21 @@ export function BranchPerformanceReportScreen() {
           emphasis
           icon="cube-outline"
           label="Total items sold"
-          value={totalCompanyQtySold}
+          value={tileValue(totalCompanyQtySold)}
           onPress={() => router.push(productSalesOverviewHref(navRange) as never)}
         />
         <StatTile
           layout="wide"
           icon="receipt-outline"
           label="Completed sales"
-          value={totalCompanyTx}
+          value={tileValue(totalCompanyTx)}
           onPress={() => router.push(salesOverviewHref(navRange) as never)}
         />
         <StatTile
           layout="wide"
           icon="alert-circle-outline"
           label="Discrepancy units"
-          value={totalIssueQty}
+          value={tileValue(totalIssueQty)}
           onPress={() => router.push(transferReturnIssuesHref(navRange) as never)}
         />
 
@@ -125,11 +129,11 @@ export function BranchPerformanceReportScreen() {
         {rangeType === 'custom' && !query.isFetched && !query.isLoading ? (
           <EmptyState title="Select a date range" message="Enter both a start date and an end date to run this report." />
         ) : null}
-        {report.length === 0 && !query.isLoading && query.isFetched ? (
+        {reportReady && rows.length === 0 ? (
           <EmptyState title="No selling branches" message="No active selling branches found for this period." />
         ) : null}
 
-        {rankedBranches.length > 0 ? (
+        {reportReady && rankedBranches.length > 0 ? (
           <View style={styles.section}>
             <ReportSectionHeading title="BRANCHES" />
             {rankedBranches.map((branch) => (
@@ -221,7 +225,7 @@ export function BranchPerformanceDetailScreen() {
 
   const { rpcRangeType, startIso, endIso } = resolveReportRange(rangeType, customStart, customEnd);
   const query = useBranchPerformanceDetails(id, rpcRangeType, startIso, endIso);
-  const data = query.data;
+  const data = confirmedQueryData(query);
   const navRange: NavRange = { rangeType, customStart, customEnd };
   const range = { branchId: id, ...navRange };
   const issues = data ? branchOperationsIssueQty(data.metrics) : null;
@@ -249,28 +253,32 @@ export function BranchPerformanceDetailScreen() {
           <EmptyState title="Select a date range" message="Enter both a start date and an end date to run this report." />
         ) : null}
 
+        <StatTile
+          layout="wide"
+          emphasis
+          icon="cube-outline"
+          label="Items sold"
+          value={data ? data.metrics.quantity_sold : '—'}
+        />
+        <StatTile
+          layout="wide"
+          icon="receipt-outline"
+          label="Completed sales"
+          value={data ? data.metrics.transaction_count : '—'}
+        />
+        <StatTile
+          layout="wide"
+          icon="alert-circle-outline"
+          label="Discrepancy units"
+          value={
+            data
+              ? Number(data.metrics.total_missing_qty) + Number(data.metrics.total_excess_qty)
+              : '—'
+          }
+        />
+
         {data && issues ? (
           <>
-            <StatTile
-              layout="wide"
-              emphasis
-              icon="cube-outline"
-              label="Items sold"
-              value={data.metrics.quantity_sold}
-            />
-            <StatTile
-              layout="wide"
-              icon="receipt-outline"
-              label="Completed sales"
-              value={data.metrics.transaction_count}
-            />
-            <StatTile
-              layout="wide"
-              icon="alert-circle-outline"
-              label="Discrepancy units"
-              value={Number(data.metrics.total_missing_qty) + Number(data.metrics.total_excess_qty)}
-            />
-
             <ReportSectionHeading title="REPORTS" />
             <ListRowCard
               icon="storefront-outline"

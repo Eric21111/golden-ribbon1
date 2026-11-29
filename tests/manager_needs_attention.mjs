@@ -49,7 +49,12 @@ import { buildAttentionItems, countUnresolved } from '../src/features/reports/ma
 
   // The report screens open on the same arguments, so they share the cache entry the dashboard reads.
   const reports = readFileSync('src/features/reports/DiscrepancyReportsScreens.tsx', 'utf8');
-  assert.equal((reports.match(/useState<DateFilterType>\('all_time'\)/g) ?? []).length, 2);
+  assert.equal(
+    (reports.match(/parseReportDateFilter\(firstSearchParam\(params\.range\) \|\| 'all_time'\)/g) ?? []).length,
+    2,
+    'both issue screens default to All Time so an unfiltered open shares the dashboard cache',
+  );
+  assert.equal((reports.match(/useState<DateFilterType>\(initialRange\)/g) ?? []).length, 2);
   assert.equal((reports.match(/useState<DiscrepancyFilterType>\('all'\)/g) ?? []).length, 2);
 
   // Refresh after operations: each mutation already invalidates a prefix of these keys.
@@ -81,7 +86,9 @@ await db.exec(`
 `);
 for (const file of readdirSync('supabase/migrations').filter((name) => name.endsWith('.sql')).sort()) {
   await db.exec(
-    readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''),
+    readFileSync(`supabase/migrations/${file}`, 'utf8')
+      .replace(/\r\n/g, '\n')
+      .replace(/create extension if not exists pgcrypto;/g, ''),
   );
 }
 

@@ -73,7 +73,7 @@ export function branchWasteHref(args: BranchHubRangeArgs): string {
 }
 
 export function branchInventoryReconciliationHref(args: BranchHubRangeArgs): string {
-  return inventoryReconBranchHref(args);
+  return inventoryReconBranchHref({ branchId: args.branchId });
 }
 
 export function branchTransferReturnIssuesHref(args: BranchHubRangeArgs): string {

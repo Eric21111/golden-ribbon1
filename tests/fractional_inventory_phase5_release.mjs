@@ -1,6 +1,6 @@
 /**
  * Phase 5 — release-safety: ops cannot create 0.5 balances while gates are OFF.
- * Egg cutover stays quarantined. Client activation gate stays false.
+ * Egg cutover stays quarantined. The client gate is on. Server ops and recipe gates still default false.
  */
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -15,7 +15,11 @@ assert.ok(readdirSync('supabase/migrations_quarantine').some((n) => n.includes('
 assert.ok(readdirSync('supabase/migrations').includes('20261123150000_fractional_piece_ops_gate.sql'));
 
 const half = loadTs('src/lib/halfStepQuantity.ts');
-assert.equal(half.FRACTIONAL_STOCK_USES_ENABLED, false);
+assert.equal(half.FRACTIONAL_STOCK_USES_ENABLED, true, 'approved client half-step gate stays on');
+assert.equal(half.isValidPieceOpsQuantity(0.5, { fractionalOps: false }), false, 'a disabled gate still rejects 0.5');
+assert.equal(half.isValidPieceOpsQuantity(0.3, { fractionalOps: true }), false, '0.3 is never a valid piece quantity');
+assert.equal(half.isValidPieceOpsQuantity(1, { stockUnitCode: 'half_egg', fractionalOps: true }), true);
+assert.equal(half.isValidPieceOpsQuantity(0.5, { stockUnitCode: 'half_egg', fractionalOps: true }), false, 'half-egg stays a whole stored unit');
 
 const BOOT = `
   create role anon; create role authenticated; create role service_role;
@@ -30,7 +34,11 @@ const BOOT = `
 const db = new PGlite();
 await db.exec(BOOT);
 for (const file of readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(
+    readFileSync(`supabase/migrations/${file}`, 'utf8')
+      .replace(/\r\n/g, '\n')
+      .replace(/create extension if not exists pgcrypto;/g, ''),
+  );
 }
 
 const id = (n) => `b5000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

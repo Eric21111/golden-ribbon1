@@ -52,7 +52,7 @@ export function VariantRecipePreview({
   ingredients,
   suggestedIds = [],
   onChange,
-  /** Override only for tests. Production uses FRACTIONAL_STOCK_USES_ENABLED (still false in Phase 3). */
+  /** Override only for tests. Production uses the approved client gate. */
   fractionalEnabled = FRACTIONAL_STOCK_USES_ENABLED,
 }: {
   /** Section label; it varies by product category. */

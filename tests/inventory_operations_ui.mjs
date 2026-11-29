@@ -170,9 +170,10 @@ assert.deepEqual(
   ],
 );
 assert.equal(
-  recon.inventoryReconBranchHref({ branchId: 'sm1', rangeType: 'all_time' }),
-  '/owner/reports/inventory-reconciliation?branchId=sm1&range=all_time',
+  recon.inventoryReconBranchHref({ branchId: 'sm1' }),
+  '/owner/reports/inventory-reconciliation?branchId=sm1',
 );
+assert.equal(recon.inventoryReconOverviewHref(), '/owner/reports/inventory-reconciliation');
 assert.equal(recon.inventoryReconIssueBadge(reconRows[0]).label, '1 issue');
 
 const transfers = [
@@ -184,9 +185,9 @@ const returns = [
   { branch_id: 'sm2', branch_name: 'SM2', difference: 5, status: 'open' },
 ];
 assert.deepEqual(issues.summarizeIssueRecords(transfers, returns), {
-  totalUnits: 14,
-  transferUnits: 6,
-  returnUnits: 8,
+  totalUnits: '14 pcs',
+  transferUnits: '6 pcs',
+  returnUnits: '8 pcs',
   openCount: 2,
   resolvedCount: 2,
   recordCount: 4,
@@ -201,6 +202,13 @@ assert.equal(issues.issueBranchBadge(issueRows.find((row) => row.branchId === 's
 assert.equal(issues.issueBranchBadge(issueRows.find((row) => row.branchId === 'main')).label, '—');
 
 const reconSrc = readFileSync('src/features/reports/InventoryReconciliationScreen.tsx', 'utf8');
+assert.match(reconSrc, /Compares current inventory balances against calculated inventory ledger balances/);
+assert.doesNotMatch(reconSrc, /DateRangeFilter/);
+assert.match(reconSrc, /useInventoryReconciliation\(selectedBranchId \|\| undefined\)/);
+assert.match(reconSrc, /onRetry=\{\(\) => void query\.refetch\(\)\}/);
+assert.match(reconSrc, /LoadingState label="Reconciling inventory ledgers…"/);
+assert.match(reconSrc, /No products to reconcile/);
+assert.match(reconSrc, /No branches/);
 assert.match(reconSrc, /firstSearchParam\(params\.branchId\)/);
 assert.match(reconSrc, /router\.(push|replace)/);
 assert.match(readFileSync('src/features/reports/inventoryReconOverview.ts', 'utf8'), /Return received/);

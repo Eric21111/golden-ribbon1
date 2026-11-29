@@ -1,7 +1,6 @@
 /**
- * Phase 3 — Stock Used Per Order half-step UI (gated off).
- * FRACTIONAL_STOCK_USES_ENABLED stays false; fractional save remains blocked.
- * UI half-step behavior is exercised via VariantRecipePreview's test override prop.
+ * Phase 3 — Stock Used Per Order half-step UI.
+ * The client gate is on. Passing fractionalEnabled: false still keeps the integer pad.
  */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -18,8 +17,8 @@ const mapping = loadTs('src/features/products/stockUseMapping.ts');
 const data = loadTs('src/features/products/recipePreviewData.ts');
 const { PRODUCT_STOCK_KEY } = loadTs('src/features/products/wizardGuards.ts');
 
-assert.equal(half.FRACTIONAL_STOCK_USES_ENABLED, false, 'Phase 3 keeps the save gate off');
-assert.equal(mapping.FRACTIONAL_STOCK_USES_ENABLED, false);
+assert.equal(half.FRACTIONAL_STOCK_USES_ENABLED, true, 'client half-step gate is on');
+assert.equal(mapping.FRACTIONAL_STOCK_USES_ENABLED, true);
 
 // ---- helpers (gate-independent)
 assert.equal(half.recipeQuantityStep('half_step'), 0.5);
@@ -42,15 +41,24 @@ assert.equal(half.parseOrdinaryRecipeQuantityText('1.', 'half_step').kind, 'draf
 assert.equal(half.parseOrdinaryRecipeQuantityText('1.5', 'integer').kind, 'error');
 assert.deepEqual(half.parseOrdinaryRecipeQuantityText('2', 'integer'), { kind: 'ok', value: 2 });
 
-// ---- gate off: payload still rejects fractional save (Create/Edit path)
-assert.throws(
-  () => mapping.buildStockUsePayload({ [PRODUCT_STOCK_KEY]: [{ itemId: 'rice', quantity: 0.5 }] }, []),
-  (err) => err?.name === 'StockUseValidationError' && /whole number/.test(String(err.message)),
-  'wizard save cannot send 0.5 while gate is off',
+// ---- approved client gate: exact half-steps save; 0.3 does not
+assert.deepEqual(
+  mapping.buildStockUsePayload({ [PRODUCT_STOCK_KEY]: [{ itemId: 'rice', quantity: 0.5 }] }, []),
+  [{ ingredient_product_id: 'rice', quantity: 0.5 }],
+);
+assert.deepEqual(
+  mapping.buildStockUsePayload({ [PRODUCT_STOCK_KEY]: [{ itemId: 'rice', quantity: 1.5 }] }, []),
+  [{ ingredient_product_id: 'rice', quantity: 1.5 }],
 );
 assert.throws(
-  () => mapping.buildStockUsePayload({ [PRODUCT_STOCK_KEY]: [{ itemId: 'rice', quantity: 1.5 }] }, []),
+  () => mapping.buildStockUsePayload({ [PRODUCT_STOCK_KEY]: [{ itemId: 'rice', quantity: 0.3 }] }, []),
+  (err) => err?.name === 'StockUseValidationError' && /half-step/.test(String(err.message)),
+  '0.3 is still rejected',
+);
+assert.throws(
+  () => half.assertValidStockUsePayloadQuantity(0.5, false),
   /whole number/,
+  'an explicit disabled gate still rejects 0.5',
 );
 assert.deepEqual(
   mapping.buildStockUsePayload({ [PRODUCT_STOCK_KEY]: [{ itemId: 'rice', quantity: 2 }] }, []),
@@ -117,14 +125,15 @@ const render = (lines, props = {}) => {
   );
 };
 
-// ---- gate off (default): ordinary piece stays integer pad / step 1
-render([{ itemId: 'rice', quantity: 1 }]);
+// ---- explicit disabled gate: ordinary piece stays integer pad / step 1
+render([{ itemId: 'rice', quantity: 1 }], { fractionalEnabled: false });
 assert.equal(inputProps.keyboardType, 'number-pad', 'gate off: integer pad for piece');
 assert.equal(decreaseProps.disabled, true, 'gate off: min is 1');
 assert.equal(inputProps.value, '1');
 
 let changes = [];
 render([{ itemId: 'rice', quantity: 2 }], {
+  fractionalEnabled: false,
   onChange: (next) => {
     changes.push(next);
   },
@@ -227,5 +236,5 @@ increaseProps.onPress();
 assert.deepEqual(changes.at(-1), [{ itemId: 'egg', quantity: 3 }], 'portion still steps stored units by 1');
 
 console.log(
-  'half_step_stock_uses_phase3_ui passed: gate off, UI half-step behind override, portion unchanged, save still integer-only.',
+  'half_step_stock_uses_phase3_ui passed: client gate on, disabled override stays integer, portion unchanged, 0.3 rejected.',
 );

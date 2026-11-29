@@ -1,14 +1,30 @@
 import { withStockUnits } from './stockUnitService';
 import { supabase } from '@/lib/supabase';
+import { readAllPages, type PageSort } from '@/lib/postgrestPages';
 import { listProducts } from '@/services/productService';
 import { parseStockUses } from '@/features/pos/posAvailability';
-import type {
-  Branch,
-  BranchInventory,
-  BranchProduct,
-  InventoryItem,
-  Product,
-} from '@/types/models';
+import type { Branch, BranchInventory, BranchProduct, InventoryItem, Product } from '@/types/models';
+
+/**
+ * Cashier catalog RPCs are `RETURNS TABLE` and stable. PostgREST applies `order`, `or`, and `limit`
+ * to that table, so `max_rows` caps each response rather than the function. The SQL already orders
+ * by product name, then product id. product id is unique in each result: one row per branch product.
+ */
+const cashierCatalogOrder: readonly PageSort[] = [
+  { column: 'product_name', ascending: true },
+  { column: 'product_id', ascending: true },
+];
+
+function readCashierCatalog<T extends { product_id: string; product_name: string }>(
+  fn: 'list_cashier_pos_inventory' | 'list_cashier_local_purchase_catalog' | 'list_cashier_day_stock',
+): Promise<T[]> {
+  return readAllPages<T>(
+    () => supabase.rpc(fn),
+    cashierCatalogOrder,
+    (row) => row.product_id,
+    (row) => [row.product_name, row.product_id],
+  );
+}
 
 type CashierPosInventoryRow = {
   branch_id: string;
@@ -27,26 +43,30 @@ type CashierPosInventoryRow = {
 };
 
 export async function listInventory(branch: Branch, activeOnly = false): Promise<InventoryItem[]> {
-  const [products, balancesResult, catalogResult] = await Promise.all([
+  const [products, balances, catalog] = await Promise.all([
     listProducts({ activeOnly: branch.is_main_branch ? activeOnly : false }),
-    supabase.from('branch_inventory').select('*').eq('branch_id', branch.id),
+    readAllPages<BranchInventory>(
+      () => supabase.from('branch_inventory').select('*').eq('branch_id', branch.id),
+      [{ column: 'id', ascending: true }],
+      (row) => row.id,
+      (row) => [row.id],
+    ),
     branch.is_main_branch
-      ? Promise.resolve({ data: [] as BranchProduct[], error: null })
-      : supabase.from('branch_products').select('*').eq('branch_id', branch.id),
+      ? Promise.resolve([] as BranchProduct[])
+      : readAllPages<BranchProduct>(
+          () => supabase.from('branch_products').select('*').eq('branch_id', branch.id),
+          [{ column: 'product_id', ascending: true }],
+          (row) => row.product_id,
+          (row) => [row.product_id],
+        ),
   ]);
-  if (balancesResult.error) throw balancesResult.error;
-  if (catalogResult.error) throw catalogResult.error;
 
-  const balances = new Map(
-    (balancesResult.data as BranchInventory[]).map((balance) => [balance.product_id, balance]),
-  );
-  const catalog = new Map(
-    (catalogResult.data as BranchProduct[]).map((entry) => [entry.product_id, entry]),
-  );
+  const balanceByProduct = new Map(balances.map((balance) => [balance.product_id, balance]));
+  const catalogByProduct = new Map(catalog.map((entry) => [entry.product_id, entry]));
 
   return products.flatMap((product) => {
-    const balance = balances.get(product.id);
-    const branchProduct = catalog.get(product.id);
+    const balance = balanceByProduct.get(product.id);
+    const branchProduct = catalogByProduct.get(product.id);
 
     if (
       !branch.is_main_branch &&
@@ -61,6 +81,7 @@ export async function listInventory(branch: Branch, activeOnly = false): Promise
       product: branchProduct && product.sell_in_pos !== false
         ? { ...product, selling_price: Number(branchProduct.selling_price) }
         : { ...product, selling_price: product.selling_price == null ? null : Number(product.selling_price) },
+      // A missing balance is genuine zero stock only after the balance pages above all succeeded.
       quantity_on_hand: balance?.quantity_on_hand ?? 0,
       updated_at: balance?.updated_at ?? null,
       branch_product: branchProduct
@@ -76,19 +97,26 @@ export async function listInventory(branch: Branch, activeOnly = false): Promise
  * and show the neutral "Category not set" indicator.
  */
 export async function listCashierProductCategories(): Promise<Map<string, Product['product_category']>> {
-  const { data, error } = await supabase.from('products').select('id, product_category').is('archived_at', null);
-  if (error || !data) return new Map();
-  return new Map((data as Array<Pick<Product, 'id' | 'product_category'>>).map((row) => [row.id, row.product_category]));
+  try {
+    const rows = await readAllPages<Pick<Product, 'id' | 'product_category'>>(
+      () => supabase.from('products').select('id, product_category').is('archived_at', null),
+      [{ column: 'id', ascending: true }],
+      (row) => row.id,
+      (row) => [row.id],
+    );
+    return new Map(rows.map((row) => [row.id, row.product_category]));
+  } catch {
+    return new Map();
+  }
 }
 
 export async function listCashierPosInventory(): Promise<InventoryItem[]> {
-  const [{ data, error }, categories] = await Promise.all([
-    supabase.rpc('list_cashier_pos_inventory'),
+  const [rows, categories] = await Promise.all([
+    readCashierCatalog<CashierPosInventoryRow>('list_cashier_pos_inventory'),
     listCashierProductCategories(),
   ]);
-  if (error) throw error;
 
-  return ((data ?? []) as CashierPosInventoryRow[]).map((row) => {
+  return rows.map((row) => {
     const branch: Branch = {
       id: row.branch_id,
       name: row.branch_name,
@@ -162,12 +190,11 @@ export type LocalPurchaseCatalogRow = {
 };
 
 async function readListCashierLocalPurchaseCatalog(): Promise<LocalPurchaseCatalogRow[]> {
-  const [{ data, error }, categories] = await Promise.all([
-    supabase.rpc('list_cashier_local_purchase_catalog'),
+  const [rows, categories] = await Promise.all([
+    readCashierCatalog<LocalPurchaseCatalogRow>('list_cashier_local_purchase_catalog'),
     listCashierProductCategories(),
   ]);
-  if (error) throw error;
-  return ((data ?? []) as LocalPurchaseCatalogRow[]).map((row) => ({
+  return rows.map((row) => ({
     ...row,
     product_category: categories.get(row.product_id) ?? null,
     quantity_on_hand: Number(row.quantity_on_hand),
@@ -194,7 +221,12 @@ export async function listCashierLocalPurchaseCatalog(...args: Parameters<typeof
 }
 
 export async function listCashierDayStock() {
-  const { data, error } = await supabase.rpc('list_cashier_day_stock');
-  if (error) throw error;
-  return data ?? [];
+  return readCashierCatalog<{
+    product_id: string;
+    product_name: string;
+    on_hand: number;
+    awaiting_return: number;
+    available: number;
+    stock_unit_code: import('@/lib/stockUnits').StockUnitCode | null;
+  }>('list_cashier_day_stock');
 }

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ConstrainedWidth } from '@/components/ConstrainedWidth';
+import { Pagination } from '@/components/Pagination';
 import { Screen } from '@/components/Screen';
 import { CurrencyText } from '@/components/dashboard/CurrencyText';
 import { ListRowCard } from '@/components/dashboard/ListRowCard';
@@ -18,9 +19,11 @@ import {
   type DateFilterType,
 } from '@/features/reports/DateRangeFilter';
 import { useBranches } from '@/hooks/useBranches';
+import { useClientPagination } from '@/hooks/useClientPagination';
 import { useBranchDailySales, useBranchSalesLog, useOwnerSalesByBranch } from '@/hooks/useSales';
 import { getErrorMessage } from '@/lib/errors';
 import { formatDate, formatManilaDate, formatMoney, isReportRangeReady } from '@/lib/format';
+import { PAGE_SIZE } from '@/lib/pagination';
 
 const DATE_FILTERS = new Set<DateFilterType>(['all_time', 'today', 'this_week', 'this_month', 'custom']);
 
@@ -72,6 +75,11 @@ export function BranchSalesDetailScreen() {
   const log = useBranchSalesLog(branchId && showOrders ? branchId : '', rpcRangeType, startIso, endIso);
   const days = useBranchDailySales(branchId && !showOrders ? branchId : '', rpcRangeType, startIso, endIso);
   const detail = showOrders ? log : days;
+  const orderPagination = useClientPagination(
+    showOrders ? (log.data ?? []) : [],
+    `${branchId}|${rangeType}|${customStart}|${customEnd}`,
+    PAGE_SIZE,
+  );
 
   const salesReady = ready && !salesQuery.isError && salesQuery.data !== undefined;
   const totalSales = salesReady ? Number(branchRow?.total_sales) || 0 : 0;
@@ -165,7 +173,7 @@ export function BranchSalesDetailScreen() {
               </Text>
             ) : null}
             {showOrders
-              ? log.data?.map((sale) => (
+              ? orderPagination.pageItems.map((sale) => (
                   <ListRowCard
                     key={sale.id}
                     title={sale.sale_number}
@@ -195,6 +203,15 @@ export function BranchSalesDetailScreen() {
                     }
                   />
                 ))}
+            {showOrders && orderPagination.showPagination && orderPagination.totalPages > 1 ? (
+              <View style={styles.pager}>
+                <Pagination
+                  page={orderPagination.page}
+                  totalPages={orderPagination.totalPages}
+                  onPageChange={orderPagination.setPage}
+                />
+              </View>
+            ) : null}
           </View>
         ) : null}
       </ConstrainedWidth>
@@ -207,6 +224,7 @@ const styles = StyleSheet.create({
   column: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24, gap: 14 },
   filterBleed: { marginHorizontal: -20 },
   section: { gap: 10 },
+  pager: { marginTop: 2 },
   logEmpty: {
     color: managerColors.subtext,
     fontFamily: 'Inter_400Regular',

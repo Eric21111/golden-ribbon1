@@ -1,6 +1,6 @@
 /**
  * Phase 2 — native half-step recipe + sale/void deductions (PGlite local only).
- * FRACTIONAL_STOCK_USES_ENABLED stays false on the client; DB accepts half-step recipes.
+ * The client gate is on. Recipe saves still require the separate server recipe gate.
  */
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -8,7 +8,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { loadTs } from './_load_ts.mjs';
 
 const half = loadTs('src/lib/halfStepQuantity.ts');
-assert.equal(half.FRACTIONAL_STOCK_USES_ENABLED, false, 'client gate stays off in Phase 2');
+assert.equal(half.FRACTIONAL_STOCK_USES_ENABLED, true, 'client half-step gate is on');
+assert.equal(half.isValidPieceOpsQuantity(0.5, { fractionalOps: false }), false, 'disabled gate still rejects 0.5');
 
 assert.equal(
   readdirSync('supabase/migrations').filter((n) => n.includes('egg_half_unit') || n.includes('egg_cutover')).length,
@@ -32,7 +33,11 @@ const BOOT = `
 const db = new PGlite();
 await db.exec(BOOT);
 for (const file of readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort()) {
-  await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/create extension if not exists pgcrypto;/g, ''));
+  await db.exec(
+    readFileSync(`supabase/migrations/${file}`, 'utf8')
+      .replace(/\r\n/g, '\n')
+      .replace(/create extension if not exists pgcrypto;/g, ''),
+  );
 }
 
 const id = (n) => `a2000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

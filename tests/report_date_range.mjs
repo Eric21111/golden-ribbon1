@@ -1,13 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
 
-const formatSource = ts.transpileModule(readFileSync('src/lib/format.ts', 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const { toStartOfDayManila, toNextDayStartManila, isReportRangeReady } = await import(
-  `data:text/javascript;base64,${Buffer.from(formatSource).toString('base64')}`
-);
+import { loadTs } from './_load_ts.mjs';
+
+const { toStartOfDayManila, toNextDayStartManila, isReportRangeReady } = loadTs('src/lib/format.ts');
 
 assert.equal(isReportRangeReady('today'), true);
 assert.equal(isReportRangeReady('all_time'), true);

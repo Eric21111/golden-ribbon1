@@ -14,7 +14,7 @@ assert.doesNotMatch(source, /ARCHIVE_SALES_NOTE|Live receipts for archived days|
 assert.doesNotMatch(source, /Issue qty counts missing|After archive cleanup/);
 assert.doesNotMatch(source, /CASH REMITTANCE|PRODUCTS SOLD|STOCK SNAPSHOT|CURRENT INVENTORY|RECENT STOCK TRANSFERS|RECENT STOCK RETURNS|DISCREPANCY DETAILS|Open full branch report/);
 assert.doesNotMatch(source, /formatLiveStock|modeLookupReady|RankProgressRow|ManagerActionButton|OwnerSummaryKpiPair/);
-assert.match(source, /COMPANY OPERATIONS/);
+assert.match(source, /ReportSectionHeading title="BRANCHES"/);
 assert.match(source, /Completed sales/);
 assert.match(source, /Discrepancy units/);
 assert.match(source, /Transfer & Return Issues/);

@@ -11,6 +11,7 @@ const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 const require = createRequire(import.meta.url);
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
+const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
 const rnw = require('react-native-web');
 const flat = (html) => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
 
@@ -45,10 +46,14 @@ const { WasteHistoryScreen } = loadTs('src/features/reports/WasteHistoryScreen.t
   '@/features/auth/AuthProvider': { useAuth: () => ({ profile: { role: 'manager' } }) },
   '@/hooks/useClientPagination': { useClientPagination: (items) => ({ pageItems: items, showPagination: items.length > 5, page: 0, totalPages: 2, setPage() {} }) },
   '@/hooks/useShifts': { useShiftWaste: () => ({ data: { days: state.days }, isLoading: state.isLoading, error: state.error, isFetched: state.isFetched, refetch() {} }) },
+  '@/services/stockUnitCutoverService': { getEggHalfUnitCutoverAt: async () => null },
 });
 const waste = (next) => {
   state = { days: [], isFetched: true, error: null, isLoading: false, ...next };
-  return flat(renderToStaticMarkup(React.createElement(WasteHistoryScreen, { branchId: 'b' })));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return flat(renderToStaticMarkup(
+    React.createElement(QueryClientProvider, { client }, React.createElement(WasteHistoryScreen, { branchId: 'b' })),
+  ));
 };
 
 // nothing wasted on any day: one centred message, not a list of identical lines (the screenshot)

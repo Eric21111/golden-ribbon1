@@ -13,8 +13,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/dashboard/Man
 import { ManagerScreenHeader } from '@/components/dashboard/ManagerScreenHeader';
 import { StatTile } from '@/components/dashboard/StatTile';
 import { managerColors, statChipColors } from '@/components/dashboard/theme';
-import { firstSearchParam, parseReportDateFilter } from '@/features/reports/branchHub';
-import { DateRangeFilter, type DateFilterType } from '@/features/reports/DateRangeFilter';
+import { firstSearchParam } from '@/features/reports/branchHub';
 import {
   buildInventoryReconBranchRows,
   inventoryReconBranchHref,
@@ -112,21 +111,9 @@ function signedQty(
 }
 
 export function InventoryReconciliationScreen() {
-  const params = useLocalSearchParams<{
-    branchId?: string | string[];
-    range?: string | string[];
-    start?: string | string[];
-    end?: string | string[];
-  }>();
+  const params = useLocalSearchParams<{ branchId?: string | string[] }>();
   const selectedBranchId = firstSearchParam(params.branchId);
-  const initialRange = parseReportDateFilter(firstSearchParam(params.range) || 'all_time');
-  const initialStart = firstSearchParam(params.start);
-  const initialEnd = firstSearchParam(params.end);
-  const [rangeType, setRangeType] = useState<DateFilterType>(initialRange);
-  const [customStart, setCustomStart] = useState(initialRange === 'custom' ? initialStart : '');
-  const [customEnd, setCustomEnd] = useState(initialRange === 'custom' ? initialEnd : '');
   const [selected, setSelected] = useState<InventoryReconciliationItem | null>(null);
-  const rangeArgs = { rangeType, customStart, customEnd };
   const branches = useBranches();
   const query = useInventoryReconciliation(selectedBranchId || undefined);
   const refresh = query.refetch;
@@ -160,16 +147,9 @@ export function InventoryReconciliationScreen() {
     >
       <ManagerScreenHeader title={title} subtitle={subtitle} showBack />
       <ConstrainedWidth style={styles.column}>
-        <View style={styles.filterBleed}>
-          <DateRangeFilter
-            value={rangeType}
-            onChange={setRangeType}
-            customStart={customStart}
-            customEnd={customEnd}
-            onCustomStartChange={setCustomStart}
-            onCustomEndChange={setCustomEnd}
-          />
-        </View>
+        <Text style={styles.description}>
+          Compares current inventory balances against calculated inventory ledger balances.
+        </Text>
 
         <StatTile
           layout="wide"
@@ -216,7 +196,7 @@ export function InventoryReconciliationScreen() {
                   subtitle={meta}
                   trailing={<ManagerBadge label={badge.label} tone={badge.tone} />}
                   onPress={() =>
-                    router.push(inventoryReconBranchHref({ branchId: row.branchId, ...rangeArgs }) as never)
+                    router.push(inventoryReconBranchHref({ branchId: row.branchId }) as never)
                   }
                   accessibilityLabel={`${title} ${meta}, ${badge.label}`}
                   accessibilityHint="Opens inventory reconciliation for this branch"
@@ -409,7 +389,12 @@ export function ReconDetailsBody({ item }: { item: InventoryReconciliationItem }
 const styles = StyleSheet.create({
   screenContent: { flexGrow: 1, padding: 0, gap: 0 },
   column: { flexGrow: 1, padding: 20, gap: 16 },
-  filterBleed: { marginHorizontal: -20 },
+  description: {
+    color: managerColors.subtext,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 13,
+    lineHeight: 18,
+  },
   section: { gap: 10, marginTop: 4 },
   pager: { paddingVertical: 8 },
   card: {
