@@ -23,12 +23,15 @@ comment on table public.cashier_drink_creations is
 alter table public.cashier_drink_creations enable row level security;
 revoke all on table public.cashier_drink_creations from public, anon, authenticated;
 
-create or replace function public.list_cashier_local_purchase_catalog()
+-- The previous function returns bigint. Replacing it must drop that return type first.
+drop function if exists public.list_cashier_local_purchase_catalog();
+
+create function public.list_cashier_local_purchase_catalog()
 returns table(
   product_id uuid,
   product_name text,
   product_sku text,
-  quantity_on_hand bigint
+  quantity_on_hand numeric
 )
 language sql
 stable
@@ -39,7 +42,7 @@ as $$
     p.id,
     p.name,
     p.sku,
-    coalesce(trunc(i.quantity_on_hand), 0)::bigint
+    coalesce(i.quantity_on_hand, 0)
   from public.products p
   join public.branch_products bp
     on bp.product_id = p.id
@@ -61,8 +64,11 @@ as $$
   order by p.name, p.id;
 $$;
 
+revoke all on function public.list_cashier_local_purchase_catalog() from public, anon;
+grant execute on function public.list_cashier_local_purchase_catalog() to authenticated;
+
 comment on function public.list_cashier_local_purchase_catalog() is
-  'Selling-branch non-returnable piece products for local purchase. Cashiers see drinks only. Managers keep the full eligible catalog.';
+  'Selling-branch non-returnable piece products for local purchase. Cashiers see drinks only. Managers keep the full eligible catalog. quantity_on_hand is the actual numeric balance.';
 
 create or replace function public.record_branch_local_purchase(
   p_items jsonb,
@@ -238,6 +244,10 @@ begin
   where cashier_id = v_user.id
     and idempotency_key = p_idempotency_key;
   if found then
+    if v_existing.branch_id is distinct from v_branch then
+      raise exception 'This drink was created for another branch. It was not added to your current branch.'
+        using errcode = '22023';
+    end if;
     v_name := trim(coalesce(p_name, ''));
     if coalesce(p_selling_price, '') !~ '^[0-9]{1,10}(\.[0-9]{1,2})?$' then
       raise exception 'Enter a valid selling price.' using errcode = '22023';
@@ -356,4 +366,4 @@ revoke all on function public.create_cashier_drink_purchase(text, text, text, te
 grant execute on function public.create_cashier_drink_purchase(text, text, text, text) to authenticated;
 
 comment on function public.create_cashier_drink_purchase(text, text, text, text) is
-  'Creates one universal drink and its first local purchase for the signed-in cashier''s selling branch. Category, piece stock, keep-at-branch, sellable, active, and SKU are fixed. The same key and payload returns the original product. A different payload for that key is rejected.';
+  'Creates one universal drink and its first local purchase for the signed-in cashier''s selling branch. Category, piece stock, keep-at-branch, sellable, active, and SKU are fixed. The same key and payload at that same branch returns the original product. A different branch or payload for that key is rejected and creates nothing.';

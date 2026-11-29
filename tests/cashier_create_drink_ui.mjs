@@ -83,7 +83,8 @@ const { CreateDrinkPurchase } = loadTs('src/features/stock/CreateDrinkPurchase.t
 
 const { cashierDrinkDraftError } = loadTs('src/features/stock/cashierDrinkPurchase.ts');
 const { isValidPieceOpsQuantity } = loadTs('src/lib/halfStepQuantity.ts');
-const { getCashierDrinkErrorMessage } = loadTs('src/lib/errors.ts');
+const { formatLiveStock } = loadTs('src/lib/format.ts');
+const { getCashierDrinkErrorMessage, isUncertainCashierDrinkError } = loadTs('src/lib/errors.ts');
 
 function reset() {
   bag.length = 0;
@@ -178,8 +179,23 @@ assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '35.50', q
 assert.equal(isValidPieceOpsQuantity(0.5, { fractionalOps: false }), false);
 assert.match(getCashierDrinkErrorMessage({ message: 'A product with this name already exists.' }), /not added to your branch/);
 assert.match(getCashierDrinkErrorMessage({ message: 'Complete pending remittance before recording local purchases.' }), /pending remittance/i);
+assert.equal(isUncertainCashierDrinkError({ message: 'Branch inventory is frozen until pending reconciliation completes.' }), false);
+assert.match(
+  getCashierDrinkErrorMessage({ message: 'Branch inventory is frozen until pending reconciliation completes.' }),
+  /pending remittance/i,
+);
+assert.equal(isUncertainCashierDrinkError({ message: 'Branch inventory is frozen after final close for this business day.' }), false);
+assert.match(
+  getCashierDrinkErrorMessage({ message: 'Branch inventory is frozen after final close for this business day.' }),
+  /next business day/i,
+);
+assert.equal(isUncertainCashierDrinkError({ message: 'This drink was created for another branch. It was not added to your current branch.' }), false);
 assert.match(getCashierDrinkErrorMessage({ message: 'Unauthorized: cashier access is required.' }), /not authorized/i);
+assert.equal(isUncertainCashierDrinkError(new TypeError('Failed to fetch')), true);
 assert.match(getCashierDrinkErrorMessage(new TypeError('Failed to fetch')), /uncertain/i);
+assert.equal(formatLiveStock(0.5), '0.5 pcs');
+assert.equal(formatLiveStock(10.5), '10.5 pcs');
+assert.equal(formatLiveStock(24), '24 pcs');
 
 reset();
 field('Product name').onChangeText('A');
@@ -264,6 +280,28 @@ button('Confirm').onPress();
 gate.reject({ message: 'Unauthorized: cashier access is required.' });
 await flush();
 assert.match(text(), /not authorized/i);
+
+reset();
+field('Product name').onChangeText('Iced Tea');
+field('Selling price').onChangeText('10');
+field('Purchased quantity').onChangeText('2');
+button('Review drink').onPress();
+button('Confirm').onPress();
+gate.reject({ message: 'Branch inventory is frozen after final close for this business day.' });
+await flush();
+assert.match(text(), /next business day/);
+assert.equal(memory.size, 0, 'a definite freeze clears the saved request');
+assert.equal(button('Retry'), undefined);
+button('Back to edit').onPress();
+assert.equal(field('Product name').editable, true);
+let header;
+walk(tree(), (node) => {
+  if (node.type === 'Header') header = node.props;
+});
+header.onBack();
+assert.equal(cancelled.length, 1, 'the cashier can leave the rejected request');
+forgetScreen();
+assert.equal(button('Retry'), undefined, 'the rejected request does not return after leaving');
 
 reset();
 field('Product name').onChangeText('Iced Tea');

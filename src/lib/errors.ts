@@ -609,6 +609,9 @@ const CERTAIN_DRINK_FAILURES = [
   'products_name_unique_ci',
   'different drink purchase',
   'pending remittance',
+  'frozen until pending',
+  'frozen after final close',
+  'created for another branch',
   'cashier access',
   'unauthorized',
   'not authorized',
@@ -639,6 +642,15 @@ export function getCashierDrinkErrorMessage(error: unknown): string {
   }
   if (message.includes('different drink purchase')) {
     return 'This attempt was already saved with different details. Return to Local Purchase and look for the drink before trying again. No extra stock was added.';
+  }
+  if (message.includes('frozen until pending')) {
+    return 'Complete the pending remittance before creating a drink. No drink was created.';
+  }
+  if (message.includes('frozen after final close')) {
+    return 'This branch is already closed for today. Create the drink on the next business day. No drink was created.';
+  }
+  if (message.includes('created for another branch')) {
+    return 'This drink was created for another branch. It was not added to your current branch.';
   }
   if (message.includes('pending remittance')) return 'Complete pending remittance before creating a drink.';
   if (

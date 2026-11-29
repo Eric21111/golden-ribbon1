@@ -98,6 +98,27 @@ assert.deepEqual(await catalogNames(cashier), ['Bottled Water']);
 assert.deepEqual(await catalogNames(sellingMgr), ['Bottled Water', 'Cheesestick']);
 check('cashier catalog is drinks only; a selling manager still sees the snack');
 
+const catalogStock = async () => (await asUser(cashier, () => db.query(
+  'select product_name, quantity_on_hand from public.list_cashier_local_purchase_catalog() order by product_name, product_id',
+))).rows;
+for (const [balance, expected] of [[0.5, 0.5], [10.5, 10.5], [24, 24]]) {
+  await db.exec(`update public.branch_inventory set quantity_on_hand = ${balance} where branch_id = '${sm1}' and product_id = '${water}'`);
+  const row = (await catalogStock()).find((item) => item.product_name === 'Bottled Water');
+  assert.equal(Number(row.quantity_on_hand), expected);
+}
+await db.exec(`update public.branch_inventory set quantity_on_hand = 10 where branch_id = '${sm1}' and product_id = '${water}'`);
+const resultType = (await db.query(`
+  select pg_get_function_result(p.oid) as result_type
+  from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.proname = 'list_cashier_local_purchase_catalog'
+`)).rows[0].result_type;
+assert.equal(
+  resultType,
+  'TABLE(product_id uuid, product_name text, product_sku text, quantity_on_hand numeric)',
+);
+check('local purchase stock shows 0.5, 10.5, and whole balances');
+
 await asUser(cashier, () => db.query(
   'select public.record_branch_local_purchase($1::jsonb,null,$2)',
   [JSON.stringify([{ product_id: water, quantity: '2' }]), 'phase1-buy-water-00001'],
@@ -200,6 +221,29 @@ for (const [name, price, quantity] of [
 assert.equal(await stock(sm1, created), 6);
 assert.equal((await db.query(`select count(*)::int n from public.products where name='Lemon Tea'`)).rows[0].n, 0);
 check('an identical creation retry is stable, and a different payload for that key is rejected');
+
+const beforeReassign = {
+  products: (await db.query('select count(*)::int n from public.products')).rows[0].n,
+  assignments: (await db.query('select count(*)::int n from public.branch_products')).rows[0].n,
+  movements: (await db.query('select count(*)::int n from public.inventory_movements')).rows[0].n,
+  creations: (await db.query('select count(*)::int n from public.cashier_drink_creations')).rows[0].n,
+};
+await db.exec(`update public.profiles set branch_id = '${sm2}' where id = '${cashier}'`);
+await assert.rejects(
+  createDrink(cashier, 'Iced Tea', '35.50', '4', 'phase1-create-iced-0001'),
+  /created for another branch/i,
+);
+assert.equal(await stock(sm1, created), 6);
+assert.equal(await stock(sm2, created), 0);
+assert.equal((await db.query('select count(*)::int n from public.products')).rows[0].n, beforeReassign.products);
+assert.equal((await db.query('select count(*)::int n from public.branch_products')).rows[0].n, beforeReassign.assignments);
+assert.equal((await db.query('select count(*)::int n from public.inventory_movements')).rows[0].n, beforeReassign.movements);
+assert.equal((await db.query('select count(*)::int n from public.cashier_drink_creations')).rows[0].n, beforeReassign.creations);
+await db.exec(`update public.profiles set branch_id = '${sm1}' where id = '${cashier}'`);
+const restored = (await createDrink(cashier, 'Iced Tea', '35.50', '4', 'phase1-create-iced-0001')).rows[0].id;
+assert.equal(restored, created);
+assert.equal(await stock(sm1, created), 6);
+check('a creation retry after reassignment is rejected, and the original branch retry stays stable');
 
 const sm2AssignmentsBefore = (await db.query(
   'select count(*)::int n from public.branch_products where product_id=$1 and branch_id=$2',
@@ -367,6 +411,29 @@ await assert.rejects(
 assert.equal(await stock(sm1, created), 6);
 await db.exec(`update public.shifts set reconciliation_required=false, inventory_reconciliation_required=false where id='${id(30)}'`);
 check('pending remittance blocks a new purchase, and the original creation key still replays');
+
+const beforeFreeze = {
+  products: (await db.query('select count(*)::int n from public.products')).rows[0].n,
+  assignments: (await db.query('select count(*)::int n from public.branch_products')).rows[0].n,
+  movements: (await db.query('select count(*)::int n from public.inventory_movements')).rows[0].n,
+  creations: (await db.query('select count(*)::int n from public.cashier_drink_creations')).rows[0].n,
+};
+await db.exec(`
+  insert into public.shifts(id,branch_id,cashier_id,status,started_at,ended_at,reconciliation_required,inventory_reconciliation_required)
+  values ('${id(31)}','${sm2}','${otherCashier}','closed',now() - interval '2 hours',now() - interval '1 hour',false,false);
+  insert into public.shift_reconciliations(shift_id,branch_id,expected_cash,actual_cash,difference,result,recorded_by,reconciled_at)
+  values ('${id(31)}','${sm2}',100,100,0,'exact','${otherCashier}',now());
+`);
+await assert.rejects(
+  createDrink(otherCashier, 'Frozen Drink', '10', '1', 'phase1-frozen-create-01'),
+  /frozen after final close/i,
+);
+assert.equal((await db.query('select count(*)::int n from public.products')).rows[0].n, beforeFreeze.products);
+assert.equal((await db.query('select count(*)::int n from public.branch_products')).rows[0].n, beforeFreeze.assignments);
+assert.equal((await db.query('select count(*)::int n from public.inventory_movements')).rows[0].n, beforeFreeze.movements);
+assert.equal((await db.query('select count(*)::int n from public.cashier_drink_creations')).rows[0].n, beforeFreeze.creations);
+assert.equal((await db.query(`select count(*)::int n from public.products where name='Frozen Drink'`)).rows[0].n, 0);
+check('a same-day finalized shift rejects drink creation and creates nothing');
 
 const beforeRollback = (await db.query('select count(*)::int n from public.products')).rows[0].n;
 await db.exec(`
