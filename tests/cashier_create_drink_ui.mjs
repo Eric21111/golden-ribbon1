@@ -64,6 +64,7 @@ const { CreateDrinkPurchase } = loadTs('src/features/stock/CreateDrinkPurchase.t
   },
   '@/components/dashboard/theme': {
     managerColors: { ink: '#111', subtext: '#667', royalBlue: '#1E3A8A', cardBorder: '#ddd', cardSurface: '#fff' },
+    statChipColors: { blue: { chip: '#DCE8FC', icon: '#1E3A8A' } },
   },
   '@/features/auth/AuthProvider': {
     useAuth: () => ({ profile: session.profile }),
@@ -150,8 +151,17 @@ function fields() {
   return found;
 }
 
+function inputs() {
+  const found = [];
+  walk(tree(), (node) => {
+    if (node.type === 'Input') found.push(node.props);
+  });
+  return found;
+}
+
 function field(label) {
-  return fields().find((props) => props.label === label);
+  return fields().find((props) => props.label === label)
+    ?? inputs().find((props) => props.accessibilityLabel === label);
 }
 
 function text() {
@@ -161,6 +171,8 @@ function text() {
       const value = node.props.children;
       if (typeof value === 'string') parts.push(value);
     }
+    // an inline message under a FormField is part of what the cashier sees
+    if (node.type === 'Field' && typeof node.props.error === 'string') parts.push(node.props.error);
   });
   return parts.join('\n');
 }
@@ -169,11 +181,11 @@ async function flush() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-assert.equal(cashierDrinkDraftError({ name: 'A', sellingPrice: '10', quantity: '1' }), 'Enter a product name with 2 to 120 characters.');
-assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '0', quantity: '1' })?.includes('selling price'), true);
-assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '1.234', quantity: '1' })?.includes('selling price'), true);
-assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '10', quantity: '0' })?.includes('quantity'), true);
-assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '10', quantity: '0.3' })?.includes('quantity'), true);
+assert.equal(cashierDrinkDraftError({ name: 'A', sellingPrice: '10', quantity: '1' }), 'Use 2 to 120 characters.');
+assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '0', quantity: '1' }), 'Enter a price above 0.');
+assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '1.234', quantity: '1' }), 'Enter a price above 0.');
+assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '10', quantity: '0' }), 'Enter a valid quantity.');
+assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '10', quantity: '0.3' }), 'Enter a valid quantity.');
 assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '10', quantity: '0.5' }), null);
 assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '35.50', quantity: '4' }), null);
 assert.equal(isValidPieceOpsQuantity(0.5, { fractionalOps: false }), false);
@@ -198,10 +210,23 @@ assert.equal(formatLiveStock(10.5), '10.5 pcs');
 assert.equal(formatLiveStock(24), '24 pcs');
 
 reset();
+assert.match(text(), /Drink details/);
+assert.match(text(), /Stock for SM 1/, 'the section names the branch');
+assert.match(text(), /Unsold stock stays at SM 1 instead of returning to Main\./);
+assert.doesNotMatch(text(), /Category/, 'the form no longer repeats the fixed category');
+assert.equal(field('Product name').required, true);
+assert.doesNotMatch(text(), /2 to 120|price above 0|valid quantity/, 'no message before Review is tried');
 field('Product name').onChangeText('A');
 button('Review drink').onPress();
 assert.match(text(), /2 to 120/);
+assert.equal(field('Product name').error != null, true, 'the name message sits under the name field');
+assert.match(text(), /price above 0/, 'the price message shows with it, not one at a time');
+assert.match(text(), /valid quantity/, 'the quantity message shows with it');
 assert.equal(button('Confirm'), undefined);
+field('Product name').onChangeText('Iced Tea');
+assert.equal(field('Product name').error, undefined, 'a fixed field clears its own message');
+assert.match(text(), /price above 0/, 'the other messages stay until they are fixed');
+field('Product name').onChangeText('A');
 field('Product name').onChangeText('Iced Tea');
 field('Selling price').onChangeText('1.234');
 assert.equal(field('Selling price').value, '');
@@ -210,11 +235,15 @@ field('Purchased quantity').onChangeText('0.3');
 assert.equal(field('Purchased quantity').value, '');
 field('Purchased quantity').onChangeText('0.5');
 button('Review drink').onPress();
+assert.match(text(), /Drink Details/);
 assert.match(text(), /Iced Tea/);
 assert.match(text(), /Drinks/);
 assert.match(text(), /Enabled/);
+assert.match(text(), /Keep Unsold Stock at Branch/);
 assert.match(text(), /SM 1/);
+assert.match(text(), /Selling price/);
 assert.match(text(), /35\.50|₱35\.50/);
+assert.match(text(), /purchasing/);
 assert.equal(calls.length, 0);
 button('Back to edit').onPress();
 assert.equal(button('Review drink') != null, true);

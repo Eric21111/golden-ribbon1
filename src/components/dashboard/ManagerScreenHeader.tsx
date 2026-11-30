@@ -55,7 +55,7 @@ export function ManagerScreenHeader({ title, subtitle, showBack = false, badge, 
   if (showBack) {
     return (
       <View style={styles.header}>
-        <View style={styles.backRow}>
+        <View style={[styles.backRow, right ? styles.backRowWithAction : null]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Go back"
@@ -80,6 +80,7 @@ export function ManagerScreenHeader({ title, subtitle, showBack = false, badge, 
               </View>
             ) : null}
           </View>
+          {right}
         </View>
       </View>
     );
@@ -121,6 +122,7 @@ const styles = StyleSheet.create({
   },
   topRow: { flexDirection: 'row', alignItems: 'center' },
   backRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  backRowWithAction: { alignItems: 'center' },
   backTitleBlock: { flex: 1, gap: 4, minWidth: 0 },
   backButton: { alignItems: 'center', justifyContent: 'center', paddingTop: 2 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

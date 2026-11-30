@@ -17,15 +17,28 @@ export function cashierDrinkPayload(input: CashierDrinkPayload): CashierDrinkPay
   };
 }
 
-/** Client check before review. Quantity follows the existing piece-stock rules. */
-export function cashierDrinkDraftError(input: CashierDrinkPayload): string | null {
+export type CashierDrinkFieldErrors = {
+  name?: string;
+  sellingPrice?: string;
+  quantity?: string;
+};
+
+/** Client checks per field, so each message can sit under its own input. Quantity follows the existing piece-stock rules. */
+export function cashierDrinkFieldErrors(input: CashierDrinkPayload): CashierDrinkFieldErrors {
   const { name, sellingPrice, quantity } = cashierDrinkPayload(input);
-  if (name.length < 2 || name.length > 120) return 'Enter a product name with 2 to 120 characters.';
+  const errors: CashierDrinkFieldErrors = {};
+  if (name.length < 2 || name.length > 120) errors.name = 'Use 2 to 120 characters.';
   if (!CASHIER_DRINK_PRICE.test(sellingPrice) || Number(sellingPrice) <= 0) {
-    return 'Enter a selling price greater than zero, with at most two decimals.';
+    errors.sellingPrice = 'Enter a price above 0.';
   }
   if (!isValidPieceOpsQuantity(Number(quantity))) {
-    return 'Enter a purchased quantity in the allowed steps. Half quantities work only when that stock setting is on.';
+    errors.quantity = 'Enter a valid quantity.';
   }
-  return null;
+  return errors;
+}
+
+/** Client check before review: the first problem, in field order. */
+export function cashierDrinkDraftError(input: CashierDrinkPayload): string | null {
+  const errors = cashierDrinkFieldErrors(input);
+  return errors.name ?? errors.sellingPrice ?? errors.quantity ?? null;
 }

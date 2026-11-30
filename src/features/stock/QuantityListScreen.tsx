@@ -1,9 +1,10 @@
-import { StockUnitHint } from '@/components/StockUnitHint';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Pagination } from '@/components/Pagination';
 import { Screen } from '@/components/Screen';
+import { StockUnitHint } from '@/components/StockUnitHint';
 import { FilterChipRow } from '@/components/dashboard/FilterChipRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/dashboard/ManagerFeedback';
@@ -99,12 +100,13 @@ export function QuantityListScreen({
   actionDisabled: boolean;
   actionLoading: boolean;
   onAction: () => void;
-  /** A second action kept visible above the list, including the empty state. */
+  /** A floating circle above the review bar, including the empty state. */
   headerAction?: { label: string; onPress: () => void } | null;
 }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [footerHeight, setFooterHeight] = useState(108);
 
   const shown = useMemo(() => filterQuantityRows(rows, search, category), [rows, search, category]);
   const totals = useMemo(() => groupCounts(shown, asProduct), [shown]);
@@ -116,24 +118,12 @@ export function QuantityListScreen({
   );
 
   const entered = rows.filter((row) => Number(quantities[row.id]) > 0);
-  const totalPieces = entered.reduce((sum, row) => sum + Number(quantities[row.id]), 0);
   const hasRows = rows.length > 0;
-  const searching = search.trim() !== '' || category !== 'all';
 
   return (
     <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
       <View style={styles.layout}>
         <ManagerScreenHeader title={title} subtitle={subtitle} showBack />
-        {headerAction ? (
-          <View style={styles.headerAction}>
-            <ManagerActionButton
-              label={headerAction.label}
-              icon="add-circle-outline"
-              variant="secondary"
-              onPress={headerAction.onPress}
-            />
-          </View>
-        ) : null}
 
         {hasRows ? (
           <View style={styles.filters}>
@@ -144,9 +134,9 @@ export function QuantityListScreen({
 
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          contentContainerStyle={[styles.scrollContent, headerAction ? styles.scrollContentWithFab : null]}
         >
           {loading ? <LoadingState /> : null}
           {loadError ? <ErrorState message={loadError} onRetry={onRetry} /> : null}
@@ -174,7 +164,7 @@ export function QuantityListScreen({
                     <Text style={styles.name} numberOfLines={2}>
                       {row.name}
                     </Text>
-          <StockUnitHint code={row.stock_unit_code} />
+                    <StockUnitHint code={row.stock_unit_code} />
                     <Text style={styles.sku}>{row.sku}</Text>
                   </View>
                   <View style={styles.onHandPill}>
@@ -272,11 +262,10 @@ export function QuantityListScreen({
               <Pagination page={pagination.page} totalPages={pagination.totalPages} onPageChange={pagination.setPage} />
             </View>
           ) : null}
-
         </ScrollView>
 
         {hasRows ? (
-          <View style={styles.footer}>
+          <View style={styles.footer} onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}>
             {formError ? <Text style={styles.error}>{formError}</Text> : null}
             {entered.length > 0 ? (
               <View style={styles.summary}>
@@ -294,6 +283,18 @@ export function QuantityListScreen({
             <ManagerActionButton label={actionLabel} loading={actionLoading} disabled={actionDisabled} onPress={onAction} />
           </View>
         ) : null}
+
+        {headerAction ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={headerAction.label}
+            hitSlop={8}
+            onPress={headerAction.onPress}
+            style={({ pressed }) => [styles.fab, { bottom: hasRows ? footerHeight + 16 : 24 }, pressed && styles.fabPressed]}
+          >
+            <Ionicons name="add" size={28} color="#FFFFFF" />
+          </Pressable>
+        ) : null}
       </View>
     </Screen>
   );
@@ -302,10 +303,27 @@ export function QuantityListScreen({
 const styles = StyleSheet.create({
   screen: { flexGrow: 1, padding: 0, gap: 0 },
   layout: { flex: 1, minHeight: 0 },
-  headerAction: { paddingHorizontal: 20, paddingTop: 12 },
   filters: { gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
   scroll: { flex: 1, minHeight: 0 },
   scrollContent: { padding: 20, gap: 12, paddingBottom: 20 },
+  scrollContentWithFab: { paddingBottom: 84 },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    zIndex: 2,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: managerColors.royalBlue,
+    shadowColor: '#0A1224',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  fabPressed: { backgroundColor: managerColors.royalBlueLight },
   card: {
     borderWidth: 1,
     borderColor: managerColors.cardBorder,

@@ -137,7 +137,7 @@ export default function LocalPurchaseScreen() {
       onQuantityChange={(id, value) => setQty((current) => ({ ...current, [id]: value }))}
       emptyTitle="No drinks to purchase"
       emptyMessage="Only drinks enabled at this branch are listed. Keep Unsold Stock at Branch must already be on, or use Create Drink Product."
-      headerAction={{ label: 'Create Drink Product', onPress: () => { setError(''); setCreating(true); } }}
+      headerAction={{ label: 'New drink', onPress: () => { setError(''); setCreating(true); } }}
       formError={null}
       actionLabel="Review purchase"
       actionLoading={false}

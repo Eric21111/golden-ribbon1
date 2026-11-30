@@ -661,15 +661,15 @@ export function getCashierDrinkErrorMessage(error: unknown): string {
   ) {
     return 'You are not authorized to create a drink.';
   }
-  if (message.includes('selling price')) return 'Enter a selling price greater than zero, with at most two decimals.';
-  if (message.includes('2 to 120')) return 'Enter a product name with 2 to 120 characters.';
+  if (message.includes('selling price')) return 'Enter a price above 0.';
+  if (message.includes('2 to 120')) return 'Use 2 to 120 characters.';
   if (
     message.includes('half-step')
     || message.includes('whole numbers')
     || message.includes('valid stock quantity')
     || message.includes('quantity is out of range')
   ) {
-    return 'Enter a purchased quantity in the allowed steps. Half quantities work only when that stock setting is on.';
+    return 'Enter a valid quantity.';
   }
   if (message.includes('branch assignment') || message.includes('selling branch')) {
     return 'Your assigned branch cannot create drinks.';
