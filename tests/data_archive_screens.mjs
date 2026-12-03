@@ -45,13 +45,13 @@ statusState = { data: { estimated_records: 1200, retention_days: 90, archive_due
 noticeState = { data: new Array(50).fill({}), isPending: false, isError: false, isRefetching: false, refetch() {} };
 let text = flat(renderToStaticMarkup(React.createElement(Hub)));
 assert.match(text, /Data Archive\|CLEANUP OPTIONS/);
-assert.match(text, /Read notifications\|50\+ can be removed/, 'a count, not a button');
-assert.match(text, /Old sales details\|1,200 to remove\|Retention 90 days · Last archive never\|Cleanup due/);
+assert.match(text, /Read Notifications\|50\+ can be deleted/, 'a count, not a button');
+assert.match(text, /Old Sales Details\|1,200 to delete\|Retention 90 days · Last archive never\|Cleanup due/);
 assert.doesNotMatch(text, /Export → Save Copy|Generate export|Delete archived/, 'none of the controls are on the hub');
 statusState = { ...statusState, data: { ...statusState.data, archive_due: false, estimated_records: 0 } };
 noticeState = { ...noticeState, data: [] };
 text = flat(renderToStaticMarkup(React.createElement(Hub)));
-assert.match(text, /None to remove/);
+assert.match(text, /None to delete/);
 assert.match(text, /Current/);
 
 // ---- the three steps
@@ -80,8 +80,8 @@ const render = (over) => { archiveState = { ...base, ...over }; return renderToS
 
 let html = render({});
 text = flat(html);
-assert.match(text, /^\|Old sales details\|Old sales cleanup recommended\|[^|]*\|OVERVIEW\|/, 'the warning (when due), then the overview');
-assert.match(html, /data-tile="Sales details to remove">12/);
+assert.match(text, /^\|Old Sales Details\|Old sales cleanup recommended\|[^|]*\|OVERVIEW\|/, 'the warning (when due), then the overview');
+assert.match(html, /data-tile="Sales details to delete">12/);
 assert.match(text, /Sales eligible=5\|Items eligible=9/);
 assert.match(text, /Detailed sales retention=90 days;Oldest sale=None;Last archive=Never/);
 assert.doesNotMatch(text, /Database size|Related shifts/, 'those live behind the (i) now');

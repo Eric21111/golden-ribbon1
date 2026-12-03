@@ -57,7 +57,7 @@ export function ReturnHistory({ role }: { role: 'owner' | 'manager' }) {
       defaultEmptyMessage={
         isMainBranch
           ? 'Confirmed stock returns will appear here.'
-          : 'Leftover returns are created by cashiers at end of shift.'
+          : 'Stock returns are created by Cashiers at End Shift.'
       }
       statusFilter={status}
       onStatusFilterChange={setStatus}

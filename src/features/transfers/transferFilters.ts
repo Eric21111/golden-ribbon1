@@ -34,7 +34,7 @@ export function transferFilterEmptyMessage(
         message: 'Nothing is waiting for receipt. Switch to All to see history.',
       };
     case 'received':
-      return { title: 'No received transfers', message: 'No clean receipts match this filter.' };
+      return { title: 'No received transfers', message: 'No transfers without a discrepancy match this filter.' };
     case 'received_with_discrepancy':
       return { title: 'No discrepancy transfers', message: 'No transfers with receive differences.' };
     default:

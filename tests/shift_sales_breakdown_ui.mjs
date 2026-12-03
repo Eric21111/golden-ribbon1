@@ -39,7 +39,7 @@ const html = renderToStaticMarkup(React.createElement(ShiftSalesBreakdownContent
   { method: 'cash', program: 'employee_meal', amount: 0, orders: 3 },
   { method: 'unrecorded', program: 'standard', amount: 7, orders: 1 },
 ] }));
-for (const label of ['Cash sales', 'GCash sales', 'Standard', 'PWD', 'Back office / security', 'Employee / guest meal orders', 'Unrecorded sales', 'not remitted cash']) {
+for (const label of ['Cash sales', 'GCash sales', 'Standard', 'PWD', 'Back office / guard', 'Employee / guest meal orders', 'Unrecorded sales', 'not remitted cash']) {
   assert.ok(html.includes(label), label);
 }
 assert.match(html, /₱58\.75/);

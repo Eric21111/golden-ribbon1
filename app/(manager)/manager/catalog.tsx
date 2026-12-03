@@ -196,7 +196,7 @@ function CatalogDetails({
               <>
                 <View style={styles.stockDivider} />
                 <View style={styles.stockItem}>
-                  <Text style={styles.stockLabel}>Can sell</Text>
+                  <Text style={styles.stockLabel}>Available</Text>
                   <Text style={styles.stockValue}>{stock.sellable}</Text>
                 </View>
               </>

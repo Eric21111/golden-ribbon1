@@ -54,7 +54,7 @@ export default function OwnerReportsHub() {
           <NavTile
             icon="alert-circle-outline"
             accent="red"
-            title="Transfer & Return Issues"
+            title="Transfer & Return Discrepancies"
             onPress={() => router.push('/owner/reports/discrepancies' as never)}
           />
           <NavTile
@@ -66,7 +66,7 @@ export default function OwnerReportsHub() {
           <NavTile
             icon="swap-vertical-outline"
             accent="teal"
-            title="Stock corrections"
+            title="Stock Corrections"
             onPress={() => router.push('/owner/reports/stock-count-changes' as never)}
           />
         </ReportSection>
@@ -75,7 +75,7 @@ export default function OwnerReportsHub() {
           <NavTile
             icon="create-outline"
             accent="blue"
-            title="Void logs"
+            title="Void Logs"
             onPress={() => router.push('/owner/reports/void-logs' as never)}
           />
           <NavTile

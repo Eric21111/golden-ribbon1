@@ -21,11 +21,11 @@ import { buildAttentionItems, countUnresolved } from '../src/features/reports/ma
       (item) => [item.title, item.value, item.href],
     ),
     [
-      ['Pending incoming', 1, '/manager/transfers'],
-      ['Pending transfers', 2, '/manager/transfers'],
-      ['Returns in transit', 3, '/manager/returns'],
-      ['Transfer discrepancies', 4, '/manager/reports/transfer-discrepancies'],
-      ['Return discrepancies', 5, '/manager/reports/return-discrepancies'],
+      ['Pending Incoming', 1, '/manager/transfers'],
+      ['Pending Transfers', 2, '/manager/transfers'],
+      ['Returns in Transit', 3, '/manager/returns'],
+      ['Transfer Discrepancies', 4, '/manager/reports/transfer-discrepancies'],
+      ['Return Discrepancies', 5, '/manager/reports/return-discrepancies'],
     ],
   );
 }
@@ -220,7 +220,7 @@ const t3 = await send(sm1, [{ product_id: drink, quantity_sent: '1' }], 'att-sen
   });
   assert.deepEqual(
     buildAttentionItems(counts).map((item) => [item.title, item.value]),
-    [['Pending transfers', 1], ['Transfer discrepancies', 2], ['Return discrepancies', 1]],
+    [['Pending Transfers', 1], ['Transfer Discrepancies', 2], ['Return Discrepancies', 1]],
   );
 }
 
@@ -239,7 +239,7 @@ await asUser(mainMgr, () => db.query('select public.resolve_return_discrepancy($
   assert.equal(counts.returnDiscrepancies, 0, 'resolved return discrepancy excluded');
   assert.deepEqual(
     buildAttentionItems(counts).map((item) => item.title),
-    ['Pending transfers', 'Transfer discrepancies'],
+    ['Pending Transfers', 'Transfer Discrepancies'],
   );
 }
 

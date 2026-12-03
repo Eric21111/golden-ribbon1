@@ -6,7 +6,7 @@ import { PGlite } from '@electric-sql/pglite';
 const dashboard = readFileSync('app/(cashier)/cashier/dashboard.tsx', 'utf8');
 const returnPage = readFileSync('app/(cashier)/cashier/returns/create.tsx', 'utf8');
 assert.match(returnPage, /createStockReturn/);
-assert.match(dashboard, /title="Leftover return"/);
+assert.match(dashboard, /title="Stock Return"/);
 assert.match(dashboard, /router\.push\('\/cashier\/returns\/create'\)/);
 assert.match(dashboard, /\{sameDayClosedHint && finalizedToday\.data !== 'selected' \? <Row>\{leftoverReturnTile\}<\/Row> : null\}/);
 assert.doesNotMatch(dashboard, /Go to Leftover Return/);

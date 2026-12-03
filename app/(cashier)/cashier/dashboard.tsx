@@ -133,8 +133,8 @@ export default function CashierDashboard() {
         alertNotice(
           'Cannot open POS',
           rows.length === 0
-            ? 'No active products at this branch. Ask a manager to add stock.'
-            : 'Everything is out of stock. Confirm a shipment or ask Main to restock.',
+            ? 'No enabled products at this branch. Ask a manager to add stock.'
+            : 'Everything is out of stock. Confirm a transfer or ask the Main Branch to restock.',
           'warning',
         );
         return;
@@ -227,7 +227,7 @@ export default function CashierDashboard() {
       layout="tile"
       icon="return-down-back-outline"
       accent="teal"
-      title="Leftover return"
+      title="Stock Return"
       onPress={() => router.push('/cashier/returns/create')}
     />
   );
@@ -630,7 +630,7 @@ export default function CashierDashboard() {
                   <NavTile
                     layout="action"
                     icon="basket-outline"
-                    title="Branch inventory"
+                    title="Branch Inventory"
                     onPress={() => router.push('/cashier/inventory' as never)}
                   />
                   {/* the same tile as elsewhere (one definition), shown as a quick action */}
@@ -638,7 +638,7 @@ export default function CashierDashboard() {
                   <NavTile
                     layout="action"
                     icon="create-outline"
-                    title="Void logs"
+                    title="Void Logs"
                     onPress={() => router.push('/cashier/stock-corrections' as never)}
                   />
                 </ScrollView>

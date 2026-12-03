@@ -153,13 +153,13 @@ export function incompleteProductCount(
 }
 
 export const ACTUAL_REMAINING_HELPER =
-  'Count usable items left at the booth. Do not include waste.';
+  'Count usable items left at the branch. Do not include waste.';
 
 export const WASTE_HELPER = 'Damaged, spoiled, dropped, broken, or otherwise unusable stock units.';
 
 export const BEGIN_CLOSE_CONFIRM_MESSAGE =
-  '- Sales and stock changes stop for this booth today\n' +
-  '- Review stock and enter collections to finish\n' +
+  '- Sales and stock changes stop for today\n' +
+  '- Review stock and enter collections\n' +
   '- Today cannot be reopened';
 
 export const FINALIZE_CONFIRM_MESSAGE =

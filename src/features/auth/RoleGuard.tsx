@@ -24,7 +24,7 @@ export function RoleGuard({ children, role }: PropsWithChildren<{ role: UserRole
     return (
       <Screen backgroundColor="#FFFFFF">
         <ErrorState
-          message={profileError ? getErrorMessage(profileError) : 'No profile is assigned to this account. Ask an administrator to create one.'}
+          message={profileError ? getErrorMessage(profileError) : 'No profile is assigned to this account. Ask the Owner to create one.'}
           onRetry={() => void retryProfile()}
         />
         <SignOutButton />

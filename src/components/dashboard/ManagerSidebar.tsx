@@ -62,8 +62,8 @@ function getGroups(isMain: boolean): SidebarGroup[] {
               icon: 'cube-outline',
               selectedIcon: 'cube',
               children: [
-                { label: 'Send stock', href: '/manager/transfers/create', icon: 'paper-plane-outline', selectedIcon: 'paper-plane' },
-                { label: 'Opening stock', href: '/manager/inventory/setup', icon: 'clipboard-outline', selectedIcon: 'clipboard-outline' },
+                { label: 'Send Stock', href: '/manager/transfers/create', icon: 'paper-plane-outline', selectedIcon: 'paper-plane' },
+                { label: 'Opening Stock', href: '/manager/inventory/setup', icon: 'clipboard-outline', selectedIcon: 'clipboard-outline' },
               ],
             },
             {
@@ -73,7 +73,7 @@ function getGroups(isMain: boolean): SidebarGroup[] {
               selectedIcon: 'swap-horizontal',
               children: [
                 {
-                  label: 'Transfer discrepancies',
+                  label: 'Transfer Discrepancies',
                   href: '/manager/reports/transfer-discrepancies',
                   icon: 'alert-circle-outline',
                   selectedIcon: 'alert-circle',
@@ -87,7 +87,7 @@ function getGroups(isMain: boolean): SidebarGroup[] {
               selectedIcon: 'return-up-back',
               children: [
                 {
-                  label: 'Return discrepancies',
+                  label: 'Return Discrepancies',
                   href: '/manager/reports/return-discrepancies',
                   icon: 'alert-circle-outline',
                   selectedIcon: 'alert-circle',
@@ -102,10 +102,10 @@ function getGroups(isMain: boolean): SidebarGroup[] {
               selectedIcon: 'stats-chart',
               toggleOnly: true,
               children: [
-                { label: 'Shift remittances', href: '/manager/reports/shift-remittances', icon: 'cash-outline', selectedIcon: 'cash' },
+                { label: 'Shift Remittances', href: '/manager/reports/shift-remittances', icon: 'cash-outline', selectedIcon: 'cash' },
                 { label: 'Waste History', href: '/manager/reports/waste-history', icon: 'leaf-outline', selectedIcon: 'leaf' },
-                { label: 'Stock corrections', href: '/manager/reports/stock-count-changes', icon: 'swap-vertical-outline', selectedIcon: 'swap-vertical' },
-                { label: 'Void logs', href: '/manager/reports/void-logs', icon: 'create-outline', selectedIcon: 'create' },
+                { label: 'Stock Corrections', href: '/manager/reports/stock-count-changes', icon: 'swap-vertical-outline', selectedIcon: 'swap-vertical' },
+                { label: 'Void Logs', href: '/manager/reports/void-logs', icon: 'create-outline', selectedIcon: 'create' },
               ],
             },
           ]
@@ -144,21 +144,21 @@ function getOwnerGroups(): SidebarGroup[] {
           icon: 'stats-chart-outline',
           selectedIcon: 'stats-chart',
           children: [
-            { label: 'Sales overview', href: '/owner/reports/sales-overview', icon: 'bar-chart-outline', selectedIcon: 'bar-chart' },
-            { label: 'Product sales', href: '/owner/reports/product-sales', icon: 'pricetag-outline', selectedIcon: 'pricetag' },
-            { label: 'Shift remittances', href: '/owner/reports/shift-remittances', icon: 'cash-outline', selectedIcon: 'cash' },
-            { label: 'Inventory reconciliation', href: '/owner/reports/inventory-reconciliation', icon: 'checkmark-done-outline', selectedIcon: 'checkmark-done' },
-            { label: 'Transfer & return issues', href: '/owner/reports/discrepancies', icon: 'alert-circle-outline', selectedIcon: 'alert-circle' },
-            { label: 'Waste history', href: '/owner/reports/waste-history', icon: 'leaf-outline', selectedIcon: 'leaf' },
-            { label: 'Stock corrections', href: '/owner/reports/stock-count-changes', icon: 'swap-vertical-outline', selectedIcon: 'swap-vertical' },
-            { label: 'Void logs', href: '/owner/reports/void-logs', icon: 'create-outline', selectedIcon: 'create' },
-            { label: 'Branch operations', href: '/owner/reports/branch-performance', icon: 'git-branch-outline', selectedIcon: 'git-branch' },
+            { label: 'Sales Overview', href: '/owner/reports/sales-overview', icon: 'bar-chart-outline', selectedIcon: 'bar-chart' },
+            { label: 'Product Sales', href: '/owner/reports/product-sales', icon: 'pricetag-outline', selectedIcon: 'pricetag' },
+            { label: 'Shift Remittances', href: '/owner/reports/shift-remittances', icon: 'cash-outline', selectedIcon: 'cash' },
+            { label: 'Inventory Reconciliation', href: '/owner/reports/inventory-reconciliation', icon: 'checkmark-done-outline', selectedIcon: 'checkmark-done' },
+            { label: 'Transfer & Return Discrepancies', href: '/owner/reports/discrepancies', icon: 'alert-circle-outline', selectedIcon: 'alert-circle' },
+            { label: 'Waste History', href: '/owner/reports/waste-history', icon: 'leaf-outline', selectedIcon: 'leaf' },
+            { label: 'Stock Corrections', href: '/owner/reports/stock-count-changes', icon: 'swap-vertical-outline', selectedIcon: 'swap-vertical' },
+            { label: 'Void Logs', href: '/owner/reports/void-logs', icon: 'create-outline', selectedIcon: 'create' },
+            { label: 'Branch Operations', href: '/owner/reports/branch-performance', icon: 'git-branch-outline', selectedIcon: 'git-branch' },
           ],
         },
         { label: 'Employees', href: '/owner/employees', icon: 'people-outline', selectedIcon: 'people' },
         { label: 'Branches', href: '/owner/branches', icon: 'git-branch-outline', selectedIcon: 'git-branch' },
-        { label: 'Inventory summary', href: '/owner/inventory-by-branch', icon: 'cube-outline', selectedIcon: 'cube' },
-        { label: 'Data archive', href: '/owner/data-archive', icon: 'archive-outline', selectedIcon: 'archive' },
+        { label: 'Inventory Summary', href: '/owner/inventory-by-branch', icon: 'cube-outline', selectedIcon: 'cube' },
+        { label: 'Data Archive', href: '/owner/data-archive', icon: 'archive-outline', selectedIcon: 'archive' },
       ],
     },
     {

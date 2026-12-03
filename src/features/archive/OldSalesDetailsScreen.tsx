@@ -161,7 +161,7 @@ export function OldSalesDetailsScreen() {
       onRefresh={() => void statusQuery.refetch()}
     >
       <ConstrainedWidth>
-        <ManagerScreenHeader showBack title="Old sales details" />
+        <ManagerScreenHeader showBack title="Old Sales Details" />
 
         <View style={styles.body}>
           {statusQuery.error ? (
@@ -184,7 +184,7 @@ export function OldSalesDetailsScreen() {
                 <Text style={styles.sectionTitle}>OVERVIEW</Text>
                 <ArchiveInfoButton label="About this overview" onPress={() => setHelp('overview')} />
               </View>
-              <StatTile layout="wide" emphasis icon="trash-outline" label="Sales details to remove" value={status.estimated_records} />
+              <StatTile layout="wide" emphasis icon="trash-outline" label="Sales details to delete" value={status.estimated_records} />
               <OwnerSummaryKpiPair
                 left={{ icon: 'receipt-outline', label: 'Sales eligible', value: status.eligible_sales_count }}
                 right={{ icon: 'pricetags-outline', label: 'Items eligible', value: status.eligible_sale_items_count }}
@@ -299,13 +299,13 @@ export function OldSalesDetailsScreen() {
                       if (!archive) return;
                       await cleanup.mutateAsync({ archiveId: archive.id, confirmation });
                       setConfirmation('');
-                      setNotice('Eligible sales details were removed. Shifts, remittances, summaries, and inventory remain.');
+                      setNotice('Eligible sales details were deleted. Shifts, remittances, and inventory remain.');
                     })
                   }
                 />
               </ArchiveStep>
 
-              <ManagerBottomSheet visible={help === 'overview'} title="Old sales details" onClose={() => setHelp(null)}>
+              <ManagerBottomSheet visible={help === 'overview'} title="Old Sales Details" onClose={() => setHelp(null)}>
                 <View style={styles.helpBody}>
                   <Text style={styles.sheetBody}>
                     Export → Save Copy → Verify → Confirm Cleanup. Removes sale rows older than the retention window.
@@ -332,17 +332,17 @@ export function OldSalesDetailsScreen() {
                   <HowStep
                     index={1}
                     title="Export"
-                    body="Generate the backup files, then save a copy (download or share). Opening the download or share screen does not prove the files were stored, so check that they really are."
+                    body="Generate the backup files, then save a copy. Check that the files were really stored."
                   />
                   <HowStep
                     index={2}
                     title="Verify"
-                    body="Check the saved files include sales, sale items, void_events and the manifest. Tick the box to confirm, then tap Verify export."
+                    body="Check the files include sales, sale items, void_events, and the manifest. Tick the box, then tap Verify export."
                   />
                   <HowStep
                     index={3}
                     title="Confirm cleanup"
-                    body="Type the phrase and delete. This cannot be undone, and it only works after the backup is verified."
+                    body="Type the phrase and delete. This cannot be undone. A verified backup is required."
                   />
                   <View style={styles.howNote}>
                     <Text style={styles.howNoteTitle}>DELETED</Text>

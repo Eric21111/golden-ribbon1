@@ -44,7 +44,7 @@ export default function IncomingTransfersScreen() {
   if (!profile?.branch_id || !profile.branch) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screenContent}>
-        <ManagerScreenHeader title="Incoming" subtitle="Assigned branch unavailable" />
+        <ManagerScreenHeader title="Incoming Transfers" subtitle="Assigned branch unavailable" />
         <EmptyState title="No assigned branch" message="Ask an owner to assign you to a branch." />
       </Screen>
     );

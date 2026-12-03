@@ -190,7 +190,7 @@ export function TransferDiscrepanciesReportScreen({
         {resultsReady && discrepancies.length === 0 ? (
           <EmptyState
             title="No transfer discrepancies"
-            message="Shown when a cashier counts a short or over shipment."
+            message="Shown when a cashier counts a short or over transfer."
           />
         ) : null}
 

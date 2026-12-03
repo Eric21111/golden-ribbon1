@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "supabase": {
+      "url": "https://mcp.supabase.com/mcp?project_ref=uvxpjrzqtmaterczzvjo&read_only=true"
+    }
+  }
+}

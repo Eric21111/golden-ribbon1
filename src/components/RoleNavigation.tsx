@@ -47,7 +47,7 @@ const cashierMenu: NavigationItem[] = [
   { label: 'POS', href: '/cashier/pos', icon: 'cart-outline', selectedIcon: 'cart' },
   { label: 'Sales', href: '/cashier/sales', icon: 'receipt-outline', selectedIcon: 'receipt' },
   { label: 'Incoming', href: menuHref('/cashier/incoming'), icon: 'cube-outline', selectedIcon: 'cube', badgeKind: 'transfer_pending' },
-  { label: 'Profile', href: '/cashier/profile', icon: 'person-circle-outline', selectedIcon: 'person-circle' },
+  { label: 'Account', href: '/cashier/profile', icon: 'person-circle-outline', selectedIcon: 'person-circle' },
 ];
 
 const BottomNavigationContext = createContext(false);

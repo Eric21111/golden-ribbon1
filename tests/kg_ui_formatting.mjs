@@ -81,7 +81,7 @@ assert.equal(stockStatusLabelForItem(inventoryItem({ mode: 'kg_meal', main: fals
 assert.equal(getStockStatus(inventoryItem({ mode: 'kg_meal', main: true, qty: 10 })), 'in_stock');
 assert.doesNotMatch(branchPerf, /formatLiveStock|formatReportLiveOnHand|Not tracked|Unmeasured/);
 assert.doesNotMatch(ownerInventory, /Not tracked/);
-assert.match(managerIncomingDetail, /cashier confirms this shipment/i);
+assert.match(managerIncomingDetail, /cashier confirms this transfer/i);
 assert.doesNotMatch(managerIncomingDetail, /useReceiveTransfer|receiveTransfer\(/);
 assert.doesNotMatch(readFileSync('src/services/transferService.ts', 'utf8'), /receive_stock_transfer/);
 assert.doesNotMatch(readFileSync('src/hooks/useTransfers.ts', 'utf8'), /receiveTransfer/);

@@ -17,7 +17,7 @@ import { ManagerDrawerProvider, useManagerDrawer } from '@/features/navigation/M
 function SellingManagerLocked() {
   return (
     <Screen backgroundColor="#FFFFFF" scroll={false} contentContainerStyle={{ flexGrow: 1, padding: 0, gap: 0 }}>
-      <ManagerScreenHeader title="Manager access updated" />
+      <ManagerScreenHeader title="Manager Access Updated" />
       <ErrorState message="Selling-branch manager accounts are no longer used. Ask the Owner to reassign this account as a Cashier or to the Main Branch Manager." />
       <SignOutButton />
     </Screen>

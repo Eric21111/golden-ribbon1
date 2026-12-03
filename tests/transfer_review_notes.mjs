@@ -10,7 +10,7 @@ const at = (needle) => {
   return i;
 };
 const reviewStart = at('if (review) {');
-const reviewEnd = at('<ManagerScreenHeader title="Send stock" showBack />');
+const reviewEnd = at('<ManagerScreenHeader title="Send Stock" showBack />');
 const review = src.slice(reviewStart, reviewEnd);
 const edit = src.slice(reviewEnd);
 

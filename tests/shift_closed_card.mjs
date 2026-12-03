@@ -36,12 +36,12 @@ assert.ok(src.includes("closedActions: { flexDirection: 'row', gap: 10 },") && s
 assert.doesNotMatch(card, /Branch inventory|incomingTile|leftoverReturnTile/, 'closed empty state stays action-free');
 const noShift = src.slice(end, src.indexOf('>Active Shift</Text>'));
 assert.doesNotMatch(noShift, /label="Branch inventory"|Incoming shipments/, 'pre-shift empty state matches closed: Start shift only');
-assert.ok(src.includes('title="Branch inventory"'), 'Branch inventory remains on the active-shift home');
+assert.ok(src.includes('title="Branch Inventory"'), 'Branch inventory remains on the active-shift home');
 
-assert.equal((src.match(/title="Leftover return"/g) || []).length, 1);
+assert.equal((src.match(/title="Stock Return"/g) || []).length, 1);
 assert.match(
   src,
-  /icon="return-down-back-outline"[\s\S]{0,80}title="Leftover return"[\s\S]{0,80}router\.push\('\/cashier\/returns\/create'\)/,
+  /icon="return-down-back-outline"[\s\S]{0,80}title="Stock Return"[\s\S]{0,80}router\.push\('\/cashier\/returns\/create'\)/,
 );
 const activeShift = src.slice(src.indexOf('>Active Shift</Text>'));
 assert.equal((activeShift.match(/leftoverReturnTile/g) || []).length, 1);

@@ -32,9 +32,9 @@ import { listCashierProductCategories } from '@/services/inventoryService';
 import type { CashReconciliationResult, ShiftClosePreview, ShiftReturnSelection } from '@/types/models';
 
 const RETURN_ITEMS_HELP =
-  'Select stock going back to Main Branch. The manager will count it on arrival. Unselected items stay here.';
+  'Select stock to send back to the Main Branch. Unselected items stay here.';
 const WASTE_HELP =
-  'Enter only waste that has not already been recorded. Waste reduces the quantity available to return.';
+  'Enter only new waste. It reduces the quantity available to return.';
 
 function cashDiffColor(result: CashReconciliationResult | null, entered: string): string {
   if (!entered.trim() || result == null) return managerColors.subtext;
@@ -63,8 +63,8 @@ function disabledReason({
 }): string | null {
   if (invalidWaste) return 'Fix waste quantities that exceed available stock.';
   if (productIds.length > 200) return 'Select up to 200 products.';
-  if (cashResult == null) return split ? 'Enter cash on hand to continue.' : 'Enter collections to continue.';
-  if (split && gcashResult == null) return 'Enter GCash received to continue.';
+  if (cashResult == null) return split ? 'Enter actual cash to continue.' : 'Enter actual collections to continue.';
+  if (split && gcashResult == null) return 'Enter actual GCash received to continue.';
   return null;
 }
 
@@ -212,7 +212,7 @@ export function SelectedReturnCloseForm({
         <View style={styles.section}>
           <View style={styles.remittanceHeader}>
             <Text style={styles.sectionTitle}>Remittance</Text>
-            <Text style={styles.operator}>Operator · {operator}</Text>
+            <Text style={styles.operator}>Cashier · {operator}</Text>
           </View>
 
           {!split ? (
@@ -224,7 +224,7 @@ export function SelectedReturnCloseForm({
           <View style={styles.methodCard}>
             <View style={styles.methodTop}>
               <Text style={styles.methodLabel}>
-                {split ? 'Cash on hand' : 'Total collections'}
+                {split ? 'Actual cash' : 'Actual collections'}
                 <Text style={styles.requiredMark}> *</Text>
               </Text>
               <View style={styles.expectedChip}>
@@ -234,7 +234,7 @@ export function SelectedReturnCloseForm({
               </View>
             </View>
             <FormField
-              label={split ? 'Cash on hand' : 'Total collections'}
+              label={split ? 'Actual cash' : 'Actual collections'}
               hideLabel
               keyboardType="decimal-pad"
               value={cash}
@@ -256,7 +256,7 @@ export function SelectedReturnCloseForm({
             <View style={styles.methodCard}>
               <View style={styles.methodTop}>
                 <Text style={styles.methodLabel}>
-                  GCash received
+                  Actual GCash received
                   <Text style={styles.requiredMark}> *</Text>
                 </Text>
                 <View style={styles.expectedChip}>
@@ -266,7 +266,7 @@ export function SelectedReturnCloseForm({
                 </View>
               </View>
               <FormField
-                label="GCash received"
+                label="Actual GCash received"
                 hideLabel
                 keyboardType="decimal-pad"
                 value={gcash}
@@ -331,7 +331,7 @@ export function SelectedReturnCloseForm({
                     onPress={() =>
                       alertNotice(
                         'Return items',
-                        'Tap products to include in the leftover return. Quantity is fixed from today’s stock and sales — kitchen verifies counts on arrival.',
+                        'Tap products to include in the stock return. Quantities are fixed from today’s stock.',
                       )
                     }
                     style={({ pressed }) => [styles.infoHit, pressed && styles.pressed]}
@@ -422,7 +422,7 @@ export function SelectedReturnCloseForm({
                   onPress={() =>
                     alertNotice(
                       'Return items',
-                      'Tap products to include in the leftover return. Quantity is fixed from today’s stock and sales — kitchen verifies counts on arrival.',
+                      'Tap products to include in the stock return. Quantities are fixed from today’s stock.',
                     )
                   }
                   style={({ pressed }) => [styles.infoHit, pressed && styles.pressed]}

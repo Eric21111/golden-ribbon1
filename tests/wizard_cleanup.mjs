@@ -89,7 +89,7 @@ const data = read('src/features/products/recipePreviewData.ts');
   // the stock list honours the flag in both places it is used (variant cards and the product-level list)
   assert.equal((editor.match(/mainOnly=\{!config\.allowOtherStock\}/g) ?? []).length, 2);
   assert.match(recipe, /const quickAddItems = mainOnly \? \[\] : getQuickAddItems/);
-  assert.match(recipe, /\{mainOnly \? null : \(\s*<Pressable[\s\S]*?Add Stock Item/);
+  assert.match(recipe, /\{mainOnly \? null : \(\s*<Pressable[\s\S]*?Add stock item/);
   assert.match(recipe, /\{mainOnly \? null : \(\s*<InventoryItemPickerModal/);
   // hidden drink data never blocks a snack: validation only runs where the drink section is shown
   assert.match(create, /isDrinkChoiceVisible\(category, true\)/);
@@ -134,7 +134,7 @@ const data = read('src/features/products/recipePreviewData.ts');
   assert.match(pos, /label="Show in Cashier POS"/);
   assert.match(pos, /description="Show this product on the cashier menu\."/);
   assert.match(category, /Choose what kind of product this is\./);
-  assert.match(nonReturnable, /description="Keep leftover stock instead of returning it to Main\."/);
+  assert.match(nonReturnable, /description="Keep unsold stock at the branch instead of returning it\."/);
   assert.doesNotMatch(nonReturnable, /Return Policy/);
   // the long explanation lives behind the (i), not on the row
   assert.match(nonReturnable, /info=\{\{/);
@@ -174,14 +174,14 @@ const data = read('src/features/products/recipePreviewData.ts');
   const keep2 = fieldSrc('NonReturnableField');
   const status2 = fieldSrc('ProductStatusField');
   assert.match(pos2, /description="Show this product on the cashier menu\."/);
-  assert.match(keep2, /description="Keep leftover stock instead of returning it to Main\."/);
+  assert.match(keep2, /description="Keep unsold stock at the branch instead of returning it\."/);
   assert.match(status2, /description="Allow sales, transfers, and local purchases\."/);
   // rules and exceptions kept: branch price + enabled; stock/transfers/meal options when off; returns, shift close, older products
-  assert.match(pos2, /Available for separate sale when enabled and priced at the branch\./);
-  assert.match(pos2, /can still be used for stock, transfers, and meal options when eligible\./);
-  assert.match(keep2, /It cannot be returned to Main and is eligible for local purchases\./);
-  assert.match(keep2, /Turning Off allows returns and changes the shift-close behavior when switching from On\. Existing products may have different closing settings\./);
-  assert.match(status2, /Stops new sales, transfers, and local purchases\. A disabled drink is not offered as a meal drink\. Existing stock and sales history remain unchanged\./);
+  assert.match(pos2, /Shown on the cashier menu when the product is enabled and priced at the branch\./);
+  assert.match(pos2, /still usable for stock, transfers, and meals when eligible\./);
+  assert.match(keep2, /It cannot be returned to the Main Branch, and can be used for local purchases\./);
+  assert.match(keep2, /Off: Unsold stock can be returned\. Existing products may have different closing settings\./);
+  assert.match(status2, /Off stops new sales, transfers, and local purchases\. A disabled drink is also not offered with meals\. Stock and history stay\./);
   // the setting name is not repeated inside its own box: the title is only the (i) button's spoken label
   assert.doesNotMatch(layout, /tipTitle|>\s*\{info\.title\}/);
   assert.match(layout, /accessibilityLabel=\{info\.title\}/);

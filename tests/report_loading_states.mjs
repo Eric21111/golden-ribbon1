@@ -278,7 +278,7 @@ detailState = query({ isLoading: true, isFetching: true });
   assert.match(text, /Items sold:—/);
   assert.doesNotMatch(text, /Items sold:0/);
   assert.doesNotMatch(text, /ROW:Branch Hub/);
-  assert.doesNotMatch(text, /No issues/);
+  assert.doesNotMatch(text, /No discrepancies/);
 }
 
 detailState = query({
@@ -294,7 +294,7 @@ detailState = query({
   assert.match(text, /Items sold:—/);
   assert.doesNotMatch(text, /Items sold:9/);
   assert.doesNotMatch(text, /ROW:Branch Hub/);
-  assert.doesNotMatch(text, /No issues/);
+  assert.doesNotMatch(text, /No discrepancies/);
 }
 
 detailState = query({ data: details, isLoading: false, isFetched: true, isRefetching: true, isFetching: true });
@@ -304,7 +304,7 @@ detailState = query({ data: details, isLoading: false, isFetched: true, isRefetc
   assert.match(text, /Completed sales:4/);
   assert.match(text, /Discrepancy units:0/);
   assert.match(text, /ROW:Branch Hub/);
-  assert.match(text, /No issues/);
+  assert.match(text, /No discrepancies/);
   assert.doesNotMatch(text, /LOADING:/);
 }
 
@@ -513,7 +513,7 @@ transferState = query({ isLoading: true, isFetching: true });
 returnState = query({ isLoading: true, isFetching: true });
 {
   const text = renderIssues();
-  assert.match(text, /LOADING:Loading transfer and return issues…/);
+  assert.match(text, /LOADING:Loading transfer and return discrepancies…/);
   assert.match(text, /Total discrepancy units:—/);
   assert.match(text, /Transfer units:—/);
   assert.match(text, /Return units:—/);
@@ -529,7 +529,7 @@ returnState = query({ isLoading: true, isFetching: true });
   assert.match(text, /Transfer units:3 pcs/);
   assert.match(text, /Return units:—/);
   assert.match(text, /Total discrepancy units:—/);
-  assert.match(text, /LOADING:Loading transfer and return issues…/);
+  assert.match(text, /LOADING:Loading transfer and return discrepancies…/);
   assert.doesNotMatch(text, /EMPTY:No branches/);
   assert.doesNotMatch(text, /ROW:SM1/);
 }
@@ -559,7 +559,7 @@ params = { branchId: 'b1' };
   assert.match(text, /Transfer units:3 pcs/);
   assert.match(text, /Return units:—/);
   assert.doesNotMatch(text, /ROW:RET-1/);
-  assert.doesNotMatch(text, /EMPTY:No transfer or return issues/);
+  assert.doesNotMatch(text, /EMPTY:No transfer or return discrepancies/);
   assert.doesNotMatch(text, /Open:0/);
 }
 
@@ -573,7 +573,7 @@ returnState = query({ data: [], isLoading: false, isFetched: true });
   assert.doesNotMatch(text, /Total discrepancy units:0 pcs/);
   assert.doesNotMatch(text, /Transfer units:0 pcs/);
   assert.doesNotMatch(text, /Return units:0 pcs/);
-  assert.match(text, /EMPTY:No transfer or return issues/);
+  assert.match(text, /EMPTY:No transfer or return discrepancies/);
   assert.doesNotMatch(text, /ERROR:/);
   assert.doesNotMatch(text, /LOADING:/);
 }
@@ -648,7 +648,7 @@ params = { range: 'custom' };
   assert.match(text, /EMPTY:Select a date range/);
   assert.doesNotMatch(text, /half-egg/);
   assert.doesNotMatch(text, /eggs/);
-  assert.doesNotMatch(text, /EMPTY:No transfer or return issues/);
+  assert.doesNotMatch(text, /EMPTY:No transfer or return discrepancies/);
 }
 transferState = query({ data: [transferRecord, eggRecord], isLoading: false, isFetched: true });
 params = { branchId: 'b1' };

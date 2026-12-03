@@ -212,7 +212,7 @@ export function CreateTransferScreen() {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
         <View style={styles.layout}>
-          <ManagerScreenHeader title="Review transfer" showBack />
+          <ManagerScreenHeader title="Review Transfer" showBack />
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
@@ -334,7 +334,7 @@ export function CreateTransferScreen() {
   return (
     <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
       <View style={styles.layout}>
-        <ManagerScreenHeader title="Send stock" showBack />
+        <ManagerScreenHeader title="Send Stock" showBack />
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}

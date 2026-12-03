@@ -325,7 +325,7 @@ export function InventorySetupScreen() {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
         <View style={styles.layout}>
-          <ManagerScreenHeader title="Review opening stock" showBack />
+          <ManagerScreenHeader title="Review Opening Stock" showBack />
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
@@ -413,7 +413,7 @@ export function InventorySetupScreen() {
   return (
     <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
       <View style={styles.layout}>
-        <ManagerScreenHeader title="Opening stock" showBack />
+        <ManagerScreenHeader title="Opening Stock" showBack />
 
         <View style={styles.filters}>
           <BulkQuantityPicker rows={displayIndexes.flatMap(({item}) => item ? [{id: item.product.id, name: item.product.name, category: item.product.product_category, current: watchedItems.find((row) => row.product_id === item.product.id)?.quantity}] : [])}

@@ -369,7 +369,7 @@ export default function ManagerProductListScreen() {
     if (isArchiving || isEditSubmitting) return;
     confirmAction(
       'Archive product?',
-      `${product.name} will be hidden from Products and the cashier. Stock, recipes, and sales history are kept. You can restore it anytime.`,
+      `${product.name} is hidden from Products and the cashier. Stock and history are kept. You can restore it anytime.`,
       () => {
         if (!tryBeginSubmit(archiveSubmittingRef)) return;
         setIsArchiving(true);

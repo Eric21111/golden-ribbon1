@@ -89,7 +89,7 @@ export function BranchSalesDetailScreen() {
   const titleName =
     branchRow?.branch_name ??
     catalogBranch?.name ??
-    (branchId ? 'Branch' : 'Branch sales');
+    (branchId ? 'Branch' : 'Branch Sales');
   const headerTitle =
     branchRow?.is_active === false || catalogBranch?.is_active === false
       ? `Inactive · ${titleName}`
@@ -98,7 +98,7 @@ export function BranchSalesDetailScreen() {
   if (!branchId) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} contentContainerStyle={styles.screenContent}>
-        <ManagerScreenHeader title="Branch sales" showBack />
+        <ManagerScreenHeader title="Branch Sales" showBack />
         <ConstrainedWidth style={styles.column}>
           <EmptyState title="Branch not found" message="Open Sales Overview and choose a branch." />
         </ConstrainedWidth>

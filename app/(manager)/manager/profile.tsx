@@ -53,7 +53,7 @@ export default function ManagerAccountScreen() {
 
   if (!profile || !session) return null;
 
-  const roleLabel = profile.role.charAt(0).toUpperCase() + profile.role.slice(1);
+  const roleLabel = profile.role === 'manager' ? 'Main Branch Manager' : profile.role.charAt(0).toUpperCase() + profile.role.slice(1);
   const email = session.user.email ?? 'Not available';
   const branch = profile.branch?.name ?? 'All branches';
   const canChangeEmail = canChangeOwnEmail(profile);

@@ -109,7 +109,7 @@ export function DiscrepancyDetailScreen({ kind, id }: { kind: DiscrepancyKind; i
   if (query.isLoading) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} contentContainerStyle={styles.screenContent}>
-        <ManagerScreenHeader title="Discrepancy details" showBack />
+        <ManagerScreenHeader title="Discrepancy Details" showBack />
         <LoadingState label="Loading discrepancy…" />
       </Screen>
     );
@@ -118,7 +118,7 @@ export function DiscrepancyDetailScreen({ kind, id }: { kind: DiscrepancyKind; i
   if (query.error || !query.data) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} contentContainerStyle={styles.screenContent}>
-        <ManagerScreenHeader title="Discrepancy details" showBack />
+        <ManagerScreenHeader title="Discrepancy Details" showBack />
         <ErrorState
           message="This discrepancy is no longer available."
           onRetry={() => void query.refetch()}

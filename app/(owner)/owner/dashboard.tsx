@@ -165,14 +165,14 @@ export default function OwnerDashboard() {
             {transferIssues + returnIssues > 0 ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Quantity discrepancies, ${issueCount(transferIssues + returnIssues)}, ${discrepancySplit}`}
+                accessibilityLabel={`Transfer & Return Discrepancies, ${issueCount(transferIssues + returnIssues)}, ${discrepancySplit}`}
                 accessibilityHint="Opens the discrepancies report"
                 onPress={() => router.push('/owner/reports/discrepancies' as never)}
                 style={({ pressed }) => [styles.alertCard, pressed && styles.alertPressed]}
               >
                 <Ionicons name="alert-circle-outline" size={26} color="#B91C1C" />
                 <View style={styles.alertText}>
-                  <Text style={styles.alertTitle}>Quantity discrepancies</Text>
+                  <Text style={styles.alertTitle}>Transfer & Return Discrepancies</Text>
                   <View style={styles.alertSubRow}>
                     <Text style={styles.alertBody}>{discrepancySplit}</Text>
                     <View style={styles.alertPill}>

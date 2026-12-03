@@ -89,7 +89,7 @@ export function StockCorrectionsOverviewScreen() {
       contentContainerStyle={styles.screen}
     >
       {/* the manager has this in the sidebar (menu icon), like Waste History; the owner drills in from Reports (back) */}
-      <ManagerScreenHeader title="Stock corrections" showBack={!isManager} />
+      <ManagerScreenHeader title="Stock Corrections" showBack={!isManager} />
       <ConstrainedWidth style={styles.column}>
         <View style={styles.filterBleed}>
           <DateRangeFilter

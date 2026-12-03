@@ -18,7 +18,7 @@ export function ProductStatusField({
       info={{
         title: 'Enable Product',
         body:
-          'Off: Stops new sales, transfers, and local purchases. A disabled drink is not offered as a meal drink. Existing stock and sales history remain unchanged.',
+          'Off stops new sales, transfers, and local purchases. A disabled drink is also not offered with meals. Stock and history stay.',
       }}
       value={value}
       onValueChange={onChange}

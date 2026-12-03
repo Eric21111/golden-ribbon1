@@ -11,13 +11,13 @@ export default function ManagerCreateReturnUnavailable() {
   return (
     <Screen backgroundColor="#FFFFFF" edges={['top']} contentContainerStyle={styles.screenContent}>
       <ManagerScreenHeader
-        title="Create return unavailable"
-        subtitle="Cashiers create leftover returns"
+        title="Create Return Unavailable"
+        subtitle="Cashiers create stock returns"
         showBack
       />
       <ConstrainedWidth style={styles.column}>
         <Text style={styles.body}>
-          Leftover returns are created by cashiers. Managers can view returns, and the Main Branch
+          Stock returns are created by Cashiers. Managers can view returns, and the Main Branch
           Manager can receive them.
         </Text>
         <ManagerActionButton label="View returns" onPress={() => router.replace('/manager/returns')} />

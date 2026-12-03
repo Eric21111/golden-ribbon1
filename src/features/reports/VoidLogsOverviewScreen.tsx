@@ -132,7 +132,7 @@ export function VoidLogsOverviewScreen() {
       }
       contentContainerStyle={styles.screen}
     >
-      <ManagerScreenHeader title="Void logs" showBack={profile?.role !== 'manager'} />
+      <ManagerScreenHeader title="Void Logs" showBack={profile?.role !== 'manager'} />
       <ConstrainedWidth style={styles.column}>
         <View style={styles.filterBleed}>
           <DateRangeFilter

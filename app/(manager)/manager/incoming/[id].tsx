@@ -32,7 +32,7 @@ export default function IncomingTransferDetailsScreen() {
   if (query.isLoading) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} contentContainerStyle={styles.screenContent}>
-        <ManagerScreenHeader title="Incoming transfer" showBack />
+        <ManagerScreenHeader title="Incoming Transfer" showBack />
         <LoadingState label="Loading transfer…" />
       </Screen>
     );
@@ -40,7 +40,7 @@ export default function IncomingTransferDetailsScreen() {
   if (query.error || !query.data) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} contentContainerStyle={styles.screenContent}>
-        <ManagerScreenHeader title="Incoming transfer" showBack />
+        <ManagerScreenHeader title="Incoming Transfer" showBack />
         <ErrorState message={getErrorMessage(query.error)} onRetry={() => void query.refetch()} />
       </Screen>
     );
@@ -81,7 +81,7 @@ export default function IncomingTransferDetailsScreen() {
       />
       <ConstrainedWidth style={styles.column}>
         {pendingCashierConfirm ? (
-          <ErrorState message="The cashier confirms this shipment from Incoming." />
+          <ErrorState message="The cashier confirms this transfer from Incoming." />
         ) : null}
         <RouteBanner
           from={{ label: transfer.from_branch?.name ?? 'Sending branch', isMain: true }}
@@ -90,7 +90,7 @@ export default function IncomingTransferDetailsScreen() {
         />
         <SummaryCard
           rows={[
-            { label: 'Created by', value: transfer.created_by_profile?.full_name ?? 'Staff details unavailable', icon: 'person-outline' },
+            { label: 'Created by', value: transfer.created_by_profile?.full_name ?? 'Employee details unavailable', icon: 'person-outline' },
             { label: 'Sent by', value: transfer.sent_by_profile?.full_name ?? 'Pending', icon: 'paper-plane-outline' },
             { label: 'Sent', value: formatDate(transfer.sent_at), icon: 'time-outline' },
             { label: 'Received by', value: transfer.received_by_profile?.full_name ?? 'Pending', icon: 'person-outline' },

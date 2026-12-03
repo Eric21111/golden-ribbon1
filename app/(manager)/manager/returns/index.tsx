@@ -102,7 +102,7 @@ export default function ManagerReturnsScreen() {
   if (!profile?.branch_id) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screenContent}>
-        <ManagerScreenHeader title="Returns" subtitle="Assigned branch unavailable" />
+        <ManagerScreenHeader title="Stock Returns" subtitle="Assigned branch unavailable" />
         <EmptyState title="No assigned branch" message="Ask an owner to assign you to a branch." />
       </Screen>
     );

@@ -86,7 +86,7 @@ const complete = (rows) => ({ rows, complete: true, pages: 1 });
 
 // header: the same plain header as Void logs, with the branch as the subtitle; always a back arrow (it is opened from the overview)
 let html = render(complete([row(1)]));
-assert.equal(header.title, 'Stock corrections');
+assert.equal(header.title, 'Stock Corrections');
 assert.equal(header.subtitle, 'SM 1');
 assert.equal(header.showBack, true);
 assert.match(html, /data-search="Search product"/, 'product search stays');

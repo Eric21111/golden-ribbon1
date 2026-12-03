@@ -132,13 +132,13 @@ export function posLines(row: CatalogRow, branchName: string): string[] {
   if (row.noActiveOption) {
     lines.push(
       row.options.length > 0
-        ? `Every option is off at ${branchName}, so it is not in the cashier POS and cannot be sold until one is turned on.`
-        : `It has options, but none are set up at ${branchName}, so it is not in the cashier POS and cannot be sold until one is.`,
+        ? `Every option is off at ${branchName}, so it is not in the cashier POS until one is turned on.`
+        : `No options are set up at ${branchName}, so it is not in the cashier POS yet.`,
     );
   }
   if (row.inPos) {
     lines.push(
-      `In the cashier POS at ${branchName}. That does not guarantee enough stock or recipe ingredients: the POS shows "Out of stock" when it runs short.`,
+      `In the cashier POS at ${branchName}. The POS shows "Out of stock" when stock runs short.`,
     );
   }
   return lines;

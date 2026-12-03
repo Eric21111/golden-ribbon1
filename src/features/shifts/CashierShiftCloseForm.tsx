@@ -223,7 +223,7 @@ function ProductCountCard({
           value={actualRemaining}
           placeholder="—"
           accessibilityLabel={`Actual remaining for ${product.product_name_snapshot}`}
-          accessibilityHint="Count usable items left at the booth, not including waste."
+          accessibilityHint="Count usable items left at the branch, not including waste."
           inputRef={registerRemaining}
           onChange={onChangeActual}
           onSubmit={onNext}
@@ -377,8 +377,8 @@ export function CashierShiftCloseForm({
     confirmAction(
       kind === 'none' ? `Set ${targets.length} ${noun} to 0?` : `Fill ${targets.length} ${noun}?`,
       kind === 'none'
-        ? 'These have no system stock. Remaining is set to 0 for each one, and you can still change any of them.'
-        : 'Remaining is set to the system stock for products not counted yet. Waste stays as it is, and you can still change any of them.',
+        ? 'Remaining is set to 0. You can still edit each one.'
+        : 'Remaining is set to system stock for uncounted products. You can still edit each one.',
       () => {
         const next = fillWithSystem(countsRef.current, targets);
         countsRef.current = next;
@@ -534,7 +534,7 @@ export function CashierShiftCloseForm({
         )}
 
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>{splitPayments ? 'Cash remittance' : preview.unrecorded_count ? 'Combined collections' : 'Cash Remittance'}</Text>
+          <Text style={styles.sectionTitle}>{splitPayments ? 'Cash Remittance' : preview.unrecorded_count ? 'Combined Collections' : 'Cash Remittance'}</Text>
           {preview.unrecorded_count ? <Text>This shift includes receipts without a recorded payment method. Enter all collections together.</Text> : null}
           <Text style={styles.expectedCash}>{preview.unrecorded_count ? 'Expected collections' : 'Expected cash'} {formatMoney(expectedCash)}</Text>
           <FormField
@@ -550,9 +550,9 @@ export function CashierShiftCloseForm({
             Difference: {formatCashResultLabel(expectedCash, actualCash, cashResult)}
           </Text>
           {splitPayments && <>
-            <Text style={styles.sectionTitle}>GCash remittance</Text>
+            <Text style={styles.sectionTitle}>GCash Remittance</Text>
             <Text>Expected GCash {formatMoney(Number(preview.expected_gcash))}</Text>
-            <FormField label="Actual GCash received this shift" value={actualGcash} onChangeText={setActualGcash} keyboardType="decimal-pad" placeholder="—" />
+            <FormField label="Actual GCash received" value={actualGcash} onChangeText={setActualGcash} keyboardType="decimal-pad" placeholder="—" />
             <Text>Difference: {formatCashResultLabel(Number(preview.expected_gcash), actualGcash, gcashResult)}</Text>
           </>}
         </View>

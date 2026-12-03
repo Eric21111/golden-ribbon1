@@ -30,7 +30,7 @@ export function returnFilterEmptyMessage(
         message: 'Nothing is waiting for Main Branch receipt. Switch to All to see history.',
       };
     case 'received':
-      return { title: 'No received returns', message: 'No clean receipts match this filter.' };
+      return { title: 'No received returns', message: 'No returns without a discrepancy match this filter.' };
     case 'received_with_discrepancy':
       return { title: 'No discrepancy returns', message: 'No returns with receive differences.' };
     default:

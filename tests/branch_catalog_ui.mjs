@@ -129,7 +129,7 @@ console.log('3. listing rule: ok');
   assert.deepEqual(posLines(by['Disabled Soup'], 'SM1'), ['The product is disabled, so it is not in the cashier POS.']);
   assert.deepEqual(posLines(by['Becomes Stock Only'], 'SM1'), ['It is stock only, so it is not in the cashier POS.']);
   // "in POS" is menu visibility only, and the details say so
-  assert.deepEqual(posLines(by.Fries, 'SM1'), ['In the cashier POS at SM1. That does not guarantee enough stock or recipe ingredients: the POS shows "Out of stock" when it runs short.']);
+  assert.deepEqual(posLines(by.Fries, 'SM1'), ['In the cashier POS at SM1. The POS shows "Out of stock" when stock runs short.']);
   assert.doesNotMatch(JSON.stringify(posLines(by.Fries, 'SM1')), /can sell/i, 'never promises a sale');
   // every option off: since migration 20261026100000 the backend does NOT list it and refuses checkout (no base-price fallback),
   // and the screen says the same: not in POS, no price pretended, and a reason in the details
@@ -139,7 +139,7 @@ console.log('3. listing rule: ok');
   assert.equal(allOffRow.noActiveOption, true);
   assert.equal(allOffRow.priceText, 'No active option', 'the stored base price is not shown for a product that cannot be sold');
   assert.ok(allOffRow.lowPrice > by.Fries.lowPrice && allOffRow.lowPrice > by.Tea.lowPrice, 'sorts after every priced product');
-  assert.deepEqual(posLines(allOffRow, 'SM1'), ['Every option is off at SM1, so it is not in the cashier POS and cannot be sold until one is turned on.']);
+  assert.deepEqual(posLines(allOffRow, 'SM1'), ['Every option is off at SM1, so it is not in the cashier POS until one is turned on.']);
   assert.ok(!inPos.has('All Off'), 'backend: not on the cashier menu');
   const shift = (await as(cash1, () => db.query('select public.start_cashier_shift() id'))).rows[0].id;
   await assert.rejects(
@@ -159,7 +159,7 @@ console.log('3. listing rule: ok');
   assert.equal(noRowsRow.inPos, false);
   assert.deepEqual(noRowsRow.badges.map((b) => b.label), ['No options here']);
   assert.equal(noRowsRow.priceText, 'No active option');
-  assert.deepEqual(posLines(noRowsRow, 'SM2'), ['It has options, but none are set up at SM2, so it is not in the cashier POS and cannot be sold until one is.']);
+  assert.deepEqual(posLines(noRowsRow, 'SM2'), ['No options are set up at SM2, so it is not in the cashier POS yet.']);
   for (const row of sm2Rows) assert.equal(row.inPos, sm2Pos.some((r) => r.product_name === row.product.name), `SM2 ${row.product.name}: inPos matches the POS`);
   // without the list of products that have options, that state cannot be told from a single-price product: this is why the
   // screen reads it

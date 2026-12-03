@@ -50,7 +50,7 @@ export default function ArchivedProductsScreen() {
     if (pending) return;
     confirmAction(
       'Restore product?',
-      `This puts ${product.name} back on Products with the same ID, SKU, stock, and recipes. Its enabled or disabled setting returns to what it was before it was archived.`,
+      `${product.name} returns to Products as it was before it was archived.`,
       () => run(product, 'restore'),
       { confirm: 'Restore', cancel: 'Cancel', tone: 'warning' },
     );
@@ -60,7 +60,7 @@ export default function ArchivedProductsScreen() {
     if (pending) return;
     confirmAction(
       'Delete product permanently?',
-      `This permanently deletes ${product.name} only when it has no sales, stock movements, or other records that must be kept. This cannot be undone. If it has history, restore it instead.`,
+      `Permanently deletes ${product.name}. Products with history cannot be deleted. This cannot be undone.`,
       () => run(product, 'delete'),
       { confirm: 'Delete product', cancel: 'Cancel', tone: 'danger' },
     );
@@ -89,7 +89,7 @@ export default function ArchivedProductsScreen() {
               ListEmptyComponent={
                 <EmptyState
                   title={search.trim() ? 'No matching archived products' : 'No archived products'}
-                  message={search.trim() ? 'Try another name or SKU.' : 'Products you archive from Edit Product show up here.'}
+                  message={search.trim() ? 'Try another name or SKU.' : 'Archived products appear here.'}
                 />
               }
               renderItem={({ item }) => {

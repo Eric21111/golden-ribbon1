@@ -6,8 +6,8 @@ export type PushSettingAction = 'enable' | 'settings' | null;
 
 export function pushPermissionExplanation(role: UserRole): string {
   return role === 'cashier'
-    ? 'Get an alert on this device when the Main Branch sends stocks to your branch, even when the app is closed. You can turn this off anytime in your phone settings.'
-    : 'Get an alert on this device when a branch submits leftover stocks for return, even when the app is closed. You can turn this off anytime in your phone settings.';
+    ? 'Get alerts when the Main Branch sends stock to your branch.'
+    : 'Get alerts when a branch submits a stock return.';
 }
 
 /** What the Notifications row shows. Never re-prompts after the OS stops allowing it. */

@@ -147,7 +147,7 @@ export function BulkQuantityPicker({ rows, onApply, filledCount, onClearAll }: {
             onPress={() =>
               confirmAction(
                 'Clear all quantities?',
-                `This removes the quantities you entered for ${filled} product${filled === 1 ? '' : 's'}. This cannot be undone.`,
+                `Removes the quantities entered for ${filled} product${filled === 1 ? '' : 's'}.`,
                 onClearAll,
                 { confirm: 'Clear all', tone: 'danger' },
               )

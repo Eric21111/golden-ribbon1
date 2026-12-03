@@ -198,7 +198,7 @@ export default function BranchStock() {
 
   return (
     <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screenContent}>
-      <ManagerScreenHeader title="Branch inventory" showBack />
+      <ManagerScreenHeader title="Branch Inventory" showBack />
 
       <ConstrainedWidth style={styles.column}>
         <View style={styles.filters}>
@@ -253,7 +253,7 @@ export default function BranchStock() {
                     style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}
                   >
                     <Ionicons name="add-outline" size={18} color={managerColors.ink} />
-                    <Text style={styles.menuRowLabel}>Add Stock / Quantity</Text>
+                    <Text style={styles.menuRowLabel}>Add stock / quantity</Text>
                   </Pressable>
                   <View style={styles.menuDivider} />
                   <Pressable
@@ -263,7 +263,7 @@ export default function BranchStock() {
                     style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}
                   >
                     <Ionicons name="trash-outline" size={17} color="#B91C1C" />
-                    <Text style={[styles.menuRowLabel, styles.menuRowDanger]}>Add to Waste</Text>
+                    <Text style={[styles.menuRowLabel, styles.menuRowDanger]}>Add to waste</Text>
                   </Pressable>
                 </View>
               </View>

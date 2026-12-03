@@ -55,7 +55,7 @@ const { extrasStockMissing, PRODUCT_STOCK_KEY } = loadTs('src/features/products/
   assert.match(freshText, /Extra Rice is received and counted by itself\./);
   assert.match(freshText, /Add what each order uses, for example Rice\./);
   assert.doesNotMatch(freshText, /Each order uses/, 'no "uses Extra Rice ×1" claim while nothing is chosen');
-  assert.match(freshText, /Add Stock Item/, 'the way to add an item is right there');
+  assert.match(freshText, /Add stock item/, 'the way to add an item is right there');
 
   // the same product when it is NOT a new extra (Edit, or nothing asked): the saved list decides, an empty list is its own stock
   const saved = render({});
@@ -128,9 +128,9 @@ const { extrasStockMissing, PRODUCT_STOCK_KEY } = loadTs('src/features/products/
   const plain = (props) => renderToStaticMarkup(React.createElement(mod.VariantRecipePreview, { label: 'STOCK DEDUCTION', stockModeChoice: true, productName: 'Extra Rice', ingredients, onChange() {}, lines: [], ...props })).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
   const other = plain({ lines: [{ itemId: 'rice', quantity: 1 }] });
   const at = (s) => other.indexOf(s);
-  assert.ok(at('Take from other items') < at('Rice') && at('Rice') < at('Add Stock Item') && at('Add Stock Item') < at('Count its own stock'), 'the items and the add button sit inside "Take from other items", above the second card');
+  assert.ok(at('Take from other items') < at('Rice') && at('Rice') < at('Add stock item') && at('Add stock item') < at('Count its own stock'), 'the items and the add button sit inside "Take from other items", above the second card');
   const own = plain({ lines: [{ itemId: 'this-product', quantity: 1 }] });
-  assert.doesNotMatch(own, /Add Stock Item/, 'the own-stock choice has no item list');
+  assert.doesNotMatch(own, /Add stock item/, 'the own-stock choice has no item list');
   assert.ok(own.indexOf('Take from other items') < own.indexOf('Count its own stock'));
   const src = read('src/features/products/VariantRecipePreview.tsx');
   assert.ok(src.includes("{selected && value === 'other' && showList ? <View style={styles.modeBody}>{listBlock}</View> : null}"));

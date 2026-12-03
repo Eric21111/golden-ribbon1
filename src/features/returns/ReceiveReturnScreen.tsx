@@ -41,7 +41,7 @@ import {
 import { listCashierProductCategories } from '@/services/inventoryService';
 
 const RECEIVE_HELP =
-  'Physically count every product. Counted leftover is waste and does not restock Main sellable inventory.';
+  'Count every product. Counted leftover is recorded as waste and does not restock the Main Branch.';
 
 const schema = z.object({
   items: z
@@ -56,8 +56,8 @@ const schema = z.object({
               ? /^(0|[1-9]\d{0,5})(\.5)?$/
               : /^(0|[1-9]\d{0,5})$/,
             FRACTIONAL_STOCK_USES_ENABLED
-              ? 'Enter a whole or half-step PCS quantity (0–999999).'
-              : 'Enter a whole PCS quantity (0–999999).',
+              ? 'Enter a whole or half-step quantity (0–999999).'
+              : 'Enter a whole quantity (0–999999).',
           ),
       }),
     )
@@ -122,7 +122,7 @@ export function ReceiveReturnScreen() {
   if (query.isLoading) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} contentContainerStyle={styles.screenContent}>
-        <ManagerScreenHeader title="Receive return" showBack />
+        <ManagerScreenHeader title="Receive Return" showBack />
         <LoadingState label="Loading stock return…" />
       </Screen>
     );
@@ -131,7 +131,7 @@ export function ReceiveReturnScreen() {
   if (query.error || !query.data) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} contentContainerStyle={styles.screenContent}>
-        <ManagerScreenHeader title="Receive return" showBack />
+        <ManagerScreenHeader title="Receive Return" showBack />
         <ErrorState message="Unable to load stock return." onRetry={() => void query.refetch()} />
       </Screen>
     );
@@ -240,7 +240,7 @@ export function ReceiveReturnScreen() {
         scroll={false}
         contentContainerStyle={styles.screenFill}
       >
-        <ManagerScreenHeader title="Review receipt" subtitle={stockReturn.return_number} showBack />
+        <ManagerScreenHeader title="Review Receipt" subtitle={stockReturn.return_number} showBack />
         <ConstrainedWidth fill style={styles.body}>
           <ScrollView
             style={styles.scroll}
@@ -334,7 +334,7 @@ export function ReceiveReturnScreen() {
                           router.replace('/manager/returns' as never);
                           Alert.alert(
                             'Return received',
-                            `Leftover is waste and does not restock Main. Status: ${finalStatus.replaceAll('_', ' ')}.`,
+                            `Leftover is recorded as waste, not restocked. Status: ${finalStatus.replaceAll('_', ' ')}.`,
                           );
                         },
                       },
@@ -357,7 +357,7 @@ export function ReceiveReturnScreen() {
       contentContainerStyle={styles.screenFill}
     >
       <ManagerScreenHeader
-        title="Receive return"
+        title="Receive Return"
         subtitle={`${stockReturn.return_number} · ${stockReturn.from_branch_name} → ${stockReturn.to_branch_name}`}
         showBack
       />

@@ -19,7 +19,7 @@ export function TransferDetailsView({ transfer }: { transfer: StockTransferDetai
         </View>
         <AuditDetail label="From" value={transfer.from_branch?.name ?? 'Sending branch'} />
         <AuditDetail label="To" value={transfer.to_branch?.name ?? 'Receiving branch'} />
-        <AuditDetail label="Created by" value={transfer.created_by_profile?.full_name ?? 'Staff details unavailable'} />
+        <AuditDetail label="Created by" value={transfer.created_by_profile?.full_name ?? 'Employee details unavailable'} />
         <AuditDetail label="Sent by" value={transfer.sent_by_profile?.full_name ?? 'Pending'} />
         <AuditDetail label="Sent" value={formatDate(transfer.sent_at)} />
         <AuditDetail label="Received by" value={transfer.received_by_profile?.full_name ?? 'Pending'} />

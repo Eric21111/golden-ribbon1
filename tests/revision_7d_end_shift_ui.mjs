@@ -59,7 +59,7 @@ assert.match(ACTUAL_REMAINING_HELPER, /usable items/i);
 assert.match(ACTUAL_REMAINING_HELPER, /Do not include waste/i);
 assert.match(WASTE_HELPER, /unusable/i);
 // Shortened inline copy (not the long closeDisplay constants) still distinguishes the two fields.
-assert.match(closeForm, /usable items left at the booth, not including waste/i);
+assert.match(closeForm, /usable items left at the branch, not including waste/i);
 assert.match(closeForm, /unusable pieces/i);
 assert.doesNotMatch(ACTUAL_REMAINING_HELPER, /plus waste|including waste|and waste/i);
 
@@ -94,7 +94,7 @@ assert.match(formatCashResultLabel(100, '90', 'shortage'), /shortage/);
 assert.match(formatCashResultLabel(100, '110', 'excess'), /excess/);
 
 // --- Begin confirmation wording reflects full-day freeze ---
-assert.match(BEGIN_CLOSE_CONFIRM_MESSAGE, /Sales and stock changes stop for this booth today/, 'the full-day freeze is still said, in three short bullets');
+assert.match(BEGIN_CLOSE_CONFIRM_MESSAGE, /Sales and stock changes stop for today/, 'the full-day freeze is still said, in three short bullets');
 assert.match(BEGIN_CLOSE_CONFIRM_MESSAGE, /Review stock and enter collections/);
 assert.match(BEGIN_CLOSE_CONFIRM_MESSAGE, /Today cannot be reopened/);
 assert.match(closeDisplaySource, /BEGIN_CLOSE_CONFIRM_MESSAGE/);

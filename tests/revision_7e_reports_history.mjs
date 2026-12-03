@@ -140,7 +140,7 @@ assert.doesNotMatch(invRecon, /formatSnapshottedQuantity/);
 // Historical snapshot paths preserved
 assert.match(transferDetail, /formatSnapshottedQuantity/);
 assert.match(returnDetail, /formatSnapshottedQuantity/);
-assert.match(receiveReturn, /does not restock Main/i);
+assert.match(receiveReturn, /does not restock the Main Branch/i);
 assert.doesNotMatch(receiveReturn, /Restocked to Main/i);
 
 // No invented modules

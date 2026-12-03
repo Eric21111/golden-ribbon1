@@ -251,7 +251,7 @@ export function BranchHubScreen() {
   const isInactive = catalogBranch?.is_active === false || branchRow?.is_active === false;
   const titleName = branchRow?.branch_name ?? catalogBranch?.name ?? (branchId ? 'Branch' : 'Branch');
   const headerTitle = isInactive ? `Inactive · ${titleName}` : titleName;
-  const statusLabel = isMain ? 'Main warehouse' : isInactive ? 'Inactive selling branch' : undefined;
+  const statusLabel = isMain ? 'Main Branch' : isInactive ? 'Inactive selling branch' : undefined;
 
   const days = daysQuery.data ?? [];
   const daysPagination = useClientPagination(

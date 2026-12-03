@@ -262,7 +262,7 @@ export function VariantRecipePreview({
     {lines.length === 0 ? (
       <Text style={styles.empty}>
         {inheriting
-          ? `No list of its own, so it uses the product's saved list: ${summarizeDeduction(effective, productName, ingredients)}. Add or change an item to give this option its own list.`
+          ? `Uses the product's list: ${summarizeDeduction(effective, productName, ingredients)}. Change an item to give this option its own.`
           : waitingForItems
             ? 'Add what each order uses, for example Rice.'
             : 'No stock items added yet.'}
@@ -425,13 +425,13 @@ export function VariantRecipePreview({
         {mainOnly ? null : (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add Stock Item"
+            accessibilityLabel="Add stock item"
             onPress={() => setPickerOpen(true)}
             style={({ pressed }) => [styles.chipTouch, pressed && styles.pressed]}
           >
             <View style={styles.browseChip}>
               <Ionicons name="add" size={14} color={managerColors.royalBlue} />
-              <Text style={styles.chipText}>Add Stock Item</Text>
+              <Text style={styles.chipText}>Add stock item</Text>
             </View>
           </Pressable>
         )}

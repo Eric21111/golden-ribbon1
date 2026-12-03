@@ -79,7 +79,7 @@ export default function PaymentTotals() {
         if (id) void refetch();
       }}
     >
-      <ManagerScreenHeader title="Current shift sales" showBack />
+      <ManagerScreenHeader title="Current Shift Sales" showBack />
       <ConstrainedWidth style={styles.column}>
         {shift.error || sales.error ? (
           <ErrorState
@@ -134,7 +134,7 @@ export default function PaymentTotals() {
                         }))}
                       />
                       <ManagerActionButton
-                        label="View receipts"
+                        label="View sales"
                         variant="secondary"
                         onPress={() =>
                           router.push({ pathname: '/cashier/sales', params: { method } })

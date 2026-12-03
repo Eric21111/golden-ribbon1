@@ -80,7 +80,7 @@ export function branchTransferReturnIssuesHref(args: BranchHubRangeArgs): string
   return transferReturnIssuesHref(args);
 }
 
-/** Transfer & Return Issues, optionally scoped to one branch, with the selected report range. */
+/** Transfer & Return Discrepancies, optionally scoped to one branch, with the selected report range. */
 export function transferReturnIssuesHref(args: {
   branchId?: string;
   rangeType: DateFilterType;
@@ -150,7 +150,7 @@ export function buildBranchHubLinks(args: {
         icon: 'pricetag-outline',
         accent: 'teal',
         href: null,
-        unavailableReason: 'Main warehouse is not a selling branch for this report.',
+        unavailableReason: 'Main Branch is not a selling branch for this report.',
       },
       {
         id: 'remittance',
@@ -159,7 +159,7 @@ export function buildBranchHubLinks(args: {
         icon: 'wallet-outline',
         accent: 'gold',
         href: null,
-        unavailableReason: 'Main warehouse is not a selling branch for this report.',
+        unavailableReason: 'Main Branch is not a selling branch for this report.',
       },
     ];
   }

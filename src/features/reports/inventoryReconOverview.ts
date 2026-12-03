@@ -73,8 +73,8 @@ export function reconciliationItemBadge(item: InventoryReconciliationItem): {
   tone: 'danger' | 'warning' | 'success';
 } {
   if (reconHasStockMismatch(item)) return { label: 'Stock mismatch', tone: 'danger' };
-  if (reconHasOpenReturnIssue(item)) return { label: 'Return issue', tone: 'warning' };
-  if (reconHasOpenTransferIssue(item)) return { label: 'Transfer issue', tone: 'warning' };
+  if (reconHasOpenReturnIssue(item)) return { label: 'Return discrepancy', tone: 'warning' };
+  if (reconHasOpenTransferIssue(item)) return { label: 'Transfer discrepancy', tone: 'warning' };
   if (reconHasResolvedDiscrepancy(item)) return { label: 'Resolved', tone: 'success' };
   return { label: 'Balanced', tone: 'success' };
 }

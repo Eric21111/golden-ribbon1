@@ -61,6 +61,8 @@ async function refreshProductLists(client: ReturnType<typeof useQueryClient>) {
     client.invalidateQueries({ queryKey: ['inventory'] }),
     client.invalidateQueries({ queryKey: ['branch-products'] }),
     client.invalidateQueries({ queryKey: ['branch-product-variants'] }),
+    // "Products in stock" leaves out archived products, so archive and restore change it.
+    client.invalidateQueries({ queryKey: queryKeys.managerDashboard }),
   ]);
 }
 

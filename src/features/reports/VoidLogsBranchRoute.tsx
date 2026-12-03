@@ -31,7 +31,7 @@ export function VoidLogsBranchRoute() {
   if (branches.isError) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']}>
-        <ManagerScreenHeader title="Void logs" showBack />
+        <ManagerScreenHeader title="Void Logs" showBack />
         <ConstrainedWidth>
           <ErrorState
             message={getErrorMessage(branches.error)}

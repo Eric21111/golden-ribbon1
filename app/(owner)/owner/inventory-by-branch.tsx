@@ -103,7 +103,7 @@ export default function AllBranchInventoryScreen() {
   return (
     <Screen backgroundColor="#FFFFFF" edges={['top']} contentContainerStyle={styles.screenContent}>
       <ConstrainedWidth>
-        <ManagerScreenHeader showBack title="Inventory by branch" />
+        <ManagerScreenHeader showBack title="Inventory by Branch" />
         <View style={styles.body}>
           {branches.isLoading || inventory.isLoading ? (
             <LoadingState label="Loading branch inventory…" />

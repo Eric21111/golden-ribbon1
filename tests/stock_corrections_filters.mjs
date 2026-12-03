@@ -92,7 +92,7 @@ assert.match(m.correctionEmptyState({ filtering: true, page: 0, complete: false 
 // ---------------------------------------------------------------- 5. how to get there, and what is left alone
 // (the All branches overview and the branch history are tested in stock_corrections_overview.mjs)
 const owner = read('app/(owner)/owner/reports/index.tsx');
-assert.match(owner, /title="Stock corrections"\s+onPress=\{\(\) => router\.push\('\/owner\/reports\/stock-count-changes' as never\)\}/, 'the owner tile opens the overview');
+assert.match(owner, /title="Stock Corrections"\s+onPress=\{\(\) => router\.push\('\/owner\/reports\/stock-count-changes' as never\)\}/, 'the owner tile opens the overview');
 for (const file of [
   'app/(owner)/owner/reports/stock-count-changes/index.tsx', 'app/(owner)/owner/reports/stock-count-changes/[branchId].tsx',
   'app/(manager)/manager/reports/stock-count-changes/index.tsx', 'app/(manager)/manager/reports/stock-count-changes/[branchId].tsx',
@@ -100,12 +100,12 @@ for (const file of [
 assert.ok(!existsSync('app/(owner)/owner/reports/stock-count-changes.tsx'), 'the old single-file route is now a folder (same URL)');
 assert.match(read('app/(manager)/_layout.tsx'), /manager\/reports\/stock-count-changes\/index/);
 const sidebar = read('src/components/dashboard/ManagerSidebar.tsx');
-assert.match(sidebar, /label: 'Stock corrections', href: '\/manager\/reports\/stock-count-changes'/, 'the Main Manager sidebar (inside the Reports dropdown)');
-assert.match(sidebar, /label: 'Reports',[\s\S]*?toggleOnly: true,[\s\S]*?label: 'Shift remittances'[\s\S]*?label: 'Waste History'[\s\S]*?label: 'Stock corrections'[\s\S]*?label: 'Void logs'/, 'Reports is a toggle-only dropdown with the four reports');
-assert.match(sidebar, /label: 'Stock corrections', href: '\/owner\/reports\/stock-count-changes'/, 'the owner sidebar');
+assert.match(sidebar, /label: 'Stock Corrections', href: '\/manager\/reports\/stock-count-changes'/, 'the Main Manager sidebar (inside the Reports dropdown)');
+assert.match(sidebar, /label: 'Reports',[\s\S]*?toggleOnly: true,[\s\S]*?label: 'Shift Remittances'[\s\S]*?label: 'Waste History'[\s\S]*?label: 'Stock Corrections'[\s\S]*?label: 'Void Logs'/, 'Reports is a toggle-only dropdown with the four reports');
+assert.match(sidebar, /label: 'Stock Corrections', href: '\/owner\/reports\/stock-count-changes'/, 'the owner sidebar');
 assert.doesNotMatch(sidebar, /label: 'Stock correction'[^s]/, 'one name everywhere');
 // Void logs keep their routes and their screen
-assert.match(sidebar, /label: 'Void logs', href: '\/manager\/reports\/void-logs'/, 'Void logs: same label, now the Owner-style Overview route');
+assert.match(sidebar, /label: 'Void Logs', href: '\/manager\/reports\/void-logs'/, 'Void logs: same label, now the Owner-style Overview route');
 for (const file of ['app/(manager)/manager/reports/void-logs/index.tsx', 'app/(manager)/manager/reports/void-logs/[branchId].tsx']) {
   assert.match(read(file), /MainBranchGuard/, `${file}: Main Manager only`);
 }

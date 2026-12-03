@@ -15,13 +15,13 @@ export function NonReturnableField({
   return (
     <SettingRow
       label="Keep Unsold Stock at Branch"
-      description="Keep leftover stock instead of returning it to Main."
+      description="Keep unsold stock at the branch instead of returning it."
       value={value}
       onValueChange={onChange}
       info={{
         title: 'Keep Unsold Stock at Branch',
         body:
-          'On: Leftover stock stays at the branch for the next day. It cannot be returned to Main and is eligible for local purchases.\n\nTurning Off allows returns and changes the shift-close behavior when switching from On. Existing products may have different closing settings.',
+          'On: Unsold stock stays at the branch for the next day. It cannot be returned to the Main Branch, and can be used for local purchases.\n\nOff: Unsold stock can be returned. Existing products may have different closing settings.',
       }}
     />
   );

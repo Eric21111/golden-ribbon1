@@ -51,7 +51,7 @@ export function partName(size: PartSize, count: number): string {
 
 const INFO = {
   title: 'About splitting stock',
-  body: "Use this for items you split up, like half an egg per meal. Stock counts, transfers and returns for this item are then entered in parts.\n\nThis can't be changed after you save.",
+  body: "Use this for items split into parts, like half an egg per meal. Counts, transfers, and returns are then entered in parts.\n\nThis cannot be changed after saving.",
 };
 
 /**

@@ -158,7 +158,7 @@ const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "
 const quickviewSlice = (t) => t.slice(t.indexOf('Today Quickview'), t.indexOf('Today Log'));
 const assertUnrelatedSections = (t) => {
   assert.match(t, /Hi, Test Owner/);
-  assert.match(t, /Quantity discrepancies/);
+  assert.match(t, /Transfer & Return Discrepancies/);
   assert.match(t, /2 transfer · 1 return/, 'the split by kind');
   assert.match(t, /3 issues/, 'the total, in the pill');
   assert.doesNotMatch(t, /\[button:Review|Review issues|Review discrepancies|Quantity discrepancy reported|do not restock/, 'no button and no repeated wording or long note');
@@ -434,13 +434,13 @@ sales.state.metrics = query({ data: metricsData });
     return text(render());
   };
   let t = only(0, 8);
-  assert.match(t, /Quantity discrepancies From returns 8 issues/);
+  assert.match(t, /Transfer & Return Discrepancies From returns 8 issues/);
   t = only(1, 0);
-  assert.match(t, /Quantity discrepancies From transfers 1 issue(?!s)/);
+  assert.match(t, /Transfer & Return Discrepancies From transfers 1 issue(?!s)/);
   t = only(2, 6);
-  assert.match(t, /Quantity discrepancies 2 transfer · 6 return 8 issues/);
+  assert.match(t, /Transfer & Return Discrepancies 2 transfer · 6 return 8 issues/);
   t = only(0, 0);
-  assert.doesNotMatch(t, /Quantity discrepancies/, 'nothing to flag, no alert');
+  assert.doesNotMatch(t, /Transfer & Return Discrepancies/, 'nothing to flag, no alert');
   sales.state.metrics = query({ data: metricsData });
 }
 

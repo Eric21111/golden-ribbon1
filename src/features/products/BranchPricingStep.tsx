@@ -87,7 +87,7 @@ function PriceList({
     <View style={embedded ? styles.listEmbedded : styles.list}>
       {embedded ? null : (
         <View style={styles.listHeader}>
-          <Text style={styles.listHeaderText}>PRICE (PHP)</Text>
+          <Text style={styles.listHeaderText}>PRICE (₱)</Text>
         </View>
       )}
       {variants.map((variant, index) => (
@@ -104,7 +104,7 @@ function PriceList({
           <PriceInput
             value={prices[variant.key] ?? ''}
             onChangeText={(text) => onChange(variant.key, text)}
-            accessibilityLabel={`${variant.name || 'Variant'} price (PHP)`}
+            accessibilityLabel={`${variant.name || 'Variant'} price (₱)`}
             inputRef={fieldRef?.(variant.key)}
             missing={isPriceMissing({
               showErrors: highlightMissing,
@@ -277,7 +277,7 @@ export function BranchPricingStep({
               label="Selling price"
               value={uniformBase}
               onChangeText={onUniformBaseChange}
-              accessibilityLabel="Selling price (PHP)"
+              accessibilityLabel="Selling price (₱)"
               missing={Boolean(error)}
               fieldRef={fieldRef('same:base')}
             />
@@ -330,7 +330,7 @@ export function BranchPricingStep({
                       label="Selling price"
                       value={draft.base}
                       onChangeText={(text) => onBranchBaseChange(branch.id, text)}
-                      accessibilityLabel={`${branch.name} selling price (PHP)`}
+                      accessibilityLabel={`${branch.name} selling price (₱)`}
                       missing={Boolean(error)}
                       fieldRef={fieldRef(`${branch.id}:base`)}
                     />

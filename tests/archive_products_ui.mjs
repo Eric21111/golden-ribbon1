@@ -53,7 +53,7 @@ assert.doesNotMatch(products, /setCreateNotice\(`\$\{product\.name\} was not arc
 assert.match(products, /alertNotice\('Product archived', `\$\{product\.name\} was archived\. Open Archived Products to restore or delete it\.`, 'success'\)/);
 assert.doesNotMatch(products, /setCreateNotice\(`\$\{product\.name\} was archived/);
 assert.match(products, /Archive product\?/);
-assert.match(products, /will be hidden from Products and the cashier\. Stock, recipes, and sales history are kept\. You can restore it anytime\./);
+assert.match(products, /is hidden from Products and the cashier\. Stock and history are kept\. You can restore it anytime\./);
 assert.match(products, /\{ confirm: 'Archive', cancel: 'Cancel', tone: 'warning' \}/);
 assert.doesNotMatch(archived, /Archived products are hidden from Products and the cashier/);
 assert.match(archived, /Restore product\?/);
@@ -64,7 +64,7 @@ assert.match(productService, /\.is\('archived_at', null\)/);
 assert.match(productService, /\.not\('archived_at', 'is', null\)/);
 
 assert.match(branchList, /Delete branch\?/);
-assert.match(branchList, /Turn Active off to deactivate/);
+assert.match(branchList, /turn Active off instead/);
 assert.match(branchList, /onDelete=\{editBranch\.is_main_branch \? undefined : requestDelete\}/);
 assert.match(branchList, /closingAfterDelete\.current = true/);
 assert.match(branchList, /if \(closingAfterDelete\.current\)/);

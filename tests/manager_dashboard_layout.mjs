@@ -204,9 +204,9 @@ sales.state.metrics = query({ data: metrics() });
   const stats = statsSlice(t);
   for (const [label, value] of [
     ["Today's Sales", '₱ 1,234.50'],
-    ['Products in stock', '12'],
-    ['Pending incoming', '0'],
-    ['Returns in transit', '0'],
+    ['Products in Stock', '12'],
+    ['Pending Incoming', '0'],
+    ['Returns in Transit', '0'],
   ]) {
     assert.ok(stats.includes(`${value} ${label}`), `${label} shows ${value} (${stats})`);
   }
@@ -229,11 +229,11 @@ sales.state.metrics = query({ data: metrics({ pending_incoming_transfers_count: 
   assert.deepEqual(
     alerts.map((tile) => [tile.title, tile.value, press(tile)]),
     [
-      ['Pending incoming', 3, '/manager/transfers'],
-      ['Returns in transit', 2, '/manager/returns'],
+      ['Pending Incoming', 3, '/manager/transfers'],
+      ['Returns in Transit', 2, '/manager/returns'],
     ],
   );
-  assert.match(statsSlice(t), /3 Pending incoming 2 Returns in transit/);
+  assert.match(statsSlice(t), /3 Pending Incoming 2 Returns in Transit/);
 }
 
 // Main Branch Manager attention sources: hook gets the Main Branch id; counts become clickable alerts.
@@ -247,16 +247,16 @@ attentionHook.state.value = { pendingOutgoing: 4, transferDiscrepancies: 2, retu
   assert.deepEqual(
     alerts.map((tile) => [tile.title, tile.value, press(tile)]),
     [
-      ['Pending transfers', 4, '/manager/transfers'],
-      ['Returns in transit', 1, '/manager/returns'],
-      ['Transfer discrepancies', 2, '/manager/reports/transfer-discrepancies'],
-      ['Return discrepancies', 3, '/manager/reports/return-discrepancies'],
+      ['Pending Transfers', 4, '/manager/transfers'],
+      ['Returns in Transit', 1, '/manager/returns'],
+      ['Transfer Discrepancies', 2, '/manager/reports/transfer-discrepancies'],
+      ['Return Discrepancies', 3, '/manager/reports/return-discrepancies'],
     ],
   );
   const section = attentionSlice(t);
   assert.doesNotMatch(section, /Nothing needs attention|Checking|Couldn't check/);
   assert.doesNotMatch(t, /\[tile:Shift remittances\]|\[tile:Waste History\]/, 'the report tiles are not on the dashboard any more');
-  assert.match(statsSlice(t), /0 Pending incoming 1 Returns in transit/, 'stats untouched by the new alerts');
+  assert.match(statsSlice(t), /0 Pending Incoming 1 Returns in Transit/, 'stats untouched by the new alerts');
 }
 
 // Zero counts from every source: empty state.
@@ -269,7 +269,7 @@ attentionHook.state.value = { loading: true };
 sales.state.metrics = query({ data: metrics({ returns_in_transit_count: 2 }) });
 {
   const section = attentionSlice(render().t);
-  assert.match(section, /\[tile:Returns in transit:2\]/);
+  assert.match(section, /\[tile:Returns in Transit:2\]/);
   assert.match(section, /Checking transfers and discrepancies…/);
   assert.doesNotMatch(section, /Nothing needs attention/);
 }
@@ -279,7 +279,7 @@ attentionHook.state.value = { error: new Error('Network request failed'), pendin
 sales.state.metrics = query({ data: metrics() });
 {
   const section = attentionSlice(render().t);
-  assert.match(section, /\[tile:Pending transfers:5\]/);
+  assert.match(section, /\[tile:Pending Transfers:5\]/);
   assert.match(section, /Couldn't check transfers and discrepancies\./);
   assert.match(section, /Unable to connect\./, 'friendly message from getErrorMessage');
   assert.match(section, /\[button:Retry\]/);

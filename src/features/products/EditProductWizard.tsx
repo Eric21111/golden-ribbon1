@@ -574,7 +574,7 @@ export function EditProductWizard({
       failStep3(
         error instanceof StockUseValidationError || (error as { name?: string })?.name === 'StockUseValidationError'
           ? (error as Error).message
-          : 'Check Stock Used Per Order quantities before saving.',
+          : 'Check the stock item quantities before saving.',
       );
       return;
     }

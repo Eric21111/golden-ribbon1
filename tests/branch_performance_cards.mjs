@@ -282,7 +282,7 @@ const header = (branchName) => {
 };
 const issuesBadge = (branchName) => {
   const found = rn.presses.find(
-    (p) => p.accessibilityHint?.includes('Transfer and Return Issues') && p.accessibilityLabel?.startsWith(branchName),
+    (p) => p.accessibilityHint?.includes('Transfer & Return Discrepancies') && p.accessibilityLabel?.startsWith(branchName),
   );
   assert.ok(found, `${branchName} issues badge is a button`);
   return found;
@@ -446,7 +446,7 @@ recon.state.details[SM1] = query({ data: detailsFor(SM1, 'SM1') });
   assert.doesNotMatch(t, /CURRENT INVENTORY|TRANSFER DISCREPANCIES|RETURN DISCREPANCIES|RECENT STOCK TRANSFERS|RECENT STOCK RETURNS|PRODUCTS SOLD|SM1 Cake|RET-SM1-1|\[button:/);
   assert.match(t, /Branch Hub/);
   assert.match(t, /Product Sales/);
-  assert.match(t, /Transfer & Return Issues/);
+  assert.match(t, /Transfer & Return Discrepancies/);
   assert.match(t, /Inventory Reconciliation/);
   const rows = rn.presses.filter((p) => typeof p.onPress === 'function' && p.accessibilityRole === 'button');
   const byTitle = (title) => {
@@ -458,7 +458,7 @@ recon.state.details[SM1] = query({ data: detailsFor(SM1, 'SM1') });
   assert.equal(routing.pushed.at(-1), `/owner/reports/branch/${SM1}?range=all_time`);
   byTitle('Product Sales').onPress();
   assert.equal(routing.pushed.at(-1), `/owner/reports/product-sales/${SM1}?range=all_time`);
-  byTitle('Transfer & Return Issues').onPress();
+  byTitle('Transfer & Return Discrepancies').onPress();
   assert.equal(routing.pushed.at(-1), `/owner/reports/discrepancies?branchId=${SM1}&range=all_time`);
   byTitle('Inventory Reconciliation').onPress();
   assert.equal(routing.pushed.at(-1), `/owner/reports/inventory-reconciliation?branchId=${SM1}`);

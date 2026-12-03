@@ -17,7 +17,7 @@ export default function Index() {
     return (
       <Screen backgroundColor="#FFFFFF">
         <ErrorState
-          message={profileError ? getErrorMessage(profileError) : 'No staff profile is assigned to this account.'}
+          message={profileError ? getErrorMessage(profileError) : 'No employee profile is assigned to this account.'}
           onRetry={() => void retryProfile()}
         />
         <SignOutButton />

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 assert.match(readFileSync('app/(owner)/owner/reports/index.tsx', 'utf8'), /title="Branch Operations"/);
-assert.match(readFileSync('src/components/dashboard/ManagerSidebar.tsx', 'utf8'), /label: 'Branch operations'/);
+assert.match(readFileSync('src/components/dashboard/ManagerSidebar.tsx', 'utf8'), /label: 'Branch Operations'/);
 
 const source = readFileSync('src/features/reports/BranchPerformanceScreens.tsx', 'utf8');
 assert.match(source, /fallback: DateFilterType/);
@@ -17,7 +17,7 @@ assert.doesNotMatch(source, /formatLiveStock|modeLookupReady|RankProgressRow|Man
 assert.match(source, /ReportSectionHeading title="BRANCHES"/);
 assert.match(source, /Completed sales/);
 assert.match(source, /Discrepancy units/);
-assert.match(source, /Transfer & Return Issues/);
+assert.match(source, /Transfer & Return Discrepancies/);
 assert.match(source, /Product Sales/);
 assert.match(source, /Branch Operations/);
 assert.doesNotMatch(source, /Open issue|Completed transactions|Issue qty/);

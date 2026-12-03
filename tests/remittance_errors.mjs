@@ -6,7 +6,7 @@ for (const [message, expected] of [
   ['invalid input syntax for type bigint: "3.000"', /apply the remittance update/],
   ['Piece quantities must be whole numbers until half-step stock ops are enabled.', /Half quantities are not enabled/],
   ['Invalid waste quantity.', /Review the waste quantities/],
-  ['Waste exceeds available stock.', /Waste exceeds the available stock/],
+  ['Waste exceeds available stock.', /Waste exceeds available stock/],
   ['Selected stock cannot be returned.', /review your selection/],
   ['Product outside this shift.', /review your selection/],
   ['Shift already closed with different details.', /already been submitted/],

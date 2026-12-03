@@ -38,8 +38,8 @@ export function recipeStockWarnings(lines: RecipeLine[], ingredients: InventoryI
   return [...new Set(lines.map((line) => line.itemId))].flatMap((id) => {
     if (id === THIS_PRODUCT_ID) return [];
     const item = items.get(id);
-    if (!item) return ['A stock item used by this order is unavailable in the product list. Review the stock selection before saving.'];
-    if (item.inactive) return [`${item.name} is disabled but is still used by this order. Check this stock item in Products, or select the stock actually used. Another item's stock will not be used automatically.`];
+    if (!item) return ['A stock item used by this order is unavailable. Review the stock selection before saving.'];
+    if (item.inactive) return [`${item.name} is disabled but still used by this order. Check it in Products or select a different stock item.`];
     return [];
   });
 }

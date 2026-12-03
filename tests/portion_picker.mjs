@@ -240,7 +240,7 @@ assert.deepEqual(calls, ['half_egg'], 'turning it on starts with half an egg');
 field('quarter_serving', (code) => calls.push(code));
 row.onValueChange(false);
 assert.equal(calls.at(-1), 'piece', 'turning it off goes back to whole pieces');
-assert.ok(row.info?.body.includes("can't be changed after you save"), 'the lock is explained in the info, not as clutter');
+assert.ok(row.info?.body.includes("cannot be changed after saving"), 'the lock is explained in the info, not as clutter');
 assert.equal(row.description, 'Stock is counted in parts, not whole items.');
 
 // egg: no size question (only halves exist), a plain meaning, and the Try it box

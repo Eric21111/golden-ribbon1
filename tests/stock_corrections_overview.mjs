@@ -162,7 +162,7 @@ const everything = { rows: data, complete: true, pages: 1 };
 
 let html = render({ scan: everything });
 let text = flat(html);
-assert.equal(header.title, 'Stock corrections');
+assert.equal(header.title, 'Stock Corrections');
 assert.equal(header.showBack, true, 'the owner drills in from Reports: back arrow');
 role = 'manager';
 render({ scan: everything });

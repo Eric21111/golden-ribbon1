@@ -98,8 +98,8 @@ const productChecks = () =>
   );
 
 assert.equal(submit().props.disabled, true);
-byLabel('Cash on hand').props.onChangeText('20');
-byLabel('GCash received').props.onChangeText('10');
+byLabel('Actual cash').props.onChangeText('20');
+byLabel('Actual GCash received').props.onChangeText('10');
 assert.ok(byLabel('Returns · 2'), 'button shows available returnable count before selection');
 byLabel('Returns · 2').props.onPress();
 assert.equal(productChecks().length, 2);

@@ -22,8 +22,8 @@ export type ShiftPaymentRow = {
 export const PRICING_PROGRAM_LABELS: Record<PricingProgramKey, string> = {
   standard: 'Standard',
   pwd: 'PWD',
-  back_office_guard: 'Back office / security',
-  employee_meal: 'Employee / guest meals',
+  back_office_guard: 'Back office / guard',
+  employee_meal: 'Employee / guest meal',
 };
 
 export function paymentBreakdown(sales: Sale[], method: Exclude<PaymentFilter,'all'>) {

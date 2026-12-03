@@ -38,7 +38,7 @@ export function getErrorMessage(error: unknown): string {
     message.includes('products_sku_unique_ci')
     || (message.includes('sku') && (message.includes('already') || message.includes('duplicate') || message.includes('23505')))
   ) {
-    return 'That SKU is already in use. Check All products and Archived Products.';
+    return 'That SKU is already in use. Check Products and Archived Products.';
   }
   if (message.includes('products_name_unique_ci')) return 'A product with that name already exists.';
   if (message.includes('shift remittance not found') || message.includes('shift id is required')) {
@@ -60,7 +60,7 @@ export function getErrorMessage(error: unknown): string {
   if (message.includes('catalog branch is missing')) return 'That selling branch is missing or inactive.';
   if (message.includes('product does not exist')) return 'That product could not be found. Try creating it again.';
   if (message.includes('become active only') || message.includes('opening stock is set')) {
-    return 'This product can become active only after Main sets opening stock.';
+    return 'This product can be enabled only after Main Branch sets opening stock.';
   }
   if (message.includes('unauthorized') || message.includes('permission denied') || message.includes('owner access')) return 'You are not authorized to perform this action.';
   if (message.includes('inactive account') || message.includes('profile is inactive')) return 'This account is inactive. Contact the owner.';
@@ -94,13 +94,13 @@ function stockUseValidationMessage(error: unknown): string | null {
   }
   const message = readErrorMessage(error).toLowerCase();
   if (message.includes('duplicate_stock_use') || message.includes('each ingredient may appear only once')) {
-    return 'Each ingredient may appear only once per product or variant.';
+    return 'Each stock item may appear only once per product or variant.';
   }
   if (message.includes('invalid_stock_use') && message.includes('quantity')) {
-    return 'Enter a valid Stock Used Per Order quantity.';
+    return 'Enter a valid stock item quantity.';
   }
   if (message.includes('portion-unit ingredients require whole')) {
-    return 'Portion-unit ingredients require whole stock-unit quantities.';
+    return 'Portion-unit stock items require whole stock-unit quantities.';
   }
   return null;
 }
@@ -111,6 +111,20 @@ function stockUseValidationMessage(error: unknown): string | null {
 export function getRetentionActionMessage(error: unknown): string {
   const line = (readErrorMessage(error).split('|')[0] ?? '').trim();
   const lower = line.toLowerCase();
+  // Shorter wording for the long database reasons. The names and counts inside them are kept.
+  const recipe = /^cannot archive this product while other products still use it in a recipe: (.+?)\.?$/i.exec(line);
+  if (recipe) return `Cannot archive. It is used in a recipe by ${recipe[1]}.`;
+  const held = /^cannot archive this product while a held return remains at (.+?)\.?$/i.exec(line);
+  if (held) return `Cannot archive while a held return remains at ${held[1]}.`;
+  if (/^cannot archive this product while a transfer, return, held return, or discrepancy is still open/i.test(line)) {
+    return 'Cannot archive while a transfer, return, or discrepancy is open.';
+  }
+  const restore = /^cannot restore this product until archived items it uses are restored: (.+?)\.?$/i.exec(line);
+  if (restore) return `Cannot restore until these are restored first: ${restore[1]}.`;
+  const kept = /^cannot delete this (product|branch) because records must be kept \((.+?)\)\./i.exec(line);
+  if (kept) {
+    return `Cannot delete. Records must be kept (${kept[2]}). ${kept[1] === 'product' ? 'Restore it instead.' : 'Deactivate the branch instead.'}`;
+  }
   if (
     lower.startsWith('cannot archive')
     || lower.startsWith('cannot restore')
@@ -146,7 +160,7 @@ export function getProductErrorMessage(error: unknown): string {
     || message.includes('pgrst202')
     || message.includes('pgrst203')
   ) {
-    return 'Product service is unavailable. Please contact the administrator.';
+    return 'Product service is unavailable. Please contact the Owner.';
   }
   if (message.includes('incomplete_branch_pricing') && message.includes('every enabled variant')) {
     return 'Enter a price for every enabled variant.';
@@ -311,9 +325,13 @@ export function getInventoryErrorMessage(error: unknown): string {
   const message = readErrorMessage(error).toLowerCase();
 
   if (message.includes('frozen') || message.includes('pending inventory reconciliation')) {
-    return 'Branch stock is locked for end-of-shift reconciliation. Complete remittance or ask your manager to review the shift before returning stock.';
+    return 'Branch stock is locked until remittance is complete.';
   }
   if (message.includes('non-returnable')) return 'This product must stay at the branch and cannot be returned.';
+  // An archived product vanishes from POS and stock lists. Check this before the generic 42501 branch.
+  if (message.includes('archived products cannot') || message.includes('restore this product before')) {
+    return 'This product is archived and cannot be used for this action.';
+  }
 
   if (message.includes('already been resolved')) {
     return 'This discrepancy has already been resolved.';
@@ -332,7 +350,7 @@ export function getInventoryErrorMessage(error: unknown): string {
   }
 
   if (message.includes('returns from selling branches are created by cashiers')) {
-    return 'Cashiers create leftover returns. Managers cannot create returns.';
+    return 'Cashiers create stock returns. Managers cannot create returns.';
   }
   if (
     message.includes('main branch manager') &&
@@ -363,7 +381,7 @@ export function getInventoryErrorMessage(error: unknown): string {
   }
 
   if (message.includes('at least one item') || message.includes('requires an actual received')) {
-    return 'This shipment could not be finalized. Pull to refresh and try again.';
+    return 'This transfer could not be finalized. Pull to refresh and try again.';
   }
   if (message.includes('choose a drink')) return 'Choose a drink for this meal option before checkout.';
   if (message.includes('does not include a drink')) return 'Remove the drink from an option that does not include one.';
@@ -377,7 +395,7 @@ export function getInventoryErrorMessage(error: unknown): string {
   if (message.includes('insufficient payment')) return 'The payment amount does not cover the order total. Review the total and try again.';
   if (message.includes('insufficient stock')) return 'There is not enough stock to complete this operation.';
   if (message.includes('main-tracked only') || message.includes('no automatic kg')) {
-    return 'KG inventory is tracked at Main only. This booth operation is not supported for KG products.';
+    return 'KG inventory is tracked at the Main Branch only. This action is not available for KG products.';
   }
   if (message.includes('not marked non-returnable')) {
     return 'Turn on Keep Unsold Stock at Branch in product settings before recording a local purchase.';
@@ -386,7 +404,7 @@ export function getInventoryErrorMessage(error: unknown): string {
     return 'Enter a discrepancy note for this KG product.';
   }
   if (message.includes('inventory type changed while this shipment was in transit')) {
-    return 'Product inventory type changed while this shipment was in transit.';
+    return 'Product inventory type changed while this transfer was in transit.';
   }
   if (message.includes('already been received') || message.includes('not pending receipt')) {
     return 'This transfer has already been received.';
@@ -396,33 +414,33 @@ export function getInventoryErrorMessage(error: unknown): string {
   }
   if (message.includes('another branch')) return 'You cannot receive a transfer assigned to another branch.';
   if (message.includes('destination branch')) return 'The destination branch is inactive or invalid.';
-  if (message.includes('product is missing or inactive')) return 'A selected product is inactive or unavailable.';
+  if (message.includes('product is missing or inactive')) return 'A selected product is disabled or unavailable.';
   if (message.includes('opening stock has already')) {
-    return 'This product already has stock that is missing an opening record. Ask an owner to review inventory history.';
+    return 'This product already has stock without an opening record. Ask the Owner to review it.';
   }
   if (message.includes('opening quantities must be')) {
     return 'Enter a whole quantity between 1 and 999999.';
   }
   if (message.includes('describe what is wrong')) {
-    return 'Describe what is wrong with the shipment before confirming the issue.';
+    return 'Describe the discrepancy before confirming.';
   }
   if (message.includes('different quantity than sent')) {
-    return 'Enter a quantity that differs from the sent amount, or confirm the shipment arrived as sent.';
+    return 'Enter a quantity different from the amount sent, or confirm it arrived as sent.';
   }
   if (message.includes('cashier confirmation') || message.includes('cashier shipment confirmation')) {
-    return 'This branch uses cashier confirmation. Open Incoming and tap Shipment Arrived.';
+    return 'This branch uses cashier confirmation. Open Incoming and tap Arrived.';
   }
   if (message.includes('counted manager receive')) {
-    return 'This branch uses cashier confirmation. Open Incoming and tap Shipment Arrived.';
+    return 'This branch uses cashier confirmation. Open Incoming and tap Arrived.';
   }
-  if (message.includes('invalid request key')) return 'The request expired. Tap Shipment Arrived again.';
-  if (message.includes('unable to load transfer')) return 'That shipment could not be loaded. Pull to refresh and try again.';
+  if (message.includes('invalid request key')) return 'The request expired. Tap Arrived again.';
+  if (message.includes('unable to load transfer')) return 'That transfer could not be loaded. Pull to refresh and try again.';
   if (
     message.includes('invalid input syntax') ||
     message.includes('uuid') ||
     message.includes('22p02')
   ) {
-    return 'That shipment could not be loaded. Pull to refresh and try again.';
+    return 'That transfer could not be loaded. Pull to refresh and try again.';
   }
   if (
     message.includes('jwt') ||
@@ -430,7 +448,7 @@ export function getInventoryErrorMessage(error: unknown): string {
     message.includes('not authenticated') ||
     message.includes('sign in required')
   ) {
-    return 'Your session expired. Sign out, sign back in, then confirm the shipment.';
+    return 'Your session expired. Sign in again, then confirm the transfer.';
   }
   if (
     message.includes('schema cache') ||
@@ -456,19 +474,22 @@ export function getShiftErrorMessage(error: unknown): string {
   const raw = readErrorMessage(error);
   const message = raw.toLowerCase();
   if (message.includes('invalid input syntax for type bigint')) {
-    return 'The server could not read a stock quantity. Ask the owner to apply the remittance update, then retry with the same entries.';
+    return 'The server could not read a stock quantity. Ask the Owner to apply the remittance update, then retry.';
   }
   if (message.includes('half-step inventory quantities are not enabled') || message.includes('until half-step stock ops are enabled')) {
-    return 'Half quantities are not enabled for this branch system yet. Ask the owner to check the stock settings.';
+    return 'Half quantities are not enabled yet. Ask the Owner to check the stock settings.';
   }
   if (message.includes('invalid waste quantity') || message.includes('exact half-steps')) {
-    return 'Review the waste quantities. Use the stock amounts allowed by the system.';
+    return 'Review the waste quantities.';
   }
   if (message.includes('waste exceeds available stock')) {
-    return 'Waste exceeds the available stock. Review the waste quantities before submitting again.';
+    return 'Waste exceeds available stock. Review the waste quantities.';
   }
   if (message.includes('selected stock cannot be returned') || message.includes('product outside this shift')) {
-    return 'A selected item is no longer available to return. Refresh the stock list and review your selection.';
+    return 'A selected item can no longer be returned. Refresh and review your selection.';
+  }
+  if (message.includes('archived products cannot')) {
+    return 'A product in this shift is archived. Refresh the stock list and review your selection.';
   }
   if (message.includes('already closed with different details') || message.includes('shift already finalized')) {
     return 'This shift has already been submitted. Refresh its remittance details before trying again.';
@@ -490,14 +511,14 @@ export function getShiftErrorMessage(error: unknown): string {
     return "This shift remittance is already complete.";
   }
   if (message.includes('frozen until pending') || message.includes('frozen after final close')) {
-    return 'Booth stock is frozen for today until remittance is finished or the next business day.';
+    return 'Branch stock is frozen for today until remittance is finished or the next business day.';
   }
   if (message.includes('reopen reason') || message.includes('reopen pos is only')) {
-    return 'Reopen POS is available after your completed remittance today. Enter a reason of at least 8 characters.';
+    return 'Reopen POS is available after you finish today’s remittance. Enter a reason of at least 8 characters.';
   }
   if (message.includes('already closed')) return 'This shift is already closed.';
   if (message.includes('different cash') || message.includes('different inventory')) {
-    return 'This shift was already finalized with different counts. Refresh and review the saved remittance — do not submit again.';
+    return 'This shift was already finalized with different counts. Review the saved remittance.';
   }
   if (message.includes('already been reconciled')) return 'This shift has already been reconciled.';
   if (message.includes('does not require reconciliation')) {
@@ -507,7 +528,7 @@ export function getShiftErrorMessage(error: unknown): string {
     return 'Enter the physical remaining quantity for every product.';
   }
   if (message.includes('main-tracked only') || message.includes('booth close does not count kg')) {
-    return 'KG inventory is tracked at Main only. Enter 0 remaining and 0 waste for KG products at the booth.';
+    return 'KG inventory is tracked at the Main Branch only. Enter 0 remaining and 0 waste for KG products.';
   }
   if (message.includes('kg discrepancy note is required')) {
     return 'Enter a discrepancy note for this KG product.';
@@ -516,7 +537,7 @@ export function getShiftErrorMessage(error: unknown): string {
     return 'Use whole pieces only for stock counts and waste.';
   }
   if (message.includes('changed unexpectedly') || message.includes('system stock')) {
-    return 'Stock changed during close. Refresh the remittance and review your counts before trying again.';
+    return 'Stock changed during close. Refresh and review your counts.';
   }
   if (
     message.includes('actual cash')

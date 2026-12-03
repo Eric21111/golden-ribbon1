@@ -215,7 +215,7 @@ export function ShiftRemittanceDetailScreen() {
 
   return (
     <Screen backgroundColor="#FFFFFF" edges={['top']} contentContainerStyle={styles.screen}>
-      <ManagerScreenHeader title="Shift remittance detail" showBack />
+      <ManagerScreenHeader title="Shift Remittance Detail" showBack />
       <ConstrainedWidth style={styles.column}>
         {query.isLoading ? <LoadingState label="Loading shift remittance…" /> : null}
         {query.error ? (

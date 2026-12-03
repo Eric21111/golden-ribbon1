@@ -235,7 +235,7 @@ export default function OwnerDiscrepancyAnalytics() {
     (branches.data ?? []).find((branch) => branch.id === selectedBranchId)?.name ??
     transferRows.find((row) => row.branch_id === selectedBranchId)?.branch_name ??
     returnRows.find((row) => row.branch_id === selectedBranchId)?.branch_name;
-  const title = 'Transfer & Return Issues';
+  const title = 'Transfer & Return Discrepancies';
   const subtitle = selectedBranchId ? selectedBranchName ?? 'Branch' : undefined;
 
   return (
@@ -301,13 +301,13 @@ export default function OwnerDiscrepancyAnalytics() {
             }}
           />
         ) : null}
-        {ready && loading ? <LoadingState label="Loading transfer and return issues…" /> : null}
+        {ready && loading ? <LoadingState label="Loading transfer and return discrepancies…" /> : null}
 
         {showHub && ready && transfersConfirmed && returnsConfirmed && !branches.isLoading && !error ? (
           <View style={styles.section}>
             <ReportSectionHeading title="BRANCHES" />
             {branchRows.length === 0 ? (
-              <EmptyState title="No branches" message="No branches are available for transfer and return issues." />
+              <EmptyState title="No branches" message="No branches are available for transfer and return discrepancies." />
             ) : (
               branchRows.map((row) => {
                 const title = row.isActive ? row.branchName : `Inactive · ${row.branchName}`;
@@ -325,7 +325,7 @@ export default function OwnerDiscrepancyAnalytics() {
                       router.push(transferReturnIssuesHref({ ...rangeArgs, branchId: row.branchId }) as never)
                     }
                     accessibilityLabel={`${title} ${meta}, ${badge.label}`}
-                    accessibilityHint="Opens transfer and return issues for this branch"
+                    accessibilityHint="Opens transfer and return discrepancies for this branch"
                   />
                 );
               })
@@ -362,7 +362,7 @@ export default function OwnerDiscrepancyAnalytics() {
 
         {!showHub && sectionsConfirmed && !error && listRows.length === 0 ? (
           <EmptyState
-            title="No transfer or return issues"
+            title="No transfer or return discrepancies"
             message="No missing or excess counts in this range for the selected branch."
           />
         ) : null}

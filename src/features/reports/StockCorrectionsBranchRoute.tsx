@@ -34,7 +34,7 @@ export function StockCorrectionsBranchRoute() {
   if (branches.isError) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']}>
-        <ManagerScreenHeader title="Stock corrections" showBack />
+        <ManagerScreenHeader title="Stock Corrections" showBack />
         <ConstrainedWidth>
           <ErrorState message={getErrorMessage(branches.error)} onRetry={() => void branches.refetch()} />
         </ConstrainedWidth>

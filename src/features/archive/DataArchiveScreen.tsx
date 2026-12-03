@@ -33,8 +33,8 @@ export function DataArchiveScreen() {
     : notices.isError
       ? 'Could not check'
       : count === 0
-        ? 'None to remove'
-        : `${count}${count >= READ_NOTICE_PAGE ? '+' : ''} can be removed`;
+        ? 'None to delete'
+        : `${count}${count >= READ_NOTICE_PAGE ? '+' : ''} can be deleted`;
 
   return (
     <Screen
@@ -59,11 +59,11 @@ export function DataArchiveScreen() {
           <ListRowCard
             icon="notifications-outline"
             iconColor="blue"
-            title="Read notifications"
+            title="Read Notifications"
             subtitle={noticeSubtitle}
             onPress={() => router.push('/owner/data-archive/notifications' as never)}
-            accessibilityLabel={`Read notifications. ${noticeSubtitle}`}
-            accessibilityHint="Opens the list of read notifications that can be removed"
+            accessibilityLabel={`Read Notifications. ${noticeSubtitle}`}
+            accessibilityHint="Opens the list of read notifications that can be deleted"
           />
 
           {statusQuery.error ? (
@@ -72,12 +72,12 @@ export function DataArchiveScreen() {
             <ListRowCard
               icon="archive-outline"
               iconColor="teal"
-              title="Old sales details"
-              subtitle={status ? `${status.estimated_records.toLocaleString()} to remove` : 'Checking…'}
+              title="Old Sales Details"
+              subtitle={status ? `${status.estimated_records.toLocaleString()} to delete` : 'Checking…'}
               meta={status ? `Retention ${status.retention_days} days · Last archive ${status.last_successful_archive_at ? formatDate(status.last_successful_archive_at) : 'never'}` : undefined}
               trailing={status ? <ManagerBadge label={status.archive_due ? 'Cleanup due' : 'Current'} tone={status.archive_due ? 'warning' : 'success'} /> : undefined}
               onPress={() => router.push('/owner/data-archive/sales' as never)}
-              accessibilityLabel={`Old sales details. ${status ? `${status.estimated_records} to remove` : 'Checking'}`}
+              accessibilityLabel={`Old Sales Details. ${status ? `${status.estimated_records} to delete` : 'Checking'}`}
               accessibilityHint="Opens export, verify and cleanup of old sales details"
             />
           )}

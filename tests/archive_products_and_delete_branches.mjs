@@ -407,8 +407,8 @@ await db.exec(`
 const stockMovesBefore = (await db.query(`select count(*)::int n from public.inventory_movements where product_id = $1`, [stocked.id])).rows[0].n;
 await rejects(
   () => archive(stocked.id),
-  /Cannot archive this product while stock remains\. Resolve Booth Renamed: 2 on hand; Main: 3 on hand, 1 awaiting return/,
-  'positive stock and held returns block archive',
+  /Cannot archive this product while a held return remains at Main\./,
+  'a held return blocks archive (stock on hand alone does not)',
 );
 assert.equal((await db.query(`select quantity_on_hand::text on_hand, quantity_awaiting_return::text held from public.branch_inventory where product_id = $1 and branch_id = $2`, [stocked.id, booth])).rows[0].on_hand, '2.000');
 assert.equal((await db.query(`select quantity_on_hand::text on_hand, quantity_awaiting_return::text held from public.branch_inventory where product_id = $1 and branch_id = $2`, [stocked.id, main])).rows[0].on_hand, '3.000');
@@ -418,10 +418,13 @@ assert.equal((await row(stocked.id)).archived_at, null);
 
 await db.exec(`
   update public.branch_inventory
-  set quantity_on_hand = 0, quantity_awaiting_return = 0
+  set quantity_awaiting_return = 0
   where product_id = '${stocked.id}';
 `);
-assert.ok((await archive(stocked.id)).archived_at, 'archive is allowed only after the balances are resolved');
+assert.ok((await archive(stocked.id)).archived_at, 'archive is allowed with stock on hand once no return is held');
+assert.equal((await db.query(`select quantity_on_hand::text on_hand from public.branch_inventory where product_id = $1 and branch_id = $2`, [stocked.id, booth])).rows[0].on_hand, '2.000', 'archive keeps the balance');
+assert.equal((await db.query(`select quantity_on_hand::text on_hand from public.branch_inventory where product_id = $1 and branch_id = $2`, [stocked.id, main])).rows[0].on_hand, '3.000', 'archive keeps the balance');
+assert.equal((await db.query(`select count(*)::int n from public.inventory_movements where product_id = $1`, [stocked.id])).rows[0].n, stockMovesBefore, 'archive writes no stock movement');
 await archive(localDrink.id);
 await db.exec(`
   update public.branch_inventory

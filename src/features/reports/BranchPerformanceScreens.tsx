@@ -185,15 +185,15 @@ function BranchOperationsCard({ item, navRange }: { item: BranchPerformanceItem;
         accessibilityRole="button"
         accessibilityLabel={
           issues.missing === 0 && issues.excess === 0
-            ? `${item.branch_name} no transfer or return issues`
+            ? `${item.branch_name} no transfer or return discrepancies`
             : `${item.branch_name} ${[issues.missing > 0 ? `${issues.missing} missing` : null, issues.excess > 0 ? `${issues.excess} excess` : null].filter(Boolean).join(', ')}`
         }
-        accessibilityHint="Opens Transfer and Return Issues for this branch and range"
+        accessibilityHint="Opens Transfer & Return Discrepancies for this branch and range"
         onPress={() => router.push(transferReturnIssuesHref(range) as never)}
         style={({ pressed }) => [styles.badgeRow, pressed && styles.pressed]}
       >
         {issues.missing === 0 && issues.excess === 0 ? (
-          <ManagerBadge label="No issues" tone="success" />
+          <ManagerBadge label="No discrepancies" tone="success" />
         ) : (
           <>
             {issues.missing > 0 ? <ManagerBadge label={`${issues.missing} missing`} tone="danger" /> : null}
@@ -299,15 +299,15 @@ export function BranchPerformanceDetailScreen() {
             <ListRowCard
               icon="alert-circle-outline"
               iconColor="red"
-              title="Transfer & Return Issues"
+              title="Transfer & Return Discrepancies"
               subtitle={
                 issues.missing === 0 && issues.excess === 0
-                  ? 'No issues'
+                  ? 'No discrepancies'
                   : [issues.missing > 0 ? `${issues.missing} missing` : null, issues.excess > 0 ? `${issues.excess} excess` : null]
                       .filter(Boolean)
                       .join(' · ')
               }
-              accessibilityLabel="Transfer & Return Issues"
+              accessibilityLabel="Transfer & Return Discrepancies"
               onPress={() => router.push(transferReturnIssuesHref(range) as never)}
             />
             <ListRowCard

@@ -148,7 +148,7 @@ export default function StockCorrectionsScreen({
       onRefresh={() => void query.refetch()}
       contentContainerStyle={styles.screen}
     >
-      <ManagerScreenHeader title="Stock corrections" subtitle={branchName || undefined} showBack />
+      <ManagerScreenHeader title="Stock Corrections" subtitle={branchName || undefined} showBack />
       <ConstrainedWidth fill={centered} style={[styles.column, centered && styles.centered]}>
         <View style={styles.filters}>
           <SearchInput value={search} onChangeText={setSearch} placeholder="Search product" />

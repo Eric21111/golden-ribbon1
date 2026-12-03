@@ -173,10 +173,10 @@ const routesOf = (rendered) =>
     ['Product Sales', '/owner/reports/product-sales'],
     ['Shift Remittances', '/owner/reports/shift-remittances'],
     ['Inventory Reconciliation', '/owner/reports/inventory-reconciliation'],
-    ['Transfer & Return Issues', '/owner/reports/discrepancies'],
+    ['Transfer & Return Discrepancies', '/owner/reports/discrepancies'],
     ['Waste History', '/owner/reports/waste-history'],
-    ['Stock corrections', '/owner/reports/stock-count-changes'],
-    ['Void logs', '/owner/reports/void-logs'],
+    ['Stock Corrections', '/owner/reports/stock-count-changes'],
+    ['Void Logs', '/owner/reports/void-logs'],
     ['Branch Operations', '/owner/reports/branch-performance'],
   ]);
   assert.doesNotMatch(html, /Inventory Summary|Discrepancies Reconciliation|Discrepancy Analytics|Product Sales Performance/);
@@ -238,12 +238,12 @@ const routesOf = (rendered) =>
 {
   const sidebar = readFileSync('src/components/dashboard/ManagerSidebar.tsx', 'utf8');
   const ownerBlock = sidebar.slice(sidebar.indexOf('function getOwnerGroups'), sidebar.indexOf('interface ManagerSidebarProps'));
-  assert.match(ownerBlock, /Transfer & return issues/);
+  assert.match(ownerBlock, /Transfer & Return Discrepancies/);
   assert.match(ownerBlock, /href: '\/owner\/reports\/discrepancies'/);
   assert.match(ownerBlock, /href: '\/owner\/reports\/void-logs'/);
-  assert.match(ownerBlock, /Stock corrections/);
+  assert.match(ownerBlock, /Stock Corrections/);
   assert.match(ownerBlock, /href: '\/owner\/reports\/stock-count-changes'/);
-  assert.match(ownerBlock, /Sales overview/);
+  assert.match(ownerBlock, /Sales Overview/);
   assert.match(ownerBlock, /href: '\/owner\/reports\/sales-overview'/);
   assert.doesNotMatch(ownerBlock, /href: '\/owner\/reports\/sales-by-branch'/);
   assert.doesNotMatch(ownerBlock, /href: '\/owner\/reports\/transfer-discrepancies'/);

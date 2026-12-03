@@ -64,11 +64,11 @@ const resolvedReturn = {
 assert.deepEqual(recon.reconciliationItemBadge(cleared), { label: 'Balanced', tone: 'success' });
 assert.deepEqual(recon.reconciliationItemBadge({ ...cleared, variance: -3 }), { label: 'Stock mismatch', tone: 'danger' });
 assert.deepEqual(recon.reconciliationItemBadge({ ...cleared, return_missing_qty: 2 }), {
-  label: 'Return issue',
+  label: 'Return discrepancy',
   tone: 'warning',
 });
 assert.deepEqual(recon.reconciliationItemBadge({ ...cleared, transfer_excess_qty: 1 }), {
-  label: 'Transfer issue',
+  label: 'Transfer discrepancy',
   tone: 'warning',
 });
 assert.deepEqual(recon.reconciliationItemBadge({ ...cleared, resolved_discrepancies: [resolvedReturn] }), {
@@ -86,7 +86,7 @@ assert.deepEqual(
     return_missing_qty: 2,
     resolved_discrepancies: [resolvedReturn],
   }),
-  { label: 'Return issue', tone: 'warning' },
+  { label: 'Return discrepancy', tone: 'warning' },
   'open return qty stays an issue even with a prior resolution',
 );
 assert.equal(

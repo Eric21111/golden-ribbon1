@@ -36,7 +36,7 @@ export function ReadNoticesScreen() {
       if (error) throw error;
       return data?.length ?? 0;
     },
-    onSuccess: (count) => alertNotice('Read notifications removed', `${count} ${count === 1 ? 'notification was' : 'notifications were'} permanently removed.`, 'success'),
+    onSuccess: (count) => alertNotice('Read notifications deleted', `${count} ${count === 1 ? 'notification was' : 'notifications were'} deleted.`, 'success'),
     onSettled: () => {
       setSelected([]);
       void preview.refetch();
@@ -52,7 +52,7 @@ export function ReadNoticesScreen() {
     <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
       <ConstrainedWidth fill style={styles.layout}>
         <View style={styles.header}>
-          <ManagerScreenHeader showBack title="Read notifications" />
+          <ManagerScreenHeader showBack title="Read Notifications" />
         </View>
         <ScrollView
           style={styles.scroll}
@@ -62,7 +62,7 @@ export function ReadNoticesScreen() {
           {preview.isPending ? <LoadingState label="Loading notifications…" /> : null}
           {preview.error ? <ErrorState message={getErrorMessage(preview.error)} onRetry={() => void preview.refetch()} /> : null}
           {preview.isSuccess && rows.length === 0 ? (
-            <EmptyState title="No eligible read notifications" message="Read notifications that can be removed will appear here." />
+            <EmptyState title="No eligible read notifications" message="Read notifications that can be deleted appear here." />
           ) : null}
 
           {rows.length > 0 ? (
@@ -113,7 +113,7 @@ export function ReadNoticesScreen() {
               onPress={() =>
                 confirmAction(
                   'Delete selected notifications?',
-                  `Permanently delete ${selected.length} read ${selected.length === 1 ? 'notification' : 'notifications'} and their completed delivery records?`,
+                  `Permanently delete ${selected.length} read ${selected.length === 1 ? 'notification' : 'notifications'}?`,
                   () => remove.mutate(selected),
                   { confirm: 'Delete selected', tone: 'danger' },
                 )
@@ -123,7 +123,7 @@ export function ReadNoticesScreen() {
         ) : null}
       </ConstrainedWidth>
 
-      <ManagerBottomSheet visible={infoOpen} title="Read notifications" onClose={() => setInfoOpen(false)}>
+      <ManagerBottomSheet visible={infoOpen} title="Read Notifications" onClose={() => setInfoOpen(false)}>
         <Text style={styles.sheetBody}>
           Choose specific read notifications to delete. The oldest {READ_NOTICE_PAGE} eligible notices appear first. Unread and in-flight push
           notices stay. Deleted notifications cannot be restored.

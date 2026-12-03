@@ -96,7 +96,7 @@ export function BranchStockActions({
   const after = available + (action === 'add' ? amount : -amount);
   const unit = stockUnit(row?.stock_unit_code)?.plural ?? 'pcs';
   const sheetTitle =
-    action === 'add' ? 'Add Stock / Quantity' : action === 'waste' ? 'Add to Waste' : (row?.product_name ?? 'Stock');
+    action === 'add' ? 'Add stock / quantity' : action === 'waste' ? 'Add to waste' : (row?.product_name ?? 'Stock');
   const canSubmit = !choosingReason && !!amount && after >= 0 && !!reason.trim() && !storageError;
 
   function close() {

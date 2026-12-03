@@ -99,7 +99,7 @@ export function BranchListScreen({ canCreate, canEdit, openCatalog = false }: Br
     const branch = editBranch;
     confirmAction(
       'Delete branch?',
-      `This permanently deletes ${branch.name}. It cannot be undone. Branches with employees, stock, sales, shifts, or other history are kept. Turn Active off to deactivate a branch that must keep its records.`,
+      `Permanently deletes ${branch.name}. Branches with history cannot be deleted; turn Active off instead.`,
       () => {
         deleteMutation.mutate(branch.id, {
           onSuccess: () => {

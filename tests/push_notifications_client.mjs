@@ -148,8 +148,8 @@ const settings = await import('../src/features/notifications/pushSettings.ts');
   assert.equal(pushSettingState({ status: 'granted', canAskAgain: true }).action, null);
   assert.equal(pushSettingState({ status: 'unsupported', canAskAgain: false }).action, null);
   assert.equal(pushSettingState(null).action, null);
-  assert.match(pushPermissionExplanation('cashier'), /sends stocks to your branch/);
-  assert.match(pushPermissionExplanation('manager'), /submits leftover stocks for return/);
+  assert.match(pushPermissionExplanation('cashier'), /sends stock to your branch/);
+  assert.match(pushPermissionExplanation('manager'), /submits a stock return/);
 }
 
 // --- RoleNavigation badges (real component) ---------------------------------------------------------

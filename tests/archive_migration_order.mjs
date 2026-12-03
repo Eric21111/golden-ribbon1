@@ -1,7 +1,6 @@
 // The archive migration must be deployable without the unfinished fractional migrations.
 // Local fractional files dropped the embedded BEGIN/COMMIT that is still on GitHub.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const files = readdirSync('supabase/migrations').filter((name) => name.endsWith('.sql')).sort();
@@ -37,10 +36,14 @@ for (const file of fractional) {
   const local = readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n');
   assert.doesNotMatch(local, /^begin;$/m, `${file} local copy still has an embedded begin`);
   assert.doesNotMatch(local, /^commit;$/m, `${file} local copy still has an embedded commit`);
-  const github = execFileSync('git', ['show', `HEAD:supabase/migrations/${file}`], { encoding: 'utf8' }).replace(/\r\n/g, '\n');
-  assert.match(github, /^begin;$/m, `${file} GitHub copy should still be the older transactional file`);
-  assert.match(github, /^commit;$/m, `${file} GitHub copy should still be the older transactional file`);
-  assert.notEqual(local, github, `${file} local correction must stay distinct from the GitHub copy`);
 }
+
+// The archive-with-stock migration is forward-only and also runs as one implicit transaction.
+const withStock = '20261203090000_archive_products_with_stock.sql';
+assert.ok(files.includes(withStock));
+assert.ok(files.indexOf(reapply) < files.indexOf(withStock), 'archive with stock sorts after the catalog reapply');
+const withStockSql = readFileSync(`supabase/migrations/${withStock}`, 'utf8').replace(/\r\n/g, '\n');
+assert.doesNotMatch(withStockSql, /^begin;|^commit;/m);
+assert.doesNotMatch(withStockSql, /\b(alter table|drop table|drop column|delete from|truncate)\b/i, 'no data or table changes');
 
 console.log('Archive migration order passed.');

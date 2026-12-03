@@ -263,7 +263,7 @@ export default function VoidLogsScreen({
   const centered = !listPending && !error && (branchMissing || filtered.length === 0);
   const hasActiveQuery =
     !!search.trim() || (!isCashier && rangeType !== 'all_time') || (!isCashier && cashierFilter !== 'all') || reasonFilter !== 'all';
-  const title = 'Void logs';
+  const title = 'Void Logs';
   const subtitle = isCashier ? 'Today' : branchName || undefined;
   const showRows = !listPending && !error && !branchMissing;
 

@@ -76,7 +76,7 @@ export default function ManagerDashboard() {
           <View style={styles.pillRow}>
             <View style={styles.rolePill}>
               <View style={styles.roleDot} />
-              <Text style={styles.rolePillText}>BRANCH MANAGER</Text>
+              <Text style={styles.rolePillText}>MAIN BRANCH MANAGER</Text>
             </View>
             <View style={styles.branchPill}>
               <Ionicons name="storefront-outline" size={12} color={managerColors.subtext} />
@@ -107,7 +107,7 @@ export default function ManagerDashboard() {
                 }}
                 right={{
                   icon: 'cube-outline',
-                  label: 'Products in stock',
+                  label: 'Products in Stock',
                   onPress: () => router.push('/manager/products'),
                   value: metrics?.current_inventory_count ?? '—',
                 }}
@@ -116,13 +116,13 @@ export default function ManagerDashboard() {
                 compact={false}
                 left={{
                   icon: 'download-outline',
-                  label: 'Pending incoming',
+                  label: 'Pending Incoming',
                   onPress: () => router.push('/manager/transfers'),
                   value: metrics?.pending_incoming_transfers_count ?? '—',
                 }}
                 right={{
                   icon: 'return-up-back-outline',
-                  label: 'Returns in transit',
+                  label: 'Returns in Transit',
                   onPress: () => router.push('/manager/returns'),
                   value: metrics?.returns_in_transit_count ?? '—',
                 }}

@@ -130,7 +130,7 @@ export default function CashierIncomingShipments() {
     const transferId = String(transfer.id ?? '').trim();
     const idempotencyKey = keyFor(transferId);
     confirmAction(
-      'Shipment arrived?',
+      'Transfer arrived?',
       `Everything from ${transfer.from_branch_name} is received as sent.`,
       () => {
         arrival.reset();
@@ -165,7 +165,7 @@ export default function CashierIncomingShipments() {
     ) {
       alertNotice(
         'Check quantities',
-        'Enter a whole or half-step PCS quantity of zero or greater for every line.',
+        'Enter a valid quantity for every line.',
         'warning',
       );
       return;
@@ -187,14 +187,14 @@ export default function CashierIncomingShipments() {
       return;
     }
     if (issueNotes.trim().length < 3) {
-      alertNotice('Notes required', 'Describe what is wrong in at least 3 characters.', 'warning');
+      alertNotice('Notes required', 'Describe the discrepancy in at least 3 characters.', 'warning');
       return;
     }
     const transferId = String(transfer.id ?? '').trim();
     const idempotencyKey = keyFor(transferId);
     confirmAction(
-      'Report shipment issue?',
-      'Report the counted quantities that differ from what was sent.',
+      'Report discrepancy?',
+      'Counts that differ from what was sent will be reported.',
       () => {
         issue.reset();
         issue.mutate(
@@ -254,7 +254,7 @@ export default function CashierIncomingShipments() {
           </View>
           <View style={styles.buttonHalf}>
             <ManagerActionButton
-              label="Confirm issue"
+              label="Confirm report"
               icon="alert-circle-outline"
               loading={issue.isPending && issue.variables?.transferId === transfer.id}
               disabled={!countsReady || !hasDifference || !notesReady || otherBusy}
@@ -268,7 +268,7 @@ export default function CashierIncomingShipments() {
       <View style={styles.buttonRow}>
         <View style={styles.buttonHalf}>
           <ManagerActionButton
-            label="Report issue"
+            label="Report discrepancy"
             variant="secondary"
             disabled={busy || otherBusy || reportingId != null}
             onPress={() => beginReport(transfer)}
@@ -411,7 +411,7 @@ export default function CashierIncomingShipments() {
     );
   }
 
-  if (pending.isLoading) return <LoadingState label="Loading incoming shipments…" />;
+  if (pending.isLoading) return <LoadingState label="Loading incoming transfers…" />;
   if (pending.error) {
     return (
       <Screen backgroundColor="#FFFFFF">
@@ -428,7 +428,7 @@ export default function CashierIncomingShipments() {
   return (
     <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
       <View style={styles.layout}>
-        <ManagerScreenHeader title="Incoming Shipments" showBack />
+        <ManagerScreenHeader title="Incoming Transfers" showBack />
         <FlatList
           data={transfers}
           keyExtractor={(item) => item.id}
@@ -444,8 +444,8 @@ export default function CashierIncomingShipments() {
           }
           ListEmptyComponent={
             <EmptyState
-              title="No incoming shipments"
-              message="Shipments waiting for your count appear here."
+              title="No incoming transfers"
+              message="Transfers waiting for your count appear here."
             />
           }
           ItemSeparatorComponent={() => <View style={styles.separator} />}

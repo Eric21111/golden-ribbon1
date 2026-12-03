@@ -218,9 +218,9 @@ console.log('2. preview = database: ok');
   assert.match(recipe, /'Base product · Required'/, 'the locked meal item says what it is');
   assert.match(recipe, /locked\n\s*\? 'Base product · Required'/);
   assert.match(recipe, /accessibilityLabel=\{`\$\{shownName\} is the base product and is required`\}/);
-  assert.match(recipe, /<Text style=\{styles\.chipText\}>Add Stock Item<\/Text>/);
-  assert.doesNotMatch(recipe, /Browse all/, 'the chip is "Add Stock Item"');
-  assert.match(recipe, /accessibilityLabel="Add Stock Item"/);
+  assert.match(recipe, /<Text style=\{styles\.chipText\}>Add stock item<\/Text>/);
+  assert.doesNotMatch(recipe, /Browse all/, 'the chip is "Add stock item"');
+  assert.match(recipe, /accessibilityLabel="Add stock item"/);
   assert.doesNotMatch(recipe, /DeductionPreview/, 'the stock choice shows no "Each order uses" box (Extras & Sides)');
 
   // Done closes one card; Next goes to Branch Pricing

@@ -311,7 +311,7 @@ clearAll().props.onPress();
 assert.equal(cleared, 0, 'nothing is cleared before the user confirms');
 assert.equal(confirms.length, 1);
 assert.equal(confirms[0].title, 'Clear all quantities?');
-assert.match(confirms[0].message, /for 1 product\. This cannot be undone\./);
+assert.match(confirms[0].message, /for 1 product\./);
 assert.deepEqual(confirms[0].labels, { confirm: 'Clear all', tone: 'danger' }, 'a red, destructive confirm');
 confirms[0].action();
 assert.equal(cleared, 1, 'confirming clears');
