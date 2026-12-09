@@ -59,6 +59,8 @@ const { CreateDrinkPurchase } = loadTs('src/features/stock/CreateDrinkPurchase.t
   '@/components/dashboard/ManagerActionButton': {
     ManagerActionButton: (props) => ({ type: 'Button', props }),
   },
+  // the button row only arranges its buttons (see tests/button_layout.mjs); here its children are what matters
+  '@/components/dashboard/ActionButtonRow': { ActionButtonRow: ({ children }) => children },
   '@/components/dashboard/ManagerScreenHeader': {
     ManagerScreenHeader: (props) => ({ type: 'Header', props }),
   },
@@ -212,7 +214,7 @@ assert.equal(formatLiveStock(24), '24 pcs');
 reset();
 assert.match(text(), /Drink details/);
 assert.match(text(), /Stock for SM 1/, 'the section names the branch');
-assert.match(text(), /Unsold stock stays at SM 1 instead of returning to Main\./);
+assert.doesNotMatch(text(), /Unsold stock stays at|instead of returning to Main/, 'the blue note under the quantity is gone');
 assert.doesNotMatch(text(), /Category/, 'the form no longer repeats the fixed category');
 assert.equal(field('Product name').required, true);
 assert.doesNotMatch(text(), /2 to 120|price above 0|valid quantity/, 'no message before Review is tried');
@@ -360,9 +362,10 @@ const screen = readFileSync('app/(cashier)/cashier/local-purchase.tsx', 'utf8');
 const form = readFileSync('src/features/stock/CreateDrinkPurchase.tsx', 'utf8');
 assert.match(screen, /Create Drink Product/);
 assert.match(screen, /Only drinks enabled at this branch/);
-assert.equal(screen.split('mutation.mutate()').length - 1, 1);
+assert.equal(screen.split('await recordBranchLocalPurchase(').length - 1, 1, 'the purchase is recorded in one place only');
 assert.equal(form.includes('recordBranchLocalPurchase'), false);
 assert.match(form, /createCashierDrinkPurchase/);
-assert.equal(screen.includes("router.replace('/cashier/dashboard')"), true);
+assert.equal(screen.includes("router.dismissTo('/cashier/dashboard')"), true, 'Done returns to the existing dashboard');
+assert.equal(screen.includes("router.replace('/cashier/dashboard')"), false, 'never a second dashboard on top of it');
 
 console.log('cashier create drink ui: ok');

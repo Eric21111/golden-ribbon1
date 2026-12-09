@@ -97,7 +97,7 @@ export function formatCashResultLabel(
 const SUMMARY_MAX_PRODUCTS = 8;
 
 /**
- * The message shown when End Shift is finished. The dialog's own title already says "End Shift Complete", so the message is just
+ * The message shown when End Shift is finished. The dialog's own title already says "Shift ended", so the message is just
  * the result: the cash, one line for the inventory, and ONLY the products that did not match, by name ("- Beef Curry: 2 short").
  * A "-" line is shown as a bullet. When everything matched there is no list at all.
  */

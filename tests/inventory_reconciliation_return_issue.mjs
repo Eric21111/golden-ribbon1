@@ -9,7 +9,10 @@ assert.match(source, /export function hasResolvedDiscrepancy/);
 assert.match(source, /export function resolvedDiscrepancySummary/);
 assert.match(source, /reconciliationItemBadge/);
 const overviewSrc = readFileSync('src/features/reports/inventoryReconOverview.ts', 'utf8');
-assert.match(overviewSrc, /label: 'Return issue'/);
+// renamed in eedaf55 to match "Transfer discrepancy" and the discrepancy screen's own wording
+assert.match(overviewSrc, /if \(reconHasOpenReturnIssue\(item\)\) return \{ label: 'Return discrepancy', tone: 'warning' \};/);
+assert.match(overviewSrc, /if \(reconHasOpenTransferIssue\(item\)\) return \{ label: 'Transfer discrepancy', tone: 'warning' \};/);
+assert.doesNotMatch(overviewSrc, /label: 'Return issue'/);
 assert.match(overviewSrc, /label: 'Resolved'/);
 assert.match(overviewSrc, /reconHasResolvedDiscrepancy/);
 assert.match(source, /auditDiscrepancySummary/);

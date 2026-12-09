@@ -11,6 +11,7 @@ import { Pagination } from '@/components/Pagination';
 import { Screen } from '@/components/Screen';
 import { FilterChipRow } from '@/components/dashboard/FilterChipRow';
 import { BulkQuantityPicker } from '@/features/inventory/BulkQuantityPicker';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBottomSheet } from '@/components/dashboard/ManagerBottomSheet';
 import { EmptyState, ErrorState, LoadingState } from '@/components/dashboard/ManagerFeedback';
@@ -37,7 +38,14 @@ import { useBranches } from '@/hooks/useBranches';
 import { useStockSetupData } from '@/hooks/useStockSetup';
 import { useClientPagination } from '@/hooks/useClientPagination';
 import { useInitializeMainInventory, useInventory } from '@/hooks/useInventory';
-import { getInventoryErrorMessage } from '@/lib/errors';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
+import { alertNotice } from '@/lib/confirmAction';
+import { getInventoryErrorMessage, isUncertainWriteError } from '@/lib/errors';
+import { classifyOpeningResult, type OpeningSnapshot } from '@/features/inventory/openingStockCheck';
+import { showToast } from '@/lib/toast';
+
+const OPENING_UNCONFIRMED_MESSAGE =
+  "Couldn't confirm the save. Tap Check result first: saving again before knowing could add the stock twice.";
 import { formatLiveStock, isValidPieceQuantity, PIECE_QUANTITY_MAX_LENGTH, quantityBoxWidth } from '@/lib/format';
 import {
   FRACTIONAL_STOCK_USES_ENABLED,
@@ -243,6 +251,23 @@ export function InventorySetupScreen() {
     [inventory.data, review, countableIds],
   );
 
+  // An unanswered save: what Main had right before it. Opening stock has no idempotency key on the server, so it is never
+  // simply sent again; Check result compares on-hand now with this (see openingStockCheck.ts).
+  const [openingCheck, setOpeningCheck] = useState<OpeningSnapshot[] | null>(null);
+  const [checkingResult, setCheckingResult] = useState(false);
+  const backToEdit = () => {
+    if (!mutation.isPending && !openingCheck) setReview(null);
+  };
+  const notesValue = watch('notes') ?? '';
+  const leaveGuard = useLeaveGuard({
+    review: { active: review != null && !openingCheck, back: backToEdit },
+    dirty: !openingCheck && (watchedItems.some((item) => item.quantity.trim() !== '') || notesValue.trim() !== ''),
+    busy: mutation.isPending || checking || checkingResult,
+    unconfirmed: openingCheck
+      ? { title: 'Leave without checking?', message: 'The opening stock may already be saved. Check Main Inventory before saving it again.' }
+      : null,
+  });
+
   if (branches.isLoading || inventory.isLoading || setupData.isLoading) {
     return <LoadingState label="Preparing inventory setup…" />;
   }
@@ -299,6 +324,12 @@ export function InventorySetupScreen() {
       return;
     }
     setStaleNotice(null);
+    const snapshot: OpeningSnapshot[] = selectedItems.map((item) => ({
+      productId: item.product.id,
+      name: item.product.name,
+      before: Number(item.quantity_on_hand),
+      quantity: item.quantity,
+    }));
     mutation.mutate(
       {
         items: selectedItems.map((item) => ({
@@ -308,24 +339,66 @@ export function InventorySetupScreen() {
         notes: getValues('notes')?.trim() || null,
       },
       {
-        onSuccess: () => {
-          setReview(null);
-          reset({
-            items: getValues('items').map((item) => ({ ...item, quantity: '' })),
-            notes: '',
-          });
-          // saved: back to Main Inventory (its list is refreshed by the save), not another blank Opening stock form
-          router.dismissTo('/manager/inventory' as never);
+        onSuccess: finishSaved,
+        onError: (error) => {
+          if (isUncertainWriteError(error)) setOpeningCheck(snapshot);
         },
       },
     );
+  };
+
+  function finishSaved() {
+    setOpeningCheck(null);
+    setReview(null);
+    reset({
+      items: getValues('items').map((item) => ({ ...item, quantity: '' })),
+      notes: '',
+    });
+    // saved: back to Main Inventory (its list is refreshed by the save), not another blank Opening stock form
+    leaveGuard.allowLeave();
+    showToast('Opening stock saved');
+    router.dismissTo('/manager/inventory' as never);
+  }
+
+  // after an unanswered save: was it applied? (never send it again before knowing)
+  const checkOpeningResult = async () => {
+    if (!openingCheck || checkingResult) return;
+    setCheckingResult(true);
+    try {
+      const result = await refetchInventory();
+      if (result.error || !result.data) throw result.error ?? new Error('no data');
+      const onHandNow = new Map(result.data.map((row) => [row.product.id, Number(row.quantity_on_hand)]));
+      const outcome = classifyOpeningResult(openingCheck, onHandNow);
+      if (outcome === 'saved') {
+        finishSaved();
+        return;
+      }
+      if (outcome === 'not_saved') {
+        setOpeningCheck(null);
+        mutation.reset();
+        alertNotice('Opening stock was not saved', 'Nothing changed at Main. You can confirm again.', 'info');
+        return;
+      }
+      alertNotice(
+        'Check Main Inventory first',
+        [
+          "Stock changed in the meantime, so the app can't tell whether the opening stock was saved. Check these products before saving again:",
+          ...openingCheck.map((item) => `- ${item.name}`),
+        ].join('\n'),
+        'warning',
+      );
+    } catch {
+      alertNotice("Can't check the result", 'Check your connection and try again. Do not save again before the result is known.', 'warning');
+    } finally {
+      setCheckingResult(false);
+    }
   };
 
   if (review) {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
         <View style={styles.layout}>
-          <ManagerScreenHeader title="Review Opening Stock" showBack />
+          <ManagerScreenHeader title="Review Opening Stock" showBack onBack={openingCheck ? undefined : backToEdit} />
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
@@ -379,31 +452,29 @@ export function InventorySetupScreen() {
                 />
               )}
             />
-            {mutation.error ? (
+            {openingCheck ? (
+              <Text style={styles.error}>{OPENING_UNCONFIRMED_MESSAGE}</Text>
+            ) : mutation.error ? (
               <Text style={styles.error}>{getInventoryErrorMessage(mutation.error)}</Text>
             ) : null}
           </ScrollView>
 
           <View style={styles.footer}>
-            <View style={styles.footerButtonRow}>
-              <View style={styles.footerButton}>
-                <ManagerActionButton
-                  label="Back to edit"
-                  variant="secondary"
-                  disabled={mutation.isPending}
-                  onPress={() => setReview(null)}
-                />
-              </View>
-              <View style={styles.footerButton}>
-                <ManagerActionButton
-                  label="Confirm"
-                  icon="checkmark-circle-outline"
-                  loading={mutation.isPending || checking}
-                  disabled={selectedItems.length === 0}
-                  onPress={confirmReview}
-                />
-              </View>
-            </View>
+            <ActionButtonRow>
+              <ManagerActionButton
+                label="Back to edit"
+                variant="secondary"
+                disabled={mutation.isPending || openingCheck != null}
+                onPress={backToEdit}
+              />
+              <ManagerActionButton
+                label={openingCheck ? 'Check result' : 'Confirm'}
+                icon="checkmark-circle-outline"
+                loading={mutation.isPending || checking || checkingResult}
+                disabled={selectedItems.length === 0}
+                onPress={openingCheck ? () => void checkOpeningResult() : confirmReview}
+              />
+            </ActionButtonRow>
           </View>
         </View>
       </Screen>
@@ -808,8 +879,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: managerColors.cardBorder,
   },
-  footerButtonRow: { flexDirection: 'row', gap: 10 },
-  footerButton: { flex: 1 },
   stickySummary: {
     flexDirection: 'row',
     alignItems: 'center',

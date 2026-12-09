@@ -3,12 +3,16 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { FilterDropdown } from '@/components/FilterDropdown';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBottomSheet } from '@/components/dashboard/ManagerBottomSheet';
 import { managerColors } from '@/components/dashboard/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { DISCARD_DIALOG } from '@/features/products/wizardGuards';
 import { confirmAction } from '@/lib/confirmAction';
+import { getErrorMessage, isUncertainWriteError } from '@/lib/errors';
 import { formatMoney } from '@/lib/format';
+import { showToast } from '@/lib/toast';
 import { voidCashierSaleItem, type SaleItem } from '@/services/saleService';
 
 const reasons = ['Wrong item', 'Wrong quantity', 'Duplicate entry', 'Customer changed order', 'Order cancelled', 'Other'];
@@ -26,6 +30,17 @@ export function acceptedVoidQuantity(quantity: string, sold: number): number | n
  * "Void item" at the end of a receipt line: a small red icon button that opens a bottom sheet (item, quantity stepper, reason, Cancel | Review void),
  * so the receipt itself stays clean. The checks, the confirmation and the voidCashierSaleItem call are exactly as before.
  */
+const GENERIC_ERROR = 'Something went wrong. Please try again.';
+
+/** What a failed void says: an unanswered request may still have gone through, a definite refusal did not change anything. */
+export function voidErrorMessage(cause: unknown): string {
+  if (isUncertainWriteError(cause)) {
+    return "Couldn't confirm the void. Check the receipt: if the item is still there, try again.";
+  }
+  const mapped = getErrorMessage(cause);
+  return mapped === GENERIC_ERROR ? 'The item was not voided. Refresh the receipt and try again.' : mapped;
+}
+
 export function ItemVoidForm({ item, name, cashierId }: { item: SaleItem; name: string; cashierId: string }) {
   const { profile } = useAuth();
   const client = useQueryClient();
@@ -45,6 +60,19 @@ export function ItemVoidForm({ item, name, cashierId }: { item: SaleItem; name: 
     setEditing(false);
     setError('');
   };
+  // X, backdrop, Android back and Cancel: ask before a chosen reason or quantity is lost
+  const requestClose = () => {
+    if (pending) return;
+    if (reason !== '' || note.trim() !== '' || quantity !== '1') {
+      confirmAction(DISCARD_DIALOG.title, DISCARD_DIALOG.message, close, {
+        cancel: DISCARD_DIALOG.cancel,
+        confirm: DISCARD_DIALOG.confirm,
+        tone: 'danger',
+      });
+      return;
+    }
+    close();
+  };
   async function submit(count: number) {
     if (locked.current) return;
     locked.current = true;
@@ -53,9 +81,11 @@ export function ItemVoidForm({ item, name, cashierId }: { item: SaleItem; name: 
     try {
       await voidCashierSaleItem(item, count, reason, reason === 'Other' ? note.trim() : '');
       setEditing(false);
+      showToast(`Voided ${count} × ${name}`);
     } catch (cause) {
-      const message = (cause as {message?: string})?.message;
-      setError(message || 'Unable to confirm the void. Check the receipt before retrying.');
+      // never the raw server text. The void carries the quantity it expects, so a void that did go through is refused on
+      // retry instead of being applied twice; the receipt is refreshed below either way.
+      setError(voidErrorMessage(cause));
     } finally {
       await client.invalidateQueries();
       locked.current = false;
@@ -103,7 +133,7 @@ Reason: ${reason === 'Other' ? note : reason}`,
         <Ionicons name="arrow-undo-outline" size={18} color="#B91C1C" />
       </Pressable>
 
-      <ManagerBottomSheet visible={editing} title="Void item" onClose={close} scroll>
+      <ManagerBottomSheet visible={editing} title="Void item" onClose={requestClose} scroll>
         <View style={styles.sheet}>
           <View style={styles.itemCard}>
             <Text style={styles.itemName}>{name}</Text>
@@ -139,14 +169,10 @@ Reason: ${reason === 'Other' ? note : reason}`,
           {valid && count != null ? <Text style={styles.deduct}>Deducts {formatMoney(item.unit_price * count)} from this sale and restores its stock.</Text> : null}
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
 
-          <View style={styles.actions}>
-            <View style={styles.action}>
-              <ManagerActionButton label="Cancel" variant="secondary" disabled={pending} onPress={close} />
-            </View>
-            <View style={styles.action}>
-              <ManagerActionButton label="Review void" variant="destructive" disabled={pending} loading={pending} onPress={review} />
-            </View>
-          </View>
+          <ActionButtonRow>
+            <ManagerActionButton label="Cancel" variant="secondary" disabled={pending} onPress={requestClose} />
+            <ManagerActionButton label="Review void" variant="destructive" disabled={pending} loading={pending} onPress={review} />
+          </ActionButtonRow>
         </View>
       </ManagerBottomSheet>
     </>
@@ -196,6 +222,4 @@ const styles = StyleSheet.create({
   },
   deduct: { color: '#B91C1C', fontFamily: 'Inter_500Medium', fontSize: 13 },
   error: { color: '#B91C1C', fontFamily: 'Inter_500Medium', fontSize: 13 },
-  actions: { flexDirection: 'row', gap: 10 },
-  action: { flex: 1, minWidth: 0 },
 });

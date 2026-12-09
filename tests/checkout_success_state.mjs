@@ -88,7 +88,7 @@ assert.match(screen, /label: 'Pricing', value: pricingProgramLabel\(confirmedPro
 assert.match(screen, /label: 'Sale', value: checkout\.sale\?\.sale_number/);
 // layout: the details in the shared SummaryCard, the two buttons side by side with a gap
 assert.match(screen, /<SummaryCard\s+rows=/);
-assert.match(screen, /confirmedAction: \{ alignSelf: 'stretch', flexDirection: 'row', gap: 10/);
+assert.match(screen, /<ActionButtonRow style=\{styles\.confirmedAction\}>/, 'side by side (sized to the labels), stacked only if they cannot fit');
 // View sale and Done: the sale id is read before the store is cleared, and nothing navigates if clearing failed
 assert.match(screen, /const saleId = checkout\.sale\?\.id;\s*if \(!checkout\.reset\(\)\) return;/);
 assert.match(screen, /router\.replace\(viewSale && saleId \? `\/cashier\/sales\/\$\{saleId\}` : '\/cashier\/pos'\)/);

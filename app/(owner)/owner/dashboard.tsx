@@ -23,6 +23,7 @@ import {
   useOwnerDashboardMetrics,
   useOwnerTodayBranchSales,
 } from '@/hooks/useSales';
+import { alertNotice } from '@/lib/confirmAction';
 import { getErrorMessage } from '@/lib/errors';
 import { formatMoney } from '@/lib/format';
 
@@ -201,7 +202,12 @@ export default function OwnerDashboard() {
                     label="Remind me later"
                     variant="secondary"
                     loading={dismissReminder.isPending}
-                    onPress={() => void dismissReminder.mutateAsync()}
+                    onPress={() =>
+                      dismissReminder.mutate(undefined, {
+                        onError: () =>
+                          alertNotice("Can't snooze the reminder", 'Check your connection and try again.', 'danger'),
+                      })
+                    }
                   />
                 </View>
               </View>

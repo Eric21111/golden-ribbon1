@@ -9,12 +9,14 @@ import {
   type DetailLineStatus,
 } from '@/components/dashboard/DetailProductListSection';
 import { ListRowCard } from '@/components/dashboard/ListRowCard';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/dashboard/ManagerFeedback';
 import { ManagerScreenHeader } from '@/components/dashboard/ManagerScreenHeader';
 import { managerColors } from '@/components/dashboard/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { categoryOf } from '@/features/products/productFilters';
+import { DISCARD_DIALOG } from '@/features/products/wizardGuards';
 import { categoryRowProps } from '@/features/products/productCategoryIndicator';
 import {
   useCashierPendingTransfers,
@@ -24,7 +26,9 @@ import {
 import { useMarkNotificationsReviewed } from '@/hooks/useNotifications';
 import { useProducts } from '@/hooks/useProducts';
 import { alertNotice, confirmAction } from '@/lib/confirmAction';
-import { getInventoryErrorMessage } from '@/lib/errors';
+import { getInventoryErrorMessage, isUncertainWriteError } from '@/lib/errors';
+import { showToast } from '@/lib/toast';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import {
   QUANTITY_BOX_MAX_FONT_SCALE,
   PIECE_QUANTITY_MAX_LENGTH,
@@ -38,6 +42,10 @@ import {
   isValidPieceOpsQuantity,
 } from '@/lib/halfStepQuantity';
 import type { CashierPendingTransfer, CashierPendingTransferItem } from '@/types/models';
+
+// No answer is not a failure: the same key is kept, so tapping again can never receive the stock or report the issue twice.
+export const ARRIVAL_UNCONFIRMED_MESSAGE = "Couldn't confirm the arrival. Check your connection and tap Arrived again. Stock is never added twice.";
+export const REPORT_UNCONFIRMED_MESSAGE = "Couldn't confirm the report. Check your connection and tap Confirm report again. It is never sent twice.";
 
 type LineItem = {
   id: string;
@@ -102,6 +110,17 @@ export default function CashierIncomingShipments() {
     return key;
   };
 
+  // Header back / Android back while a report is open: ask before the counts and notes are lost (Cancel asks the same). An
+  // arrival or report that is being sent finishes first.
+  const reportingTransfer = reportingId ? transfers.find((transfer) => transfer.id === reportingId) ?? null : null;
+  const reportChanged =
+    reportingTransfer != null &&
+    (issueNotes.trim() !== '' ||
+      reportingTransfer.items.some(
+        (line) => (receivedByItem[line.stock_transfer_item_id] ?? '') !== String(line.quantity_sent),
+      ));
+  useLeaveGuard({ dirty: reportChanged, busy: arrival.isPending || issue.isPending });
+
   const beginReport = (transfer: CashierPendingTransfer) => {
     setReportingId(transfer.id);
     setExpandedId(transfer.id);
@@ -121,6 +140,22 @@ export default function CashierIncomingShipments() {
     setReceivedByItem({});
   };
 
+  // Cancel of a report: ask first when counts or notes were changed (they would be lost)
+  const requestCancelReport = (transfer: CashierPendingTransfer) => {
+    const changed =
+      issueNotes.trim() !== '' ||
+      transfer.items.some((line) => (receivedByItem[line.stock_transfer_item_id] ?? '') !== String(line.quantity_sent));
+    if (!changed) {
+      cancelReport();
+      return;
+    }
+    confirmAction(DISCARD_DIALOG.title, DISCARD_DIALOG.message, cancelReport, {
+      cancel: DISCARD_DIALOG.cancel,
+      confirm: DISCARD_DIALOG.confirm,
+      tone: 'danger',
+    });
+  };
+
   const toggleExpanded = (transferId: string) => {
     if (reportingId === transferId) return;
     setExpandedId((current) => (current === transferId ? null : transferId));
@@ -137,9 +172,13 @@ export default function CashierIncomingShipments() {
         arrival.mutate(
           { transferId, idempotencyKey },
           {
-            onSuccess: () => keysRef.current.delete(transferId),
-            onError: () => {
+            onSuccess: () => {
               keysRef.current.delete(transferId);
+              showToast(`Stock from ${transfer.from_branch_name} added to your branch`);
+            },
+            // an unanswered request keeps its key: tapping Arrived again can never receive the transfer twice
+            onError: (error) => {
+              if (!isUncertainWriteError(error)) keysRef.current.delete(transferId);
             },
           },
         );
@@ -208,13 +247,15 @@ export default function CashierIncomingShipments() {
             onSuccess: () => {
               keysRef.current.delete(transferId);
               cancelReport();
+              showToast('Issue reported to Main Branch');
             },
-            onError: () => {
-              keysRef.current.delete(transferId);
+            onError: (error) => {
+              if (!isUncertainWriteError(error)) keysRef.current.delete(transferId);
             },
           },
         );
       },
+      { cancel: 'Cancel', confirm: 'Report', tone: 'warning' },
     );
   };
 
@@ -236,10 +277,14 @@ export default function CashierIncomingShipments() {
       (issue.isPending && issue.variables?.transferId !== transfer.id);
     const actionError =
       (arrival.error && arrival.variables?.transferId === transfer.id
-        ? getInventoryErrorMessage(arrival.error)
+        ? isUncertainWriteError(arrival.error)
+          ? ARRIVAL_UNCONFIRMED_MESSAGE
+          : getInventoryErrorMessage(arrival.error)
         : null) ||
       (issue.error && issue.variables?.transferId === transfer.id
-        ? getInventoryErrorMessage(issue.error)
+        ? isUncertainWriteError(issue.error)
+          ? REPORT_UNCONFIRMED_MESSAGE
+          : getInventoryErrorMessage(issue.error)
         : null);
     return { reporting, countsReady, hasDifference, notesReady, busy, otherBusy, actionError };
   }
@@ -248,42 +293,34 @@ export default function CashierIncomingShipments() {
     const { reporting, countsReady, hasDifference, notesReady, busy, otherBusy } = actionState(transfer);
     if (reporting) {
       return (
-        <View style={styles.buttonRow}>
-          <View style={styles.buttonHalf}>
-            <ManagerActionButton label="Cancel" variant="secondary" disabled={busy} onPress={cancelReport} />
-          </View>
-          <View style={styles.buttonHalf}>
-            <ManagerActionButton
-              label="Confirm report"
-              icon="alert-circle-outline"
-              loading={issue.isPending && issue.variables?.transferId === transfer.id}
-              disabled={!countsReady || !hasDifference || !notesReady || otherBusy}
-              onPress={() => confirmIssue(transfer)}
-            />
-          </View>
-        </View>
+        <ActionButtonRow>
+          <ManagerActionButton label="Cancel" variant="secondary" disabled={busy} onPress={() => requestCancelReport(transfer)} />
+          <ManagerActionButton
+            label="Confirm report"
+            icon="alert-circle-outline"
+            loading={issue.isPending && issue.variables?.transferId === transfer.id}
+            disabled={!countsReady || !hasDifference || !notesReady || otherBusy}
+            onPress={() => confirmIssue(transfer)}
+          />
+        </ActionButtonRow>
       );
     }
     return (
-      <View style={styles.buttonRow}>
-        <View style={styles.buttonHalf}>
-          <ManagerActionButton
-            label="Report discrepancy"
-            variant="secondary"
-            disabled={busy || otherBusy || reportingId != null}
-            onPress={() => beginReport(transfer)}
-          />
-        </View>
-        <View style={styles.buttonHalf}>
-          <ManagerActionButton
-            label="Arrived"
-            icon="checkmark-circle-outline"
-            loading={arrival.isPending && arrival.variables?.transferId === transfer.id}
-            disabled={otherBusy || reportingId != null}
-            onPress={() => confirmArrival(transfer)}
-          />
-        </View>
-      </View>
+      <ActionButtonRow>
+        <ManagerActionButton
+          label="Report issue"
+          variant="secondary"
+          disabled={busy || otherBusy || reportingId != null}
+          onPress={() => beginReport(transfer)}
+        />
+        <ManagerActionButton
+          label="Arrived"
+          icon="checkmark-circle-outline"
+          loading={arrival.isPending && arrival.variables?.transferId === transfer.id}
+          disabled={otherBusy || reportingId != null}
+          onPress={() => confirmArrival(transfer)}
+        />
+      </ActionButtonRow>
     );
   }
 
@@ -512,8 +549,6 @@ const styles = StyleSheet.create({
   fieldLabel: { fontFamily: 'Inter_600SemiBold', color: managerColors.ink },
   fieldInput: { fontFamily: 'Inter_400Regular' },
   error: { color: '#B91C1C', fontFamily: 'Inter_500Medium', fontSize: 13, lineHeight: 18 },
-  buttonRow: { flexDirection: 'row', gap: 10 },
-  buttonHalf: { flex: 1 },
   inlineActions: { paddingTop: 4 },
   footer: {
     marginHorizontal: 0,

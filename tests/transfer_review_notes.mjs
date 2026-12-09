@@ -32,15 +32,17 @@ console.log('1. notes on the review: ok');
 
 // ---------------------------------------------------------------- 2. two columns
 const footer = review.slice(review.indexOf('<View style={styles.footer}>'));
-assert.match(footer, /<View style=\{styles\.footerButtonRow\}>\n\s+<View style=\{styles\.footerButton\}>\n\s+<ManagerActionButton\n\s+label="Back to edit"\n\s+variant="secondary"/, 'Back to edit first, light blue');
-assert.match(footer, /<View style=\{styles\.footerButton\}>\n\s+<ManagerActionButton\n\s+label="Confirm"\n\s+icon="checkmark-circle-outline"/, 'Confirm second');
+assert.match(footer, /<ActionButtonRow>\n\s+<ManagerActionButton\n\s+label="Back to edit"\n\s+variant="secondary"/, 'Back to edit first, light blue');
+assert.match(footer, /\/>\n\s+<ManagerActionButton\n\s+label=\{unconfirmed \? 'Retry' : 'Confirm'\}\n\s+icon="checkmark-circle-outline"/, 'Confirm second (Retry after an unanswered send)');
 assert.doesNotMatch(src, /Confirm and send/, 'the long label is gone');
-assert.ok(src.includes("footerButtonRow: { flexDirection: 'row', gap: 10 },") && src.includes('footerButton: { flex: 1 },'), 'two equal columns');
+assert.ok(src.includes('</ActionButtonRow>'), 'side by side, sized to the labels, stacked only if they cannot fit');
 // nothing about the send changed
 assert.ok(footer.includes('selectedItems.some((item) => item.quantity > item.quantity_on_hand)'), 'still blocked while a quantity exceeds what Main has');
-assert.ok(footer.includes('loading={mutation.isPending}') && footer.includes('disabled={mutation.isPending}'), 'busy states');
-assert.ok(footer.includes('idempotencyKey: requestKey.current,') && footer.includes("router.replace({ pathname: '/manager/transfers/[id]', params: { id } } as never);"), 'same request key and same destination after sending');
-assert.ok(footer.includes("requestKey.current = makeIdempotencyKey('send');\n                    setReview(null);"), 'Back to edit still starts a fresh request key');
+assert.ok(footer.includes('loading={mutation.isPending}') && footer.includes('disabled={mutation.isPending || unconfirmed}'), 'busy states (editing also waits for an unanswered send)');
+assert.ok(footer.includes('idempotencyKey: requestKey.current,') && src.includes("router.replace({ pathname: '/manager/transfers/[id]', params: { id } } as never);"), 'same request key and same destination after sending');
+assert.match(footer, /\? sendNow\(pendingSend\.payload, pendingSend\.destinationName\)\s*: sendNow\(/, 'every send goes through sendNow (saved first, retried unchanged)');
+assert.match(src, /const backToEdit = \(\) => \{\s*if \(mutation\.isPending \|\| unconfirmed\) return;\s*requestKey\.current = makeIdempotencyKey\('send'\);\s*setReview\(null\);/, 'Back to edit still starts a fresh request key (not while a send is unanswered)');
+assert.match(footer, /onPress=\{backToEdit\}/);
 console.log('2. two-column buttons: ok');
 
 console.log('transfer_review_notes: ALL PASS');

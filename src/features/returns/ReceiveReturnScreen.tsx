@@ -4,11 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { z } from 'zod';
 
 import { ConstrainedWidth } from '@/components/ConstrainedWidth';
 import { ListRowCard } from '@/components/dashboard/ListRowCard';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBadge } from '@/components/dashboard/ManagerBadge';
 import { ErrorState, LoadingState } from '@/components/dashboard/ManagerFeedback';
@@ -22,9 +23,12 @@ import { Screen } from '@/components/Screen';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { isMainBranchManager } from '@/features/auth/roles';
 import { CategoryIcon } from '@/features/products/CategoryIcon';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { useReceiveReturn, useReturn } from '@/hooks/useReturns';
 import { alertNotice } from '@/lib/confirmAction';
-import { getInventoryErrorMessage } from '@/lib/errors';
+import { getInventoryErrorMessage, isUncertainWriteError } from '@/lib/errors';
+
+const RECEIPT_UNCONFIRMED_MESSAGE = "Couldn't confirm the receipt. Retry sends the same counts, never a second receipt.";
 import {
   formatDate,
   formatSnapshottedQuantity,
@@ -82,7 +86,7 @@ export function ReceiveReturnScreen() {
   const [review, setReview] = useState<Values | null>(null);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
-  const { control, handleSubmit, reset } = useForm<Values>({
+  const { control, handleSubmit, reset, watch } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { items: [], notes: '' },
   });
@@ -100,6 +104,22 @@ export function ReceiveReturnScreen() {
       formInitialized.current = true;
     }
   }, [query.data, reset]);
+
+  // a receipt whose result is not known: Retry sends the same counts with the same key; editing waits for the answer
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const watchedItems = watch('items');
+  const watchedNotes = watch('notes') ?? '';
+  const backToCounts = () => {
+    if (!mutation.isPending && !unconfirmed) setReview(null);
+  };
+  const leaveGuard = useLeaveGuard({
+    review: { active: review != null && !unconfirmed, back: backToCounts },
+    dirty: watchedItems.some((item) => String(item.quantity_received ?? '').trim() !== '') || watchedNotes.trim() !== '',
+    busy: mutation.isPending,
+    unconfirmed: unconfirmed
+      ? { title: 'Leave without confirming?', message: 'The receipt may already be saved. Open the return to check before counting it again.' }
+      : null,
+  });
 
   const reviewItems = useMemo(
     () =>
@@ -240,7 +260,7 @@ export function ReceiveReturnScreen() {
         scroll={false}
         contentContainerStyle={styles.screenFill}
       >
-        <ManagerScreenHeader title="Review Receipt" subtitle={stockReturn.return_number} showBack />
+        <ManagerScreenHeader title="Review Receipt" subtitle={stockReturn.return_number} showBack onBack={unconfirmed ? undefined : backToCounts} />
         <ConstrainedWidth fill style={styles.body}>
           <ScrollView
             style={styles.scroll}
@@ -298,51 +318,56 @@ export function ReceiveReturnScreen() {
               })}
             </View>
             {review.notes ? <Text style={styles.meta}>Notes: {review.notes}</Text> : null}
-            {mutation.error ? (
+            {unconfirmed ? (
+              <Text style={styles.error}>{RECEIPT_UNCONFIRMED_MESSAGE}</Text>
+            ) : mutation.error ? (
               <Text style={styles.error}>{getInventoryErrorMessage(mutation.error)}</Text>
             ) : null}
           </ScrollView>
 
           <View style={styles.footer}>
-            <View style={styles.footerRow}>
-              <View style={styles.footerButton}>
-                <ManagerActionButton
-                  label="Back to counts"
-                  variant="secondary"
-                  disabled={mutation.isPending}
-                  onPress={() => setReview(null)}
-                />
-              </View>
-              <View style={styles.footerButton}>
-                <ManagerActionButton
-                  label="Confirm receipt"
-                  loading={mutation.isPending}
-                  onPress={() =>
-                    mutation.mutate(
-                      {
-                        returnId: stockReturn.id,
-                        items: reviewItems.map((item) => ({
-                          stock_return_item_id: item.id,
-                          quantity_received: item.received,
-                        })),
-                        notes: review.notes?.trim() || null,
-                        idempotencyKey: requestKey.current,
+            <ActionButtonRow>
+              <ManagerActionButton
+                label="Back"
+                variant="secondary"
+                disabled={mutation.isPending || unconfirmed}
+                onPress={backToCounts}
+              />
+              <ManagerActionButton
+                label={unconfirmed ? 'Retry' : 'Confirm receipt'}
+                loading={mutation.isPending}
+                onPress={() =>
+                  mutation.mutate(
+                    {
+                      returnId: stockReturn.id,
+                      items: reviewItems.map((item) => ({
+                        stock_return_item_id: item.id,
+                        quantity_received: item.received,
+                      })),
+                      notes: review.notes?.trim() || null,
+                      idempotencyKey: requestKey.current,
+                    },
+                    {
+                      onSuccess: (finalStatus) => {
+                        setUnconfirmed(false);
+                        setReview(null);
+                        leaveGuard.allowLeave();
+                        router.replace('/manager/returns' as never);
+                        // worth a dialog: where the leftover went is not visible on the list
+                        alertNotice(
+                          'Return received',
+                          finalStatus === 'received_with_discrepancy'
+                            ? 'Counted with differences, so a discrepancy was opened. Leftover is recorded as waste, not restocked.'
+                            : 'Counted and recorded. Leftover is recorded as waste, not restocked.',
+                          'success',
+                        );
                       },
-                      {
-                        onSuccess: (finalStatus) => {
-                          setReview(null);
-                          router.replace('/manager/returns' as never);
-                          Alert.alert(
-                            'Return received',
-                            `Leftover is recorded as waste, not restocked. Status: ${finalStatus.replaceAll('_', ' ')}.`,
-                          );
-                        },
-                      },
-                    )
-                  }
-                />
-              </View>
-            </View>
+                      onError: (error) => setUnconfirmed(isUncertainWriteError(error)),
+                    },
+                  )
+                }
+              />
+            </ActionButtonRow>
           </View>
         </ConstrainedWidth>
       </Screen>
@@ -680,8 +705,6 @@ const styles = StyleSheet.create({
     borderTopColor: managerColors.cardBorder,
     backgroundColor: '#FFFFFF',
   },
-  footerRow: { flexDirection: 'row', gap: 10 },
-  footerButton: { flex: 1 },
   sectionTitle: {
     color: managerColors.subtext,
     fontFamily: 'Inter_600SemiBold',

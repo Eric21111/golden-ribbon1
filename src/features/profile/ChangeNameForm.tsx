@@ -6,6 +6,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { FormField } from '@/components/FormField';
 import { colors, spacing } from '@/constants/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -14,10 +15,15 @@ import { queryKeys } from '@/lib/queryKeys';
 import { getChangeNameErrorMessage } from '@/lib/errors';
 import { changeOwnName } from '@/services/accountService';
 import type { ProfileWithBranch } from '@/types/models';
+import type { SheetGuardState } from '@/hooks/useSheetGuard';
 
 type ChangeNameFormProps = {
   currentName: string;
+  /** The name was saved. When given, it is called at once (the sheet closes and confirms it). */
   onSuccess?: () => void;
+  /** In a sheet: what it holds (typed input, a save in flight), so every way of closing it can ask first (useSheetGuard). */
+  onGuardChange?: (state: SheetGuardState) => void;
+
   onCancel?: () => void;
   labelStyle?: StyleProp<TextStyle>;
   inputStyle?: StyleProp<TextStyle>;
@@ -33,6 +39,7 @@ type ChangeNameFormProps = {
 export function ChangeNameForm({
   currentName,
   onSuccess,
+  onGuardChange,
   onCancel,
   labelStyle,
   inputStyle,
@@ -54,10 +61,8 @@ export function ChangeNameForm({
   });
 
   useEffect(() => {
-    if (!success || !onSuccess) return undefined;
-    const timer = setTimeout(() => onSuccess(), 900);
-    return () => clearTimeout(timer);
-  }, [success, onSuccess]);
+    onGuardChange?.({ dirty: formState.isDirty, busy: formState.isSubmitting });
+  }, [onGuardChange, formState.isDirty, formState.isSubmitting]);
 
   const submit = async (values: ChangeNameValues) => {
     if (lock.current) return;
@@ -75,7 +80,8 @@ export function ChangeNameForm({
       }
       void queryClient.invalidateQueries({ queryKey: queryKeys.employees });
       reset({ full_name: fullName });
-      setSuccess('Name updated.');
+      if (onSuccess) onSuccess();
+      else setSuccess('Name updated.');
     } catch (error) {
       setError('root', { message: getChangeNameErrorMessage(error) });
     } finally {
@@ -111,48 +117,42 @@ export function ChangeNameForm({
         <Text style={[styles.error, errorStyle]}>{formState.errors.root.message}</Text>
       ) : null}
       {success ? <Text style={[styles.success, successStyle]}>{success}</Text> : null}
-      <View style={styles.actions}>
+      <ActionButtonRow gap={spacing.sm}>
         {onCancel ? (
-          <View style={styles.action}>
-            {renderCancelButton ? (
-              renderCancelButton({ disabled: formState.isSubmitting, onPress: onCancel })
-            ) : (
-              <AppButton
-                label="Cancel"
-                variant="secondary"
-                disabled={formState.isSubmitting}
-                onPress={onCancel}
-                labelStyle={buttonLabelStyle}
-              />
-            )}
-          </View>
-        ) : null}
-        <View style={styles.action}>
-          {renderSubmitButton ? (
-            renderSubmitButton({
-              loading: formState.isSubmitting,
-              disabled: formState.isSubmitting,
-              onPress: handleSubmit(submit),
-            })
+          renderCancelButton ? (
+            renderCancelButton({ disabled: formState.isSubmitting, onPress: onCancel })
           ) : (
             <AppButton
-              label="Save"
-              loading={formState.isSubmitting}
+              label="Cancel"
+              variant="secondary"
               disabled={formState.isSubmitting}
-              onPress={handleSubmit(submit)}
+              onPress={onCancel}
               labelStyle={buttonLabelStyle}
             />
-          )}
-        </View>
-      </View>
+          )
+        ) : null}
+        {renderSubmitButton ? (
+          renderSubmitButton({
+            loading: formState.isSubmitting,
+            disabled: formState.isSubmitting,
+            onPress: handleSubmit(submit),
+          })
+        ) : (
+          <AppButton
+            label="Save"
+            loading={formState.isSubmitting}
+            disabled={formState.isSubmitting}
+            onPress={handleSubmit(submit)}
+            labelStyle={buttonLabelStyle}
+          />
+        )}
+      </ActionButtonRow>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   form: { gap: 14, paddingBottom: 8 },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  action: { flex: 1 },
   error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
   success: { color: colors.success, fontSize: 14, lineHeight: 20, fontWeight: '700' },
 });

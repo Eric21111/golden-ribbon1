@@ -15,6 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConstrainedWidth } from '@/components/ConstrainedWidth';
 import { Screen } from '@/components/Screen';
 import { SignOutButton } from '@/components/SignOutButton';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { SummaryCard } from '@/components/dashboard/SummaryCard';
 import { ErrorState, LoadingState } from '@/components/dashboard/ManagerFeedback';
@@ -154,14 +155,12 @@ export default function PaymentScreen() {
         setPricesReady(true);
       } catch (error) {
         if (!cancelled) {
+          // never the raw server text: a known cause in plain words, otherwise one clear next step
           const mapped = getErrorMessage(error);
-          const raw = error instanceof Error ? error.message.trim() : '';
           setPriceError(
             mapped !== 'Something went wrong. Please try again.'
               ? mapped
-              : raw && raw.length < 240
-                ? raw
-                : 'Unable to refresh current product prices. Retry before confirming.',
+              : "Couldn't refresh prices. Retry before checking out.",
           );
           setPricesReady(false);
         }
@@ -392,15 +391,13 @@ export default function PaymentScreen() {
           </ScrollView>
 
           <View style={styles.footer}>
-            <View style={styles.footerButton}>
+            <ActionButtonRow>
               <ManagerActionButton
                 label="Back"
                 variant="secondary"
                 disabled={checkout.pending || awaitingRetry}
                 onPress={() => router.replace('/cashier/pos')}
               />
-            </View>
-            <View style={styles.footerButton}>
               <ManagerActionButton
                 label={awaitingRetry ? 'Retry' : 'Checkout'}
                 icon="card-outline"
@@ -408,7 +405,7 @@ export default function PaymentScreen() {
                 disabled={!canConfirm}
                 onPress={submit}
               />
-            </View>
+            </ActionButtonRow>
           </View>
         </View>
       </ConstrainedWidth>
@@ -432,14 +429,10 @@ export default function PaymentScreen() {
               />
             </View>
             {checkout.error ? <Text style={styles.cardLine}>{checkout.error}</Text> : null}
-            <View style={styles.confirmedAction}>
-              <View style={styles.confirmedButton}>
-                <ManagerActionButton label="View sale" variant="secondary" onPress={() => done(true)} />
-              </View>
-              <View style={styles.confirmedButton}>
-                <ManagerActionButton label="Done" onPress={() => done()} />
-              </View>
-            </View>
+            <ActionButtonRow style={styles.confirmedAction}>
+              <ManagerActionButton label="View sale" variant="secondary" onPress={() => done(true)} />
+              <ManagerActionButton label="Done" onPress={() => done()} />
+            </ActionButtonRow>
           </View>
         </View>
       </Modal>
@@ -463,10 +456,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
-    flexDirection: 'row',
-    gap: 10,
   },
-  footerButton: { flex: 1 },
   // Cash / GCash: two equal compact cards, the icon beside the name; the chosen one is outlined in blue with a check
   methodRow: { flexDirection: 'row', gap: 10 },
   methodCard: {
@@ -553,6 +543,5 @@ const styles = StyleSheet.create({
   cardLine: { fontFamily: 'Inter_500Medium', fontSize: 14, color: managerColors.subtext, textAlign: 'center' },
   cardLineMuted: { fontFamily: 'Inter_500Medium', fontSize: 13, color: managerColors.subtext, textAlign: 'center' },
   confirmedDetails: { alignSelf: 'stretch', marginTop: 4 },
-  confirmedAction: { alignSelf: 'stretch', flexDirection: 'row', gap: 10, marginTop: 8 },
-  confirmedButton: { flex: 1, minWidth: 0 },
+  confirmedAction: { marginTop: 8 },
 });

@@ -3,6 +3,7 @@ import Ionicons from '@react-native-vector-icons/ionicons';
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { SummaryCard } from '@/components/dashboard/SummaryCard';
 import { managerColors } from '@/components/dashboard/theme';
@@ -147,27 +148,23 @@ export function MainStockDetails({
           <Text style={styles.note}>Checking stock setup…</Text>
         ) : (
           <>
-            <View style={styles.actionRow}>
-              <View style={styles.actionButton}>
-                <ManagerActionButton
-                  label={action.label}
-                  variant="secondary"
-                  icon={action.kind === 'opening' ? 'create-outline' : 'paper-plane-outline'}
-                  disabled={action.kind === 'blocked'}
-                  onPress={action.kind === 'opening' ? onOpening : onSend}
-                />
-              </View>
+            <ActionButtonRow gap={8}>
+              <ManagerActionButton
+                label={action.label}
+                variant="secondary"
+                icon={action.kind === 'opening' ? 'create-outline' : 'paper-plane-outline'}
+                disabled={action.kind === 'blocked'}
+                onPress={action.kind === 'opening' ? onOpening : onSend}
+              />
               {canWaste ? (
-                <View style={styles.actionButton}>
-                  <ManagerActionButton
-                    label="Add to waste"
-                    variant="secondary"
-                    icon="trash-outline"
-                    onPress={onWaste}
-                  />
-                </View>
+                <ManagerActionButton
+                  label="Add to waste"
+                  variant="secondary"
+                  icon="trash-outline"
+                  onPress={onWaste}
+                />
               ) : null}
-            </View>
+            </ActionButtonRow>
             {action.hint ? <Text style={styles.note}>{action.hint}</Text> : null}
           </>
         )}
@@ -260,8 +257,6 @@ const styles = StyleSheet.create({
   label: { color: managerColors.subtext, fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 0.6 },
   note: { color: managerColors.subtext, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17 },
   actions: { gap: 8 },
-  actionRow: { flexDirection: 'row', gap: 8 },
-  actionButton: { flex: 1, minWidth: 0 },
   card: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,

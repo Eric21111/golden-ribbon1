@@ -132,7 +132,13 @@ assert.match(closeForm, /disabled=\{!canSubmit \|\| loading\}/);
 // --- Timeout retry uses identical remittance path + payload ---
 assert.match(dashboard, /lastFinalizeRef/);
 assert.match(dashboard, /Retry same remittance/);
-assert.match(dashboard, /isNetworkishError/);
+// whether the result is unknown is decided by the error code (isUncertainWriteError), never by words in the message: a gateway
+// error with no code may have saved the remittance, and a database timeout (57014) definitely did not
+assert.match(dashboard, /if \(isUncertainWriteError\(error\)\) \{\s*setAwaitingFinalizeRetry\(true\);/);
+assert.doesNotMatch(dashboard, /isNetworkishError/);
+assert.match(dashboard, /'Remittance not confirmed',[\s\S]{0,200}'warning',/, 'not confirmed is a warning, never "not saved"');
+// what was typed is kept on the device until the remittance is saved
+assert.match(dashboard, /clearCloseDraft\(/);
 assert.match(dashboard, /runFinalize\(attempt\)/);
 assert.match(dashboard, /path: 'legacy' \| 'pcs'|RemittancePath/);
 assert.match(dashboard, /attempt\.path === 'legacy'/);

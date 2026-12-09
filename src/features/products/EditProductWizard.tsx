@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { FormField } from '@/components/FormField';
 import { useSheetReveal, useSheetScrollToTop } from '@/components/BottomSheet';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { managerColors } from '@/components/dashboard/theme';
 
@@ -773,31 +774,27 @@ export function EditProductWizard({
 
       {(step === 3 || inventoryOnly) && error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <View style={styles.buttonRow}>
+      <ActionButtonRow>
         {step > 1 ? (
-          <View style={styles.buttonCol}>
-            <ManagerActionButton
-              label="Back"
-              variant="secondary"
-              disabled={loading}
-              onPress={() => setStep((current) => (current === 3 ? (simpleFlow ? 1 : 2) : 1))}
-            />
-          </View>
+          <ManagerActionButton
+            label="Back"
+            variant="secondary"
+            disabled={loading}
+            onPress={() => setStep((current) => (current === 3 ? (simpleFlow ? 1 : 2) : 1))}
+          />
         ) : null}
-        <View style={styles.buttonCol}>
-          {step === 1 ? (
-            inventoryOnly ? (
-              <ManagerActionButton label="Save changes" loading={loading} onPress={submit} />
-            ) : (
-              <ManagerActionButton label="Next" onPress={goToStep2} />
-            )
-          ) : step === 2 ? (
-            <ManagerActionButton label="Next: Pricing" onPress={goToStep3} />
-          ) : (
+        {step === 1 ? (
+          inventoryOnly ? (
             <ManagerActionButton label="Save changes" loading={loading} onPress={submit} />
-          )}
-        </View>
-      </View>
+          ) : (
+            <ManagerActionButton label="Next" onPress={goToStep2} />
+          )
+        ) : step === 2 ? (
+          <ManagerActionButton label="Next: Pricing" onPress={goToStep3} />
+        ) : (
+          <ManagerActionButton label="Save changes" loading={loading} onPress={submit} />
+        )}
+      </ActionButtonRow>
     </View>
   );
 }
@@ -844,8 +841,6 @@ const styles = StyleSheet.create({
   fieldInput: { fontFamily: 'Inter_400Regular' },
   fieldError: { fontFamily: 'Inter_500Medium' },
   pressed: { opacity: 0.7 },
-  buttonRow: { flexDirection: 'row', gap: 10 },
-  buttonCol: { flex: 1 },
   indicatorWrap: { gap: 8, alignItems: 'center' },
   indicatorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   indicatorSegment: { flexDirection: 'row', alignItems: 'center' },

@@ -115,7 +115,7 @@ export function ReadNoticesScreen() {
                   'Delete selected notifications?',
                   `Permanently delete ${selected.length} read ${selected.length === 1 ? 'notification' : 'notifications'}?`,
                   () => remove.mutate(selected),
-                  { confirm: 'Delete selected', tone: 'danger' },
+                  { confirm: 'Delete', tone: 'danger' },
                 )
               }
             />

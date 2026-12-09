@@ -33,19 +33,52 @@ export function isOutOfStock(item: InventoryItem): boolean {
   return item.quantity_on_hand <= 0;
 }
 
-/** Default: in-stock only. Search: matches name, SKU or category, including OOS, with OOS sorted last. */
-export function filterPosInventory(items: InventoryItem[], search: string): InventoryItem[] {
+/**
+ * POS list: cannot be sold right now. The product itself is out, or every one of its options is out or unavailable.
+ * Follows the server's sellable quantity, not the cart, so rows do not change as the cart fills.
+ */
+export function isPosItemOutOfStock(item: InventoryItem): boolean {
+  if (isOutOfStock(item)) return true;
+  const options = item.variants ?? [];
+  return options.length > 0 && options.every((variant) => variant.unavailable === true || variant.sellable_quantity === 0);
+}
+
+/** The POS stock filter (funnel button). "In stock" is the default. */
+export type PosStockFilter = 'in_stock' | 'out' | 'all';
+export const POS_STOCK_FILTER_OPTIONS: Array<{ label: string; value: PosStockFilter }> = [
+  { label: 'In stock', value: 'in_stock' },
+  { label: 'Out of stock', value: 'out' },
+  { label: 'All products', value: 'all' },
+];
+
+/**
+ * The stock filter means the same with or without a search. In stock (default): in-stock only. Out of stock: only those.
+ * All products: both. Search matches name, SKU or category inside the chosen filter. Out of stock always sorts last.
+ * (While searching "In stock", the screen says how many out-of-stock matches the filter hides: hiddenOutOfStockMatches.)
+ */
+export function filterPosInventory(items: InventoryItem[], search: string, stock: PosStockFilter = 'in_stock'): InventoryItem[] {
   const term = search.trim().toLowerCase();
-  const matched = term
-    ? items.filter((item) => productSearchText(item.product).includes(term))
-    : items.filter((item) => !isOutOfStock(item));
+  const matched = items.filter((item) => {
+    if (term && !productSearchText(item.product).includes(term)) return false;
+    const out = isPosItemOutOfStock(item);
+    if (stock === 'out') return out;
+    if (stock === 'in_stock') return !out;
+    return true;
+  });
 
   return [...matched].sort((a, b) => {
-    const aOut = isOutOfStock(a) ? 1 : 0;
-    const bOut = isOutOfStock(b) ? 1 : 0;
+    const aOut = isPosItemOutOfStock(a) ? 1 : 0;
+    const bOut = isPosItemOutOfStock(b) ? 1 : 0;
     if (aOut !== bOut) return aOut - bOut;
     return a.product.name.localeCompare(b.product.name);
   });
+}
+
+/** How many out-of-stock products match a search that the "In stock" filter is hiding (0 with no search). */
+export function hiddenOutOfStockMatches(items: InventoryItem[], search: string): number {
+  const term = search.trim().toLowerCase();
+  if (!term) return 0;
+  return items.filter((item) => isPosItemOutOfStock(item) && productSearchText(item.product).includes(term)).length;
 }
 
 export function outOfStockProductNames(items: InventoryItem[]): string[] {

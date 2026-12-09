@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { QuantityListScreen, type QuantityRow } from '@/features/stock/QuantityListScreen';
 import { QuantityDoneScreen, QuantityReviewScreen, type ReviewLine } from '@/features/stock/QuantityReviewScreens';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { getErrorMessage, getInventoryErrorMessage } from '@/lib/errors';
 import { makeIdempotencyKey } from '@/lib/format';
 import { listCashierProductCategories } from '@/services/inventoryService';
@@ -75,6 +76,16 @@ export default function CreateReturnScreen() {
     ];
   });
 
+  // A saved request (sent, result not known) stays in useReturnStore across app restarts, so leaving never loses it; only
+  // quantities typed and not yet sent need the Discard question. A review goes back to the list first.
+  const savedId = saved?.id;
+  const savedPending = Boolean(saved?.request) && !savedId;
+  const { allowLeave } = useLeaveGuard({
+    review: { active: reviewing && !savedPending && !savedId, back: () => { setError(''); setReviewing(false); } },
+    dirty: !savedId && !savedPending && (entered.length > 0 || notes.trim() !== ''),
+    busy,
+  });
+
   async function confirm() {
     if (lock.current || !user) return;
     lock.current = true;
@@ -141,8 +152,17 @@ export default function CreateReturnScreen() {
         quantityCaption="returned"
         doneLabel="Back to home"
         onDone={() => {
+          // back to the dashboard that opened this screen (never a second dashboard on top of it)
+          allowLeave();
           useReturnStore.getState().clear(user);
-          router.replace('/cashier/dashboard');
+          router.dismissTo('/cashier/dashboard');
+        }}
+        // the header back finishes the same way, so the submitted return is not shown again next time
+        onHeaderBack={() => {
+          // back to the dashboard that opened this screen (never a second dashboard on top of it)
+          allowLeave();
+          useReturnStore.getState().clear(user);
+          router.dismissTo('/cashier/dashboard');
         }}
       />
     );
@@ -176,6 +196,10 @@ export default function CreateReturnScreen() {
         lockedNote={savedRequest ? 'Saved. Retry to check the result. Stock is never deducted twice.' : null}
         canEdit={!savedRequest}
         onBack={() => {
+          setError('');
+          setReviewing(false);
+        }}
+        onHeaderBack={savedRequest ? undefined : () => {
           setError('');
           setReviewing(false);
         }}

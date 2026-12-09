@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { supabase } from '@/lib/supabase';
-import { Alert } from 'react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getEggHalfUnitCutoverAt } from '@/services/stockUnitCutoverService';
@@ -27,6 +26,7 @@ import {
 } from '@/features/reports/reportDisplay';
 import { useClientPagination } from '@/hooks/useClientPagination';
 import { useShiftCloseReportDetail } from '@/hooks/useShifts';
+import { alertNotice } from '@/lib/confirmAction';
 import { getErrorMessage } from '@/lib/errors';
 import { formatMoney } from '@/lib/format';
 import type { ShiftCloseReportProduct, ShiftProductReconResult } from '@/types/models';
@@ -165,7 +165,7 @@ export function ShiftRemittanceDetailScreen() {
       if (error) throw error;
       router.push({ pathname: '/manager/returns/[id]', params: { id: data.id } });
     } catch (error) {
-      Alert.alert('Unable to open return', getErrorMessage(error));
+      alertNotice("Can't open return", getErrorMessage(error), 'danger');
     }
   }
   const params = useLocalSearchParams<{ id: string | string[] }>();

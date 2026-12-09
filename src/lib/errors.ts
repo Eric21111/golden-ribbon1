@@ -77,8 +77,29 @@ export function getErrorMessage(error: unknown): string {
   }
   if (message.includes('invalid_product_price')) return 'Price must be a valid non-negative amount.';
   if (message.includes('invalid_branch')) return 'That selling branch is missing or inactive.';
+  if (isSessionExpired(message)) return SESSION_EXPIRED_MESSAGE;
   if (isNetworkError(message)) return 'Unable to connect. Check your internet connection and try again.';
   return 'Something went wrong. Please try again.';
+}
+
+/** Same words on every screen (the inventory message used to mention transfers on waste, returns and discrepancies too). */
+export const SESSION_EXPIRED_MESSAGE = 'Your session expired. Sign in again to continue.';
+
+function isSessionExpired(message: string): boolean {
+  return message.includes('jwt expired') || message.includes('invalid jwt') || message.includes('not authenticated') || message.includes('sign in required');
+}
+
+/**
+ * A write whose result is NOT known: the request may or may not have been applied (no connection, a timeout, the app stopped
+ * waiting). A definite answer from the server always carries an error code (P0001, 22023, 40001, 42501, …); a failed or
+ * unanswered request does not. Retry such a write with the SAME idempotency key and payload, never a new one.
+ */
+export function isUncertainWriteError(error: unknown): boolean {
+  const code = typeof error === 'object' && error && 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
+  // A database (SQLSTATE: five characters) or PostgREST (PGRST…) code is a definite answer, whatever the words say: e.g. 57014
+  // "canceling statement due to statement timeout" was rolled back, so nothing was applied. A transport code such as
+  // ECONNRESET or ABORT_ERR is not an answer. Only the code decides, never a word in the message.
+  return !(/^[0-9A-Z]{5}$/.test(code) || /^PGRST\d+$/.test(code));
 }
 
 function stockUseValidationMessage(error: unknown): string | null {
@@ -187,8 +208,11 @@ export function getAuthErrorMessage(error: unknown): string {
   if (message.includes('email not confirmed')) {
     return 'This account has not been confirmed yet.';
   }
-  if (message.includes('inactive account') || message.includes('profile is inactive')) {
+  if (message.includes('inactive account') || message.includes('profile is inactive') || message.includes('user is banned')) {
     return 'This account is inactive. Contact the owner.';
+  }
+  if (message.includes('rate limit') || message.includes('too many requests')) {
+    return 'Too many sign-in attempts. Wait a minute, then try again.';
   }
   if (isNetworkError(message)) {
     return 'Unable to connect. Check your internet connection and try again.';
@@ -448,7 +472,7 @@ export function getInventoryErrorMessage(error: unknown): string {
     message.includes('not authenticated') ||
     message.includes('sign in required')
   ) {
-    return 'Your session expired. Sign in again, then confirm the transfer.';
+    return SESSION_EXPIRED_MESSAGE;
   }
   if (
     message.includes('schema cache') ||

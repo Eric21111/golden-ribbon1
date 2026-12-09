@@ -4,7 +4,8 @@ import { PGlite } from '@electric-sql/pglite';
 
 const managerCreate = readFileSync('app/(manager)/manager/returns/create.tsx', 'utf8');
 assert.doesNotMatch(managerCreate, /createReturn\(/);
-assert.match(managerCreate, /Cashiers create leftover returns/);
+// eedaf55 made the wording the same everywhere: "Stock returns are created by Cashiers"
+assert.match(managerCreate, /Stock returns are created by Cashiers\./);
 
 const inventory = readFileSync('app/(manager)/manager/inventory/index.tsx', 'utf8');
 assert.doesNotMatch(inventory, /Create return/);
@@ -14,11 +15,12 @@ assert.match(inventory, /\/manager\/returns/);
 
 const hub = readFileSync('src/features/returns/ReturnScreens.tsx', 'utf8');
 assert.doesNotMatch(hub, /label: 'Create return'/);
-assert.match(hub, /Leftover returns are created by cashiers/);
+assert.match(hub, /Stock returns are created by Cashiers at End Shift\./);
 
 const receiveUi = readFileSync('src/features/returns/ReceiveReturnScreen.tsx', 'utf8');
 assert.doesNotMatch(receiveUi, /Main branch inventory was updated/);
-assert.match(receiveUi, /does not restock Main/);
+assert.match(receiveUi, /does not restock the Main Branch/);
+assert.match(receiveUi, /Leftover is recorded as waste, not restocked\./);
 
 const db = new PGlite();
 await db.exec(`

@@ -95,7 +95,7 @@ export function ReturnDetailsBody({ returnId }: ReturnDetailsBodyProps) {
 
       {canReceive ? (
         <AppButton
-          label="Count & receive return"
+          label="Count & receive"
           onPress={() =>
             router.push({ pathname: '/manager/returns/receive/[id]', params: { id: row.id } })
           }

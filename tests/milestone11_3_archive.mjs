@@ -158,7 +158,7 @@ assert.match(readFileSync('src/types/models.ts', 'utf8'), /ARCHIVE_EXPORT_FORMAT
 const archiveSource = ['DataArchiveScreen', 'OldSalesDetailsScreen', 'ReadNoticesScreen'].map((name) => readFileSync(`src/features/archive/${name}.tsx`, 'utf8')).join('\n');
 assert.match(archiveSource, /Export → Save Copy → Verify → Confirm Cleanup/);
 assert.match(archiveSource, /Related shifts \(kept\)/);
-assert.match(archiveSource, /Delete archived sales details/);
+assert.match(archiveSource, /label="Delete sales details"/); // the step above says it removes the archived sales details
 assert.match(archiveSource, /Read notifications/);
 assert.match(archiveSource, /backupSavedAcknowledged/);
 assert.match(archiveSource, /I saved the backup files/);

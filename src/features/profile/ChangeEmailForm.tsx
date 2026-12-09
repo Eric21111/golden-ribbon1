@@ -8,6 +8,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { FormField } from '@/components/FormField';
 import { managerColors } from '@/components/dashboard/theme';
 import { colors, spacing } from '@/constants/theme';
@@ -16,14 +17,18 @@ import { currentPinStepSchema } from '@/features/profile/changePasswordSchema';
 import { StepIndicator } from '@/features/profile/StepIndicator';
 import { getChangeEmailErrorMessage, getChangePasswordErrorMessage } from '@/lib/errors';
 import { changeOwnEmail, verifyOwnPassword, type ChangeOwnEmailResult } from '@/services/accountService';
+import type { SheetGuardState } from '@/hooks/useSheetGuard';
 
 type ButtonRenderArgs = { loading?: boolean; disabled: boolean; onPress: () => void; label: string };
 
 type ChangeEmailFormProps = {
   currentEmail: string;
   onSuccess?: (result: ChangeOwnEmailResult) => void;
-  /** Called about a second after the success message is shown (the sheet closes). */
+  /** In a sheet: called right after onSuccess (the sheet closes and the page says what happened); no message is shown inside. */
   onDone?: () => void;
+  /** In a sheet: what it holds (typed input, a save in flight), so every way of closing it can ask first (useSheetGuard). */
+  onGuardChange?: (state: SheetGuardState) => void;
+
   onCancel?: () => void;
   labelStyle?: StyleProp<TextStyle>;
   errorStyle?: StyleProp<TextStyle>;
@@ -43,6 +48,7 @@ export function ChangeEmailForm({
   currentEmail,
   onSuccess,
   onDone,
+  onGuardChange,
   onCancel,
   labelStyle,
   errorStyle,
@@ -65,12 +71,6 @@ export function ChangeEmailForm({
     resolver: zodResolver(schema),
     defaultValues: { current_password: '', new_email: '', confirm_email: '' },
   });
-
-  useEffect(() => {
-    if (!success || !onDone) return;
-    const timer = setTimeout(() => onDone(), 900);
-    return () => clearTimeout(timer);
-  }, [success, onDone]);
 
   const continueFromCurrent = async () => {
     if (lock.current) return;
@@ -103,6 +103,11 @@ export function ChangeEmailForm({
     setSuccess('');
     try {
       const result = await changeOwnEmail(values.current_password, values.new_email);
+      if (onDone) {
+        onSuccess?.(result);
+        onDone();
+        return;
+      }
       reset({ current_password: '', new_email: '', confirm_email: '' });
       setSuccess(
         result.confirmed
@@ -131,6 +136,10 @@ export function ChangeEmailForm({
   });
 
   const busy = verifying || formState.isSubmitting || Boolean(success);
+  const dirty = !success && (formState.isDirty || step === 2);
+  useEffect(() => {
+    onGuardChange?.({ dirty, busy });
+  }, [onGuardChange, dirty, busy]);
   useEffect(() => {
     if (step === 2 && !busy && focusNewEmail.current) {
       emailRef.current?.focus();
@@ -251,24 +260,20 @@ export function ChangeEmailForm({
       {formState.errors.root?.message ? <Text style={[styles.error, errorStyle]}>{formState.errors.root.message}</Text> : null}
       {success ? <Text style={[styles.success, successStyle]}>{success}</Text> : null}
 
-      <View style={styles.actions}>
+      <ActionButtonRow gap={spacing.sm}>
         {onCancel || step === 2 ? (
-          <View style={styles.action}>
-            {renderCancelButton ? (
-              renderCancelButton({ disabled: busy, onPress: onSecondary, label: secondaryLabel })
-            ) : (
-              <AppButton label={secondaryLabel} variant="secondary" disabled={busy} onPress={onSecondary} labelStyle={buttonLabelStyle} />
-            )}
-          </View>
-        ) : null}
-        <View style={styles.action}>
-          {renderSubmitButton ? (
-            renderSubmitButton({ loading: verifying || formState.isSubmitting, disabled: busy, onPress: onPrimary, label: primaryLabel })
+          renderCancelButton ? (
+            renderCancelButton({ disabled: busy, onPress: onSecondary, label: secondaryLabel })
           ) : (
-            <AppButton label={primaryLabel} loading={verifying || formState.isSubmitting} disabled={busy} onPress={onPrimary} labelStyle={buttonLabelStyle} />
-          )}
-        </View>
-      </View>
+            <AppButton label={secondaryLabel} variant="secondary" disabled={busy} onPress={onSecondary} labelStyle={buttonLabelStyle} />
+          )
+        ) : null}
+        {renderSubmitButton ? (
+          renderSubmitButton({ loading: verifying || formState.isSubmitting, disabled: busy, onPress: onPrimary, label: primaryLabel })
+        ) : (
+          <AppButton label={primaryLabel} loading={verifying || formState.isSubmitting} disabled={busy} onPress={onPrimary} labelStyle={buttonLabelStyle} />
+        )}
+      </ActionButtonRow>
     </View>
   );
 }
@@ -291,8 +296,6 @@ const styles = StyleSheet.create({
     backgroundColor: managerColors.cardSurface,
   },
   readOnlyValue: { flex: 1, minWidth: 0, color: managerColors.subtext, fontFamily: 'Inter_500Medium', fontSize: 15 },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  action: { flex: 1, minWidth: 0 },
   error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
   success: { color: colors.success, fontSize: 14, lineHeight: 20, fontWeight: '700' },
 });

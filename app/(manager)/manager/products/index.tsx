@@ -16,7 +16,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/dashboard/Man
 import { ManagerScreenHeader } from '@/components/dashboard/ManagerScreenHeader';
 import { SearchInput } from '@/components/dashboard/SearchInput';
 import { managerColors } from '@/components/dashboard/theme';
-import { MoreIconButton, SortIconButton } from '@/components/dashboard/ToolbarIconButtons';
+import { ArchivedIconButton, SortIconButton } from '@/components/dashboard/ToolbarIconButtons';
 import { MainBranchGuard } from '@/features/auth/MainBranchGuard';
 import {
   CreateProductWizard,
@@ -59,6 +59,7 @@ import {
   useUpdateInventoryProduct,
 } from '@/hooks/useProducts';
 import { getErrorMessage, getProductErrorMessage, getRetentionActionMessage } from '@/lib/errors';
+import { showToast } from '@/lib/toast';
 import { alertNotice, confirmAction } from '@/lib/confirmAction';
 import { endSubmit, tryBeginSubmit } from '@/lib/submitLock';
 import { DISCARD_DIALOG, decideClose } from '@/features/products/wizardGuards';
@@ -114,12 +115,9 @@ export default function ManagerProductListScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEditSubmitting, setIsEditSubmitting] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
-  // The ⋯ in the header: Archived Products and Branch catalogs.
-  const [moreOpen, setMoreOpen] = useState(false);
   // The product whose ⋯ menu (Edit / Archive) is open on the list.
   const [actionProduct, setActionProduct] = useState<Product | null>(null);
   const [modeError, setModeError] = useState('');
-  const [createNotice, setCreateNotice] = useState('');
   const client = useQueryClient();
   const submittingRef = useRef(false);
   const editSubmittingRef = useRef(false);
@@ -236,19 +234,20 @@ export default function ManagerProductListScreen() {
         });
     void save
       .then(async (product) => {
-        let notice = '';
+        // the product exists; these settings are saved one by one after it and can fail on their own
+        const notSaved: string[] = [];
         if (values.isNonReturnable) {
           try {
             await setProductNonReturnable(product.id, true);
           } catch {
-            notice = 'Created. Keep Unsold Stock at Branch was not saved. Edit the product to retry.';
+            notSaved.push('Keep Unsold Stock at Branch');
           }
         }
         if (values.productCategory !== 'unset') {
           try {
             await setProductCategory(product.id, values.productCategory);
           } catch {
-            notice = 'Created. Category was not saved, so it may not show under Drinks.';
+            notSaved.push('Category (so it may not show under Drinks)');
           }
         }
         let active = product.is_active;
@@ -257,12 +256,19 @@ export default function ManagerProductListScreen() {
             const updated = await setProductStatus(product.id, values.isActive);
             active = updated.is_active;
           } catch {
-            notice = notice
-              ? `${notice} Enable Product was not saved.`
-              : 'Created. Enable Product was not saved, so it stays disabled.';
+            notSaved.push('Enable Product (so it stays disabled)');
           }
         }
-        setCreateNotice(notice);
+        if (notSaved.length > 0) {
+          // easy to miss as a line of text: the product looks done but is not set up as chosen
+          alertNotice(
+            "Product created, but some settings weren't saved",
+            [`${values.name.trim()} was created. Not saved:`, ...notSaved.map((item) => `- ${item}`), 'Open the product and save it again.'].join('\n'),
+            'warning',
+          );
+        } else {
+          showToast(`Product created · ${values.name.trim()}`);
+        }
         setFilters({ ...DEFAULT_PRODUCT_FILTERS, status: active ? 'all' : 'inactive' });
         setSearch('');
         await client.invalidateQueries({ queryKey: ['products'] });
@@ -322,6 +328,7 @@ export default function ManagerProductListScreen() {
         });
     void save
       .then(async () => {
+        let categoryFailed = false;
         if (values.sellInPos && !wasSellable) {
           await setProductSellInPos(productId, true);
         }
@@ -332,11 +339,20 @@ export default function ManagerProductListScreen() {
           try {
             await setProductCategory(productId, values.productCategory);
           } catch {
-            setCreateNotice('Saved. Category was not saved, so it may not show under Drinks.');
+            categoryFailed = true;
           }
         }
         editDirtyRef.current = false;
         setEditProduct(null);
+        if (categoryFailed) {
+          alertNotice(
+            "Saved, but the category wasn't saved",
+            `${values.name.trim()}: the Category was not saved, so it may not show under Drinks. Open the product and save it again.`,
+            'warning',
+          );
+        } else {
+          showToast(`Product saved · ${values.name.trim()}`);
+        }
       })
       .catch((error: unknown) => setModeError(getProductErrorMessage(error)))
       .finally(() => {
@@ -373,14 +389,13 @@ export default function ManagerProductListScreen() {
       () => {
         if (!tryBeginSubmit(archiveSubmittingRef)) return;
         setIsArchiving(true);
-        setCreateNotice('');
         void archiveMutation
           .mutateAsync(product.id)
           .then(() => {
-            alertNotice('Product archived', `${product.name} was archived. Open Archived Products to restore or delete it.`, 'success');
+            showToast(`${product.name} archived · restore it from Archived Products`);
           })
           .catch((error: unknown) =>
-            alertNotice('Can’t archive product', `${product.name} was not archived. ${getRetentionActionMessage(error)}`, 'warning'),
+            alertNotice("Can't archive product", `${product.name} was not archived. ${getRetentionActionMessage(error)}`, 'danger'),
           )
           .finally(() => {
             endSubmit(archiveSubmittingRef);
@@ -412,7 +427,7 @@ export default function ManagerProductListScreen() {
       <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screenContent}>
         <ManagerScreenHeader
           title="Products"
-          right={<MoreIconButton label="More product options" hint="Opens Archived Products and Branch catalogs" onPress={() => setMoreOpen(true)} />}
+          right={<ArchivedIconButton onPress={() => router.push('/manager/products/archived' as never)} />}
         />
 
         <ConstrainedWidth style={styles.column}>
@@ -443,7 +458,6 @@ export default function ManagerProductListScreen() {
               onChange={setFilters}
               onClearAll={clearAll}
             />
-            {createNotice ? <Text style={styles.createNotice}>{createNotice}</Text> : null}
           </View>
 
           {query.error ? (
@@ -670,34 +684,6 @@ export default function ManagerProductListScreen() {
           </View>
         </BottomSheet>
 
-        <BottomSheet visible={moreOpen} title="Products" onClose={() => setMoreOpen(false)}>
-          <View style={styles.sortList}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setMoreOpen(false);
-                router.push('/manager/products/archived' as never);
-              }}
-              style={({ pressed }) => [styles.sortRow, pressed && styles.pressed]}
-            >
-              <Ionicons name="archive-outline" size={20} color={managerColors.ink} />
-              <Text style={styles.sortRowLabel}>Archived Products</Text>
-              <Ionicons name="chevron-forward" size={18} color={managerColors.subtext} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setMoreOpen(false);
-                router.push('/manager/catalog' as never);
-              }}
-              style={({ pressed }) => [styles.sortRow, pressed && styles.pressed]}
-            >
-              <Ionicons name="pricetags-outline" size={20} color={managerColors.ink} />
-              <Text style={styles.sortRowLabel}>Branch catalogs</Text>
-              <Ionicons name="chevron-forward" size={18} color={managerColors.subtext} />
-            </Pressable>
-          </View>
-        </BottomSheet>
 
         <BottomSheet visible={actionProduct != null} title={actionProduct?.name ?? 'Product'} onClose={() => setActionProduct(null)}>
           <View style={styles.sortList}>
@@ -739,7 +725,6 @@ const styles = StyleSheet.create({
   screenContent: { flexGrow: 1, padding: 0, gap: 0 },
   column: { flex: 1, paddingHorizontal: COLUMN_PADDING, paddingTop: 16 },
   filters: { gap: 12, marginBottom: 14 },
-  createNotice: { color: '#92400E', fontFamily: 'Inter_500Medium', fontSize: 13, lineHeight: 18 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   searchField: { flex: 1 },
   // One small fact (icon + words). Facts wrap onto the next line as whole items, never in the middle of a phrase.

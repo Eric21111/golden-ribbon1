@@ -93,7 +93,7 @@ const names = (list) => list.map((p) => p.name);
   assert.ok(inventory.includes("if (row.type === 'header') return <CategoryGroupHeading title={row.title} count={row.count} />;"));
 
   const pos = read('app/(cashier)/cashier/pos.tsx');
-  assert.ok(pos.includes('groupByCategory(filterPosInventory(limitedInventory.filter((item) => matchesListFilters(item.product, listFilters)), search), (item) => item.product)'), 'POS: the in-stock / search order, then the grouping');
+  assert.ok(pos.includes('groupByCategory(filterPosInventory(limitedInventory.filter((item) => matchesListFilters(item.product, listFilters)), search, stockFilter), (item) => item.product)'), 'POS: the in-stock / search order, then the grouping');
   assert.ok(pos.includes("buildListRows(pagination.pageItems, groupSizes, listFilters.category === 'all', (item) => item.product)"));
   assert.match(pos, /data=\{listRows\}\n\s+keyExtractor=\{\(row\) => row\.key\}/);
   assert.ok(pos.includes("if (row.type === 'header') return <CategoryGroupHeading title={row.title} count={row.count} />;"));

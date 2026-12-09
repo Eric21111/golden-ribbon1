@@ -1,11 +1,13 @@
 import Ionicons from '@react-native-vector-icons/ionicons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useImperativeHandle, useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { FormField } from '@/components/FormField';
 import { SwitchField } from '@/components/SwitchField';
+import { confirmAction } from '@/lib/confirmAction';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { managerColors } from '@/components/dashboard/theme';
 import { branchSchema, type BranchFormValues } from './branchSchema';
@@ -35,6 +37,8 @@ interface BranchFormProps {
   onCancel?: () => void;
   ref?: Ref<BranchFormHandle>;
   onSubmit: (values: BranchFormValues) => void | Promise<unknown>;
+  /** Reports whether something was typed, so the sheet can ask before closing and losing it. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function BranchForm({
@@ -50,6 +54,7 @@ export function BranchForm({
   onCancel,
   ref,
   onSubmit,
+  onDirtyChange,
 }: BranchFormProps) {
   const { control, handleSubmit, watch, formState } = useForm<BranchFormValues>({
     resolver: zodResolver(branchSchema),
@@ -63,6 +68,9 @@ export function BranchForm({
     },
   });
   const isMainBranch = watch('is_main_branch');
+  useEffect(() => {
+    onDirtyChange?.(formState.isDirty);
+  }, [formState.isDirty, onDirtyChange]);
   const [blocked, setBlocked] = useState<'invalid' | 'failed' | null>(null);
 
   const send = (values: BranchFormValues) =>
@@ -96,7 +104,7 @@ export function BranchForm({
   const status = loading
     ? { icon: 'sync-outline' as const, text: 'Saving…', color: managerColors.subtext }
     : blocked
-      ? { icon: 'alert-circle-outline' as const, text: blocked === 'invalid' ? 'Not saved. Fix the highlighted fields, or close again to discard.' : 'Not saved. Try closing again, or close twice to discard.', color: '#B91C1C' }
+      ? { icon: 'alert-circle-outline' as const, text: blocked === 'invalid' ? 'Not saved. Fix the highlighted fields, or close again to discard your changes.' : 'Not saved (no connection or the server refused it). Close again to discard your changes.', color: '#B91C1C' }
       : null; // nothing to say when idle or while editing: the changes are saved when the sheet closes
 
   return (
@@ -182,7 +190,19 @@ export function BranchForm({
               label="Active"
               description="Inactive branches remain available for historical records."
               value={field.value}
-              onValueChange={field.onChange}
+              // turning a branch off stops its selling: ask first (turning it back on does not need a question)
+              onValueChange={(next) => {
+                if (next) {
+                  field.onChange(true);
+                  return;
+                }
+                confirmAction(
+                  'Deactivate branch?',
+                  `${watch('name')?.trim() || 'This branch'} will stop selling until it is turned on again. Its records are kept.`,
+                  () => field.onChange(false),
+                  { cancel: 'Cancel', confirm: 'Deactivate', tone: 'danger' },
+                );
+              }}
               labelStyle={styles.fieldLabel}
               descriptionStyle={styles.switchDescription}
               activeTrackColor={managerColors.royalBlue}
@@ -202,16 +222,12 @@ export function BranchForm({
         />
       ) : null}
       {autoSave ? null : (
-        <View style={styles.actions}>
+        <ActionButtonRow>
           {onCancel ? (
-            <View style={styles.action}>
-              <ManagerActionButton label="Cancel" variant="secondary" disabled={loading} onPress={onCancel} />
-            </View>
+            <ManagerActionButton label="Cancel" variant="secondary" disabled={loading} onPress={onCancel} />
           ) : null}
-          <View style={styles.action}>
-            <ManagerActionButton label={submitLabel} loading={loading} onPress={handleSubmit((values) => void send(values))} />
-          </View>
-        </View>
+          <ManagerActionButton label={submitLabel} loading={loading} onPress={handleSubmit((values) => void send(values))} />
+        </ActionButtonRow>
       )}
     </View>
   );
@@ -230,8 +246,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   error: { color: '#B91C1C', fontFamily: 'Inter_500Medium', fontSize: 14, lineHeight: 20 },
-  actions: { flexDirection: 'row', gap: 10 },
-  action: { flex: 1 },
   fieldLabel: { fontFamily: 'Inter_600SemiBold', color: managerColors.ink },
   fieldInput: { fontFamily: 'Inter_400Regular' },
   fieldError: { fontFamily: 'Inter_500Medium' },

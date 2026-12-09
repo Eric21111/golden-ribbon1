@@ -146,12 +146,12 @@ assert.match(account, /Waiting for verification/);
 // Change email is a popup (ChangeEmailForm in a BottomSheet), gated by canChangeOwnEmail,
 // not a separate routed screen — the standalone route + EmailChangeGuard were removed.
 assert.match(account, /ChangeEmailForm/);
-assert.match(account, /emailOpen/);
+assert.match(account, /const emailSheet = useSheetGuard\(\);/);
 
 const managerAccount = readFileSync('app/(manager)/manager/profile.tsx', 'utf8');
 assert.match(managerAccount, /canChangeOwnEmail/);
 assert.match(managerAccount, /ChangeEmailForm/);
-assert.match(managerAccount, /emailOpen/);
+assert.match(managerAccount, /const emailSheet = useSheetGuard\(\);/);
 
 assert.equal(existsSync('app/(owner)/owner/change-email.tsx'), false);
 assert.equal(existsSync('app/(manager)/manager/change-email.tsx'), false);

@@ -4,6 +4,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { ConstrainedWidth } from '@/components/ConstrainedWidth';
 import { Screen } from '@/components/Screen';
 import { ListRowCard } from '@/components/dashboard/ListRowCard';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/dashboard/ManagerFeedback';
 import { ManagerScreenHeader } from '@/components/dashboard/ManagerScreenHeader';
@@ -11,9 +12,10 @@ import { SearchInput } from '@/components/dashboard/SearchInput';
 import { managerColors } from '@/components/dashboard/theme';
 import { MainBranchGuard } from '@/features/auth/MainBranchGuard';
 import { useDeleteArchivedProduct, useRestoreProduct, useArchivedProducts } from '@/hooks/useProducts';
-import { confirmAction } from '@/lib/confirmAction';
+import { alertNotice, confirmAction } from '@/lib/confirmAction';
 import { getErrorMessage, getRetentionActionMessage } from '@/lib/errors';
 import { formatDateShort } from '@/lib/format';
+import { showToast } from '@/lib/toast';
 import { tryBeginSubmit, endSubmit } from '@/lib/submitLock';
 import type { Product } from '@/types/models';
 
@@ -21,8 +23,6 @@ type PendingAction = { id: string; kind: 'restore' | 'delete' } | null;
 
 export default function ArchivedProductsScreen() {
   const [search, setSearch] = useState('');
-  const [notice, setNotice] = useState('');
-  const [actionError, setActionError] = useState('');
   const [pending, setPending] = useState<PendingAction>(null);
   const lock = useRef(false);
   const query = useArchivedProducts(search);
@@ -32,14 +32,18 @@ export default function ArchivedProductsScreen() {
   const run = (product: Product, kind: 'restore' | 'delete') => {
     if (!tryBeginSubmit(lock)) return;
     setPending({ id: product.id, kind });
-    setActionError('');
-    setNotice('');
     const action = kind === 'restore' ? restoreMutation.mutateAsync(product.id) : deleteMutation.mutateAsync(product.id);
     void action
       .then(() => {
-        setNotice(kind === 'restore' ? `${product.name} is back on Products.` : `${product.name} was permanently deleted.`);
+        showToast(kind === 'restore' ? `${product.name} restored · back on Products` : `${product.name} deleted permanently`);
       })
-      .catch((error: unknown) => setActionError(getRetentionActionMessage(error)))
+      .catch((error: unknown) =>
+        alertNotice(
+          kind === 'restore' ? "Can't restore product" : "Can't delete product",
+          `${product.name} was not ${kind === 'restore' ? 'restored' : 'deleted'}. ${getRetentionActionMessage(error)}`,
+          'danger',
+        ),
+      )
       .finally(() => {
         endSubmit(lock);
         setPending(null);
@@ -52,7 +56,7 @@ export default function ArchivedProductsScreen() {
       'Restore product?',
       `${product.name} returns to Products as it was before it was archived.`,
       () => run(product, 'restore'),
-      { confirm: 'Restore', cancel: 'Cancel', tone: 'warning' },
+      { confirm: 'Restore', cancel: 'Cancel', tone: 'info' },
     );
   };
 
@@ -62,7 +66,7 @@ export default function ArchivedProductsScreen() {
       'Delete product permanently?',
       `Permanently deletes ${product.name}. Products with history cannot be deleted. This cannot be undone.`,
       () => run(product, 'delete'),
-      { confirm: 'Delete product', cancel: 'Cancel', tone: 'danger' },
+      { confirm: 'Delete', cancel: 'Cancel', tone: 'danger' },
     );
   };
 
@@ -73,8 +77,6 @@ export default function ArchivedProductsScreen() {
         <ConstrainedWidth style={styles.column}>
           <View style={styles.filters}>
             <SearchInput value={search} onChangeText={setSearch} placeholder="Search name or SKU" />
-            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-            {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
           </View>
           {query.error ? (
             <ErrorState message={getErrorMessage(query.error)} onRetry={() => void query.refetch()} />
@@ -103,28 +105,24 @@ export default function ArchivedProductsScreen() {
                       meta={`Archived ${formatDateShort(item.archived_at ?? null)}`}
                       accessibilityLabel={`${item.name}, ${item.sku}, archived ${formatDateShort(item.archived_at ?? null)}`}
                     />
-                    <View style={styles.actions}>
-                      <View style={styles.action}>
-                        <ManagerActionButton
-                          label="Restore"
-                          icon="arrow-undo-outline"
-                          variant="secondary"
-                          loading={busy && pending?.kind === 'restore'}
-                          disabled={pending != null}
-                          onPress={() => confirmRestore(item)}
-                        />
-                      </View>
-                      <View style={styles.action}>
-                        <ManagerActionButton
-                          label="Delete"
-                          icon="trash-outline"
-                          variant="destructive"
-                          loading={busy && pending?.kind === 'delete'}
-                          disabled={pending != null}
-                          onPress={() => confirmDelete(item)}
-                        />
-                      </View>
-                    </View>
+                    <ActionButtonRow>
+                      <ManagerActionButton
+                        label="Restore"
+                        icon="arrow-undo-outline"
+                        variant="secondary"
+                        loading={busy && pending?.kind === 'restore'}
+                        disabled={pending != null}
+                        onPress={() => confirmRestore(item)}
+                      />
+                      <ManagerActionButton
+                        label="Delete"
+                        icon="trash-outline"
+                        variant="destructive"
+                        loading={busy && pending?.kind === 'delete'}
+                        disabled={pending != null}
+                        onPress={() => confirmDelete(item)}
+                      />
+                    </ActionButtonRow>
                   </View>
                 );
               }}
@@ -140,11 +138,7 @@ const styles = StyleSheet.create({
   screenContent: { flexGrow: 1, padding: 0, gap: 0 },
   column: { flex: 1, paddingHorizontal: 20, paddingTop: 16 },
   filters: { gap: 12, marginBottom: 14 },
-  notice: { color: '#166534', fontFamily: 'Inter_500Medium', fontSize: 13, lineHeight: 18 },
-  error: { color: '#B91C1C', fontFamily: 'Inter_500Medium', fontSize: 13, lineHeight: 18 },
   listContent: { paddingBottom: 16, flexGrow: 1 },
   separator: { height: 12 },
   card: { gap: 8 },
-  actions: { flexDirection: 'row', gap: 10 },
-  action: { flex: 1 },
 });

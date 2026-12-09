@@ -3,13 +3,14 @@ import { beginCashierShiftClose } from '@/services/shiftService';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { cloneElement, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { cloneElement, useEffect, useRef, useState } from 'react';
+import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ConstrainedWidth } from '@/components/ConstrainedWidth';
 import { FormField } from '@/components/FormField';
 import { Screen } from '@/components/Screen';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBottomSheet } from '@/components/dashboard/ManagerBottomSheet';
 import { ErrorState, LoadingState } from '@/components/dashboard/ManagerFeedback';
@@ -27,12 +28,15 @@ import {
 } from '@/features/pos/posInventory';
 import { SelectedReturnCloseForm } from '@/features/shifts/SelectedReturnCloseForm';
 import { CashierShiftCloseForm } from '@/features/shifts/CashierShiftCloseForm';
+import { clearCloseDraft } from '@/features/shifts/closeDraft';
 import {
+  BEGIN_CLOSE_CONFIRM_MESSAGE,
   FINALIZE_CONFIRM_MESSAGE,
   formatCloseSuccessSummary,
-  isNetworkishError,
 } from '@/features/shifts/closeDisplay';
+import { parseAlertMessage } from '@/lib/alertMessage';
 import { useCashierPosInventory } from '@/hooks/useInventory';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { hasSelectedReturnClose, reopenCashierShift } from '@/services/shiftService';
 import {
   assertShiftCloseAllowed,
@@ -46,7 +50,7 @@ import {
   useStartShift,
 } from '@/hooks/useShifts';
 import { alertNotice, confirmAction } from '@/lib/confirmAction';
-import { getInventoryErrorMessage, getShiftErrorMessage } from '@/lib/errors';
+import { getInventoryErrorMessage, getShiftErrorMessage, isUncertainWriteError } from '@/lib/errors';
 import { formatDate, formatMoney } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { endSubmit, tryBeginSubmit } from '@/lib/submitLock';
@@ -100,6 +104,17 @@ export default function CashierDashboard() {
   const remittanceSubmitLock = useRef(false);
   const remittancePending = finalizeMutation.isPending || reconcileMutation.isPending;
   const remittanceError = finalizeMutation.error ?? reconcileMutation.error;
+  // Android back / a gesture that would remove this screen (it is not always the bottom of the stack) waits while a remittance
+  // is being saved, so its result is never lost. Otherwise leaving is safe: the counts are kept on the device.
+  useLeaveGuard({ dirty: false, busy: remittancePending });
+  // At the bottom of the stack the Android back button does not remove the screen, it closes the app (which can end the save
+  // before its answer arrives). While a remittance is being saved that press is consumed; afterwards back works as usual. A
+  // handler added later runs first, so this one is asked before the navigator's.
+  useEffect(() => {
+    if (!remittancePending) return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => subscription.remove();
+  }, [remittancePending]);
   const posBranchId = authoritativePosBranchId(shiftQuery.data, profile);
   const inventory = useCashierPosInventory(posBranchId);
   const pendingShift = usePendingShiftReconciliation(cashierId, !shiftQuery.data);
@@ -118,7 +133,7 @@ export default function CashierDashboard() {
       const [shiftResult, profileResult] = await Promise.all([shiftQuery.refetch(), retryProfile()]);
       const resolvedBranchId = authoritativePosBranchId(shiftResult.data, profileResult.data ?? profile);
       if (!resolvedBranchId) {
-        alertNotice('Cannot open POS', 'No branch is assigned to this cashier.', 'danger');
+        alertNotice("Can't open POS", 'No branch is assigned to this cashier. Ask a manager to assign one.', 'warning');
         return;
       }
 
@@ -131,7 +146,7 @@ export default function CashierDashboard() {
 
       if (rows.length === 0 || !hasSellableStock(rows)) {
         alertNotice(
-          'Cannot open POS',
+          "Can't open POS",
           rows.length === 0
             ? 'No enabled products at this branch. Ask a manager to add stock.'
             : 'Everything is out of stock. Confirm a transfer or ask the Main Branch to restock.',
@@ -178,13 +193,13 @@ export default function CashierDashboard() {
           && !pendingResult.data
         ) {
           alertNotice(
-            'Cannot start shift',
+            "Can't start shift",
             'Unfinished remittance. Ask a manager to finish it first.',
             'warning',
           );
           return;
         }
-        alertNotice('Cannot start shift', message, 'danger');
+        alertNotice("Can't start shift", message, 'danger');
       },
     });
 
@@ -260,11 +275,12 @@ export default function CashierDashboard() {
 
       clearCart();
       if (result.status === 'reconciled') {
+        clearCloseDraft(shiftId);
         setClosePreview(null);
         setAwaitingFinalizeRetry(false);
         lastFinalizeRef.current = null;
         alertNotice(
-          'End Shift Complete',
+          'Shift ended',
           result.message ?? "This shift remittance is already complete.",
           'success',
         );
@@ -278,7 +294,15 @@ export default function CashierDashboard() {
       lastFinalizeRef.current = null;
     } catch (error) {
       await Promise.allSettled([pendingShift.refetch(),shiftQuery.refetch(),finalizedToday.refetch()]);
-      alertNotice('Cannot begin End Shift',error instanceof Error ? error.message : 'Check shift status before retrying.','danger');
+      // the app's own End Shift messages (wrong PIN, no connection, unfinished cart) are shown as written; a database error
+      // (it carries a code) goes through the shift error mapper, never as raw server text
+      const message =
+        error && typeof error === 'object' && 'code' in error
+          ? getShiftErrorMessage(error)
+          : error instanceof Error && error.message
+            ? error.message
+            : 'Check the shift status, then try again.';
+      alertNotice("Can't start End Shift", message, 'danger');
     } finally {
       setCredential(''); setVerifying(false); verificationLock.current=false;
     }
@@ -289,6 +313,8 @@ export default function CashierDashboard() {
     const names = Object.fromEntries(
       (closePreview?.products ?? pendingShift.data?.products ?? []).map((product) => [product.product_id, product.product_name_snapshot]),
     );
+    // the remittance is saved: what was typed for it is no longer needed on this device
+    clearCloseDraft(lastFinalizeRef.current?.shiftId ?? closePreview?.shift_id ?? pendingShift.data?.shift_id);
     lastFinalizeRef.current = null;
     setAwaitingFinalizeRetry(false);
     setClosePreview(null);
@@ -296,14 +322,16 @@ export default function CashierDashboard() {
     const dispatch = result.return_number
       ? `Return ${result.return_number} sent to Main Branch for counting.`
       : 'Stock kept at the branch.';
-    alertNotice('End Shift Complete', result.selected_return_close ? `${summary}\n${dispatch}` : summary, 'success');
+    alertNotice('Shift ended', result.selected_return_close ? `${summary}\n${dispatch}` : summary, 'success');
     void finalizedToday.refetch();
     void pendingShift.refetch();
     void shiftQuery.refetch();
   };
 
+  // Only a database or PostgREST code is a definite answer (see isUncertainWriteError): a gateway error or a dropped connection may
+  // have saved the remittance, so it is checked and never reported as "not saved".
   const onRemittanceError = async (error: Error) => {
-    if (isNetworkishError(error)) {
+    if (isUncertainWriteError(error)) {
       setAwaitingFinalizeRetry(true);
       const [pendingResult, closedResult] = await Promise.all([
         pendingShift.refetch(),
@@ -314,20 +342,21 @@ export default function CashierDashboard() {
         ? await hasSelectedReturnClose(attempt.shiftId).catch(() => false)
         : !pendingResult.error && !pendingResult.data && closedResult.data;
       if (confirmed) {
+        clearCloseDraft(attempt?.shiftId);
         lastFinalizeRef.current = null;
         setAwaitingFinalizeRetry(false);
         setClosePreview(null);
         alertNotice(
-          'End Shift Complete',
+          'Shift ended',
           "Connection dropped after save. Today's remittance is already finalized.",
           'success',
         );
         return;
       }
       alertNotice(
-        'Connection problem',
-        'Could not confirm. Retry with the same counts unless a number was wrong.',
-        'danger',
+        'Remittance not confirmed',
+        "Couldn't confirm the remittance. It may already be saved. Tap Retry same remittance; it is never saved twice.",
+        'warning',
       );
       return;
     }
@@ -434,7 +463,7 @@ export default function CashierDashboard() {
   // header and a pinned progress + submit bar, not a card inside the dashboard.
   if (pendingPreview && !(shiftQuery.isLoading && !shiftQuery.data) && !shiftQuery.error) {
     const showRetry = awaitingFinalizeRetry && Boolean(lastFinalizeRef.current);
-    const showError = Boolean(remittanceError) && !isNetworkishError(remittanceError);
+    const showError = Boolean(remittanceError) && !isUncertainWriteError(remittanceError);
     const retryFooter = showRetry || showError ? (
       <>
         {showRetry ? (
@@ -450,7 +479,9 @@ export default function CashierDashboard() {
     ) : undefined;
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screenContent}>
-        <ManagerScreenHeader title={shiftQuery.data ? 'End Shift' : 'Pending Remittance'} showBack hideMenu />
+        {/* No back button: once the PIN is accepted the shift is already closed for sales on the server, so there is no screen
+            to go back to; this page is the task until the remittance is saved. What is typed is kept on the device (closeDraft). */}
+        <ManagerScreenHeader title={shiftQuery.data ? 'End Shift' : 'Pending Remittance'} hideMenu />
         <ConstrainedWidth fill>
           {pendingPreview.supports_selected_returns && pendingPreview.mode === 'pcs_inventory_cash' ? (
             <SelectedReturnCloseForm key={pendingPreview.shift_id} preview={pendingPreview} operator={cashierName}
@@ -563,6 +594,9 @@ export default function CashierDashboard() {
                 </View>
               </View>
             )}
+            {/* After an End Shift that did not pick the returns itself, the leftovers stay reserved for a Stock Return the
+                cashier creates after the close: this tile is the only way to it once the shift is closed. */}
+            {sameDayClosedHint && finalizedToday.data !== 'selected' ? <Row>{leftoverReturnTile}</Row> : null}
           </View>
         ) : (
           <View style={styles.content}>
@@ -655,6 +689,14 @@ export default function CashierDashboard() {
         onClose={closeEndShiftSheet}
       >
         <View style={styles.endShiftSheet}>
+          {/* the PIN starts End Shift on the server (the day freezes and cannot be reopened): say so before it is entered */}
+          <View style={styles.warningCard} accessibilityRole="summary">
+            {parseAlertMessage(BEGIN_CLOSE_CONFIRM_MESSAGE).map((block) => (
+              <Text key={block.text} style={styles.warningText}>
+                {block.type === 'bullet' ? `• ${block.text}` : block.text}
+              </Text>
+            ))}
+          </View>
           <PinField
             label="Confirm with your PIN"
             disabled={verifying}
@@ -663,24 +705,21 @@ export default function CashierDashboard() {
             onChangeText={setCredential}
 
           />
-          <View style={styles.closedActions}>
-            <View style={styles.closedAction}>
-              <ManagerActionButton
-                label="Cancel"
-                variant="secondary"
-                disabled={verifying}
-                onPress={closeEndShiftSheet}
-              />
-            </View>
-            <View style={styles.closedAction}>
-              <ManagerActionButton
-                label="Confirm"
-                loading={verifying}
-                disabled={!/^[0-9]{6}$/.test(credential)}
-                onPress={() => void confirmEndShift()}
-              />
-            </View>
-          </View>
+          <ActionButtonRow>
+            <ManagerActionButton
+              label="Cancel"
+              variant="secondary"
+              disabled={verifying}
+              onPress={closeEndShiftSheet}
+            />
+            <ManagerActionButton
+              label="Confirm"
+              variant="destructive"
+              loading={verifying}
+              disabled={!/^[0-9]{6}$/.test(credential)}
+              onPress={() => void confirmEndShift()}
+            />
+          </ActionButtonRow>
         </View>
       </ManagerBottomSheet>
 
@@ -705,24 +744,20 @@ export default function CashierDashboard() {
             error={reopenError || undefined}
             autoCapitalize="sentences"
           />
-          <View style={styles.closedActions}>
-            <View style={styles.closedAction}>
-              <ManagerActionButton
-                label="Cancel"
-                variant="secondary"
-                disabled={reopenBusy}
-                onPress={closeReopenSheet}
-              />
-            </View>
-            <View style={styles.closedAction}>
-              <ManagerActionButton
-                label="Confirm"
-                loading={reopenBusy}
-                disabled={reopenBusy}
-                onPress={submitReopen}
-              />
-            </View>
-          </View>
+          <ActionButtonRow>
+            <ManagerActionButton
+              label="Cancel"
+              variant="secondary"
+              disabled={reopenBusy}
+              onPress={closeReopenSheet}
+            />
+            <ManagerActionButton
+              label="Confirm"
+              loading={reopenBusy}
+              disabled={reopenBusy}
+              onPress={submitReopen}
+            />
+          </ActionButtonRow>
         </View>
       </ManagerBottomSheet>
     </Screen>
@@ -828,8 +863,6 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
   endShiftSheet: { gap: 14, paddingBottom: 8 },
-  closedActions: { flexDirection: 'row', gap: 10 },
-  closedAction: { flex: 1 },
   shiftCard: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,

@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { managerColors } from '@/components/dashboard/theme';
 import { confirmAction } from '@/lib/confirmAction';
@@ -89,27 +90,23 @@ export function PosOrderPane({
           </Text>
           <Text style={styles.totalAmount}>{formatMoney(totalCents / 100)}</Text>
         </View>
-        <View style={styles.actions}>
+        <ActionButtonRow>
           {items.length > 0 ? (
-            <View style={styles.action}>
-              <ManagerActionButton
-                label="Clear"
-                variant="secondary"
-                onPress={() =>
-                  confirmAction(
-                    'Clear order?',
-                    'Remove every product from this order.',
-                    onClear,
-                    { confirm: 'Clear', tone: 'danger' },
-                  )
-                }
-              />
-            </View>
+            <ManagerActionButton
+              label="Clear"
+              variant="secondary"
+              onPress={() =>
+                confirmAction(
+                  'Clear order?',
+                  'Remove every product from this order.',
+                  onClear,
+                  { confirm: 'Clear', tone: 'danger' },
+                )
+              }
+            />
           ) : null}
-          <View style={styles.action}>
-            <ManagerActionButton label="Confirm" icon="checkmark-circle-outline" disabled={items.length === 0} onPress={onCheckout} />
-          </View>
-        </View>
+          <ManagerActionButton label="Confirm" icon="checkmark-circle-outline" disabled={items.length === 0} onPress={onCheckout} />
+        </ActionButtonRow>
       </View>
     </View>
   );
@@ -142,8 +139,6 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     gap: 10,
   },
-  actions: { flexDirection: 'row', gap: 10 },
-  action: { flex: 1 },
   totalRow: {
     flexDirection: 'row',
     alignItems: 'center',

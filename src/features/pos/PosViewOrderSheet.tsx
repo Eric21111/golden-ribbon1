@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBottomSheet } from '@/components/dashboard/ManagerBottomSheet';
 import { managerColors } from '@/components/dashboard/theme';
@@ -88,25 +89,21 @@ export function PosViewOrderSheet({
           <Text style={styles.totalAmount}>{formatMoney(totalCents / 100)}</Text>
         </View>
 
-        <View style={styles.actions}>
+        <ActionButtonRow>
           {items.length > 0 ? (
-            <View style={styles.action}>
-              <ManagerActionButton
-                label="Clear"
-                variant="secondary"
-                onPress={() => confirmAction('Clear order?', 'Remove every product from this order.', onClear, { confirm: 'Clear', tone: 'danger' })}
-              />
-            </View>
-          ) : null}
-          <View style={styles.action}>
             <ManagerActionButton
-              label="Confirm"
-              icon="checkmark-circle-outline"
-              disabled={items.length === 0}
-              onPress={onConfirm}
+              label="Clear"
+              variant="secondary"
+              onPress={() => confirmAction('Clear order?', 'Remove every product from this order.', onClear, { confirm: 'Clear', tone: 'danger' })}
             />
-          </View>
-        </View>
+          ) : null}
+          <ManagerActionButton
+            label="Confirm"
+            icon="checkmark-circle-outline"
+            disabled={items.length === 0}
+            onPress={onConfirm}
+          />
+        </ActionButtonRow>
       </View>
     </ManagerBottomSheet>
   );
@@ -127,6 +124,4 @@ const styles = StyleSheet.create({
   },
   totalMeta: { color: managerColors.subtext, fontFamily: 'Inter_500Medium', fontSize: 14, flex: 1 },
   totalAmount: { color: managerColors.royalBlue, fontFamily: 'Inter_700Bold', fontSize: 21 },
-  actions: { flexDirection: 'row', gap: 10 },
-  action: { flex: 1 },
 });

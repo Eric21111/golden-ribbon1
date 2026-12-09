@@ -5,23 +5,26 @@
 // Pure logic is imported directly; screens are checked by reading their source, like the other UI tests.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { loadTs } from './_load_ts.mjs';
 
-import {
+// loaded with loadTs (it resolves the "@/..." path aliases, e.g. recipePreviewData -> '@/lib/stockUnits'); Node's own
+// TypeScript import cannot, so the whole file stopped before its first assertion
+const {
   DEFAULT_PRODUCT_CATEGORY,
   INITIAL_EDIT_CATEGORY,
   PRODUCT_CATEGORIES,
   UNSET_CATEGORY_CONFIG,
   getCategoryConfig,
-} from '../src/features/products/productCategoryPreview.ts';
-import { THIS_PRODUCT_ID } from '../src/features/products/recipePreviewData.ts';
-import {
+} = loadTs('src/features/products/productCategoryPreview.ts');
+const { THIS_PRODUCT_ID } = loadTs('src/features/products/recipePreviewData.ts');
+const {
   MAIN_PRODUCT_ITEM_ID,
   PRODUCT_STOCK_KEY,
   buildDraftSnapshot,
   shouldOfferFirstOption,
   shouldSeedProductStock,
   withoutDefaultProductStock,
-} from '../src/features/products/wizardGuards.ts';
+} = loadTs('src/features/products/wizardGuards.ts');
 
 const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const createSrc = read('src/features/products/CreateProductWizard.tsx');

@@ -30,7 +30,9 @@ const CARD_BORDER = num(editor, /  card: \{[^}]*?borderWidth: (\d+),/s, 'card bo
 const FOOTER_GAP = num(editor, /  footer: \{[^}]*?gap: (\d+)/s, 'card footer gap');
 const REMOVE_WIDTH = num(editor, /  removeIconButton: \{\s*width: (\d+)/, 'trash button width');
 const LINE_GAP = num(recipe, /  line: \{[^}]*?gap: (\d+)/s, 'stock line gap');
-const BUTTON_ROW_GAP = num(wizard, /  buttonRow: \{[^}]*?gap: (\d+)/, 'wizard button row gap');
+// the wizard footer is an ActionButtonRow (buttons sized to their labels); a half column, checked below, is the stricter case
+assert.match(wizard, /<ActionButtonRow>/);
+const BUTTON_ROW_GAP = num(read('src/components/dashboard/ActionButtonRow.tsx'), /gap = (\d+),/, 'wizard button row gap');
 const BTN_FONT = num(button, /primaryLabel: \{[^}]*?fontSize: (\d+)/, 'button label size');
 const STEPPER = MIN_TOUCH + 36 + MIN_TOUCH; // stepTouch + quantity input (36) + stepTouch
 assert.match(recipe, /quantityInput: \{\s*width: 36,/, 'quantity input width');

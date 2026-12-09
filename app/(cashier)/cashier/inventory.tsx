@@ -18,6 +18,7 @@ import { Pagination } from '@/components/Pagination';
 import { Screen } from '@/components/Screen';
 import { FilterChipRow } from '@/components/dashboard/FilterChipRow';
 import { ListRowCard } from '@/components/dashboard/ListRowCard';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBadge } from '@/components/dashboard/ManagerBadge';
 import { ManagerBottomSheet } from '@/components/dashboard/ManagerBottomSheet';
@@ -230,6 +231,7 @@ export default function BranchStock() {
             shiftId={openShiftId}
             initialAction={sheetAction}
             productCategory={selected ? categories.data?.get(selected.product_id) ?? null : null}
+            productNameFor={(productId) => data?.find((stockRow) => stockRow.product_id === productId)?.product_name}
             onClose={closeSheet}
           />
         )}
@@ -335,9 +337,6 @@ export default function BranchStock() {
           <LoadingState label="Loading stock…" />
         ) : (
           <>
-            <Text style={styles.resultsCount}>
-              {rows.length} {rows.length === 1 ? 'product' : 'products'}
-            </Text>
             <FlatList
             data={pagination.pageItems}
             keyExtractor={(row) => row.product_id}
@@ -416,23 +415,19 @@ export default function BranchStock() {
         )}
 
         <View style={styles.footer}>
-          <View style={styles.footerRow}>
-            <View style={styles.footerButton}>
-              <ManagerActionButton
-                variant="secondary"
-                label="Void logs"
-                icon="document-text-outline"
-                onPress={() => router.push('/cashier/stock-corrections')}
-              />
-            </View>
-            <View style={styles.footerButton}>
-              <ManagerActionButton
-                label="Local purchase"
-                icon="cart-outline"
-                onPress={() => router.push('/cashier/local-purchase')}
-              />
-            </View>
-          </View>
+          <ActionButtonRow>
+            <ManagerActionButton
+              variant="secondary"
+              label="Void logs"
+              icon="document-text-outline"
+              onPress={() => router.push('/cashier/stock-corrections')}
+            />
+            <ManagerActionButton
+              label="Local purchase"
+              icon="cart-outline"
+              onPress={() => router.push('/cashier/local-purchase')}
+            />
+          </ActionButtonRow>
         </View>
       </ConstrainedWidth>
     </Screen>
@@ -445,12 +440,6 @@ const styles = StyleSheet.create({
   filters: { gap: 12, marginBottom: 14 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   searchField: { flex: 1 },
-  resultsCount: {
-    color: managerColors.subtext,
-    fontFamily: 'Inter_500Medium',
-    fontSize: 12,
-    marginBottom: 10,
-  },
   listContent: { paddingBottom: 12, flexGrow: 1 },
   separator: { height: 12 },
   pager: { alignItems: 'center', gap: 4, paddingTop: 8 },
@@ -528,8 +517,6 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 4,
   },
-  footerRow: { flexDirection: 'row', gap: 10 },
-  footerButton: { flex: 1 },
   sortList: { gap: 8, paddingBottom: 8 },
   sortRow: {
     minHeight: 52,

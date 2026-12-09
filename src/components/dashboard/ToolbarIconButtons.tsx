@@ -70,17 +70,17 @@ export function BranchInventoryIconButton({ onPress }: { onPress: () => void }) 
   );
 }
 
-/** The ⋯ button for a screen's less-used places (e.g. Archived Products). Same 46 x 46 size as Filter and Sort. */
-export function MoreIconButton({ onPress, label = 'More', hint = 'Opens more options' }: { onPress: () => void; label?: string; hint?: string }) {
+/** Opens Archived Products (the Products header). Same 46 x 46 size as Filter and Sort. */
+export function ArchivedIconButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
+      accessibilityLabel="Archived Products"
+      accessibilityHint="Opens the archived products"
       onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <Ionicons name="ellipsis-horizontal" size={20} color={managerColors.ink} />
+      <Ionicons name="archive-outline" size={20} color={managerColors.ink} />
     </Pressable>
   );
 }

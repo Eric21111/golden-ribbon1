@@ -378,10 +378,6 @@ export function CreateDrinkPurchase({ onClose, onFinished }: { onClose: () => vo
               </View>
               {problems.quantity ? <Text style={styles.fieldError}>{problems.quantity}</Text> : null}
             </View>
-            <View style={styles.infoNote}>
-              <Ionicons name="information-circle-outline" size={18} color={managerColors.royalBlue} />
-              <Text style={styles.infoText}>{`Unsold stock stays at ${branchName} instead of returning to Main.`}</Text>
-            </View>
           </View>
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -509,15 +505,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: 0,
   },
-  infoNote: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    backgroundColor: '#EAF0FB',
-    borderRadius: 12,
-    padding: 12,
-  },
-  infoText: { flex: 1, color: managerColors.ink, fontFamily: 'Inter_500Medium', fontSize: 13, lineHeight: 18 },
   footer: {
     padding: 20,
     borderTopWidth: 1,

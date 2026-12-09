@@ -24,9 +24,14 @@ export function useSignOut() {
   };
 
   const confirmSignOut = () => {
-    confirmAction('Log out?', 'You will need to sign in again.', () => {
-      void performSignOut();
-    });
+    confirmAction(
+      'Log out?',
+      'You will need to sign in again.',
+      () => {
+        void performSignOut();
+      },
+      { cancel: 'Cancel', confirm: 'Log out', tone: 'warning' },
+    );
   };
 
   return { confirmSignOut, isSigningOut, error };

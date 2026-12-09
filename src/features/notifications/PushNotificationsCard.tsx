@@ -7,6 +7,7 @@ import { getPushPermission, isPushSupported, requestPushPermission, type PushPer
 import { registerThisDeviceForPush } from '@/features/notifications/pushRegistration';
 import { pushPermissionExplanation, pushSettingState } from '@/features/notifications/pushSettings';
 import { alertNotice, confirmAction } from '@/lib/confirmAction';
+import { showToast } from '@/lib/toast';
 import type { UserRole } from '@/types/models';
 
 /** "Enable Notifications" section for the cashier and Main Branch Manager account screens (native only). */
@@ -50,12 +51,12 @@ export function PushNotificationsCard({ role }: { role: UserRole }) {
             setPermission(result);
             if (result.status === 'granted') {
               await registerThisDeviceForPush();
-              alertNotice('Notifications on', 'This device will receive alerts.', 'success');
+              showToast('Notifications on');
             } else {
-              alertNotice('Notifications off', 'You can still see new items from the badges in the app.', 'info');
+              showToast('Notifications stay off · badges still update', 'info');
             }
           } catch {
-            alertNotice('Could not enable notifications', 'Please try again later. Badges in the app still update.', 'warning');
+            alertNotice("Can't turn on notifications", 'Please try again later. Badges in the app still update.', 'danger');
           } finally {
             setBusy(false);
           }

@@ -1,5 +1,4 @@
 import Ionicons from '@react-native-vector-icons/ionicons';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ConstrainedWidth } from '@/components/ConstrainedWidth';
@@ -13,14 +12,16 @@ import { ManagerSignOutButton } from '@/components/dashboard/ManagerSignOutButto
 import { SummaryCard } from '@/components/dashboard/SummaryCard';
 import { managerColors } from '@/components/dashboard/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useSheetGuard } from '@/hooks/useSheetGuard';
+import { showToast } from '@/lib/toast';
 import { ChangeNameForm } from '@/features/profile/ChangeNameForm';
 import { PushNotificationsCard } from '@/features/notifications/PushNotificationsCard';
 import { ChangePasswordForm } from '@/features/profile/ChangePasswordForm';
 
 export default function CashierAccountScreen() {
   const { profile, session } = useAuth();
-  const [nameOpen, setNameOpen] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
+  const nameSheet = useSheetGuard();
+  const passwordSheet = useSheetGuard();
 
   if (!profile || !session) return null;
 
@@ -60,7 +61,7 @@ export default function CashierAccountScreen() {
           <View style={styles.actionsCard}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setNameOpen(true)}
+              onPress={nameSheet.show}
               style={({ pressed }) => [styles.actionRow, styles.actionRowDivider, pressed && styles.actionRowPressed]}
             >
               <View style={styles.actionIconChip}>
@@ -71,7 +72,7 @@ export default function CashierAccountScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setPasswordOpen(true)}
+              onPress={passwordSheet.show}
               style={({ pressed }) => [styles.actionRow, pressed && styles.actionRowPressed]}
             >
               <View style={styles.actionIconChip}>
@@ -90,11 +91,16 @@ export default function CashierAccountScreen() {
         </View>
       </ConstrainedWidth>
 
-      <BottomSheet visible={nameOpen} title="Edit name" scroll onClose={() => setNameOpen(false)}>
+      <BottomSheet visible={nameSheet.open} title="Edit name" scroll onClose={nameSheet.requestClose}>
         <ChangeNameForm
+          key={nameSheet.open ? 'change-name-open' : 'change-name-closed'}
           currentName={profile.full_name}
-          onCancel={() => setNameOpen(false)}
-          onSuccess={() => setNameOpen(false)}
+          onCancel={nameSheet.requestClose}
+          onGuardChange={nameSheet.onGuardChange}
+          onSuccess={() => {
+            nameSheet.close();
+            showToast('Name updated');
+          }}
           labelStyle={styles.formLabel}
           inputStyle={styles.formInput}
           errorStyle={styles.formError}
@@ -109,11 +115,15 @@ export default function CashierAccountScreen() {
         />
       </BottomSheet>
 
-      <BottomSheet visible={passwordOpen} title="Change PIN" scroll onClose={() => setPasswordOpen(false)}>
+      <BottomSheet visible={passwordSheet.open} title="Change PIN" scroll onClose={passwordSheet.requestClose}>
         <ChangePasswordForm
-          key={passwordOpen ? 'change-pin-open' : 'change-pin-closed'}
-          onCancel={() => setPasswordOpen(false)}
-          onSuccess={() => setPasswordOpen(false)}
+          key={passwordSheet.open ? 'change-pin-open' : 'change-pin-closed'}
+          onCancel={passwordSheet.requestClose}
+          onGuardChange={passwordSheet.onGuardChange}
+          onSuccess={() => {
+            passwordSheet.close();
+            showToast('PIN updated');
+          }}
           hintStyle={styles.formHint}
           labelStyle={styles.formLabel}
           inputStyle={styles.formInput}

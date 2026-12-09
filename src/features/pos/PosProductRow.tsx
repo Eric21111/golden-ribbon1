@@ -7,6 +7,7 @@ import { getCategoryIndicator } from '@/features/products/productCategoryIndicat
 import { formatMoney, formatProductPrice } from '@/lib/format';
 import type { InventoryItem } from '@/types/models';
 import { unavailableIngredientNames } from './posAvailability';
+import { isPosItemOutOfStock } from './posInventory';
 
 interface PosProductRowProps {
   item: InventoryItem;
@@ -26,7 +27,8 @@ function priceParts(item: InventoryItem): { from: boolean; value: string } {
 }
 
 export function PosProductRow({ item, cartQuantity, onPress }: PosProductRowProps) {
-  const outOfStock = item.quantity_on_hand === 0;
+  // Out of stock: the product itself, or every one of its options. Greyed out with a red "Out of stock"; cannot be opened.
+  const outOfStock = isPosItemOutOfStock(item);
   const missing = unavailableIngredientNames(item);
   const indicator = getCategoryIndicator(item.product.product_category);
   const tint = statChipColors[indicator.color];

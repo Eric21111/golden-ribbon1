@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { managerColors } from '@/components/dashboard/theme';
 import { resetPasswordSchema, type ResetPasswordValues } from '@/features/employees/employeeSchemas';
@@ -18,6 +19,8 @@ type ResetPasswordFormProps = {
   onCancel?: () => void;
   /** Called about a second after "PIN reset." is shown (the sheet closes). */
   onSuccess?: () => void;
+  /** Reports whether something was typed, so the sheet can ask before closing and losing it. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 /** Same look as Change PIN in the account: PIN steps, required marks, Cancel | Reset PIN, a green message and the sheet closes. */
@@ -29,12 +32,16 @@ export function ResetPasswordForm({
   onSubmit,
   onCancel,
   onSuccess,
+  onDirtyChange,
 }: ResetPasswordFormProps) {
-  const { control, handleSubmit } = useForm<ResetPasswordValues>({
+  const { control, handleSubmit, formState } = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: { password: '', confirm_password: '' },
   });
   const [success, setSuccess] = useState(false);
+  useEffect(() => {
+    onDirtyChange?.(formState.isDirty && !success);
+  }, [formState.isDirty, success, onDirtyChange]);
   const locked = useRef(false);
   const confirmRef = useRef<PinFieldHandle>(null);
 
@@ -81,16 +88,12 @@ export function ResetPasswordForm({
       />
       {error && !success ? <Text style={styles.error}>{error}</Text> : null}
       {success ? <Text style={styles.success}>PIN reset. Give the new PIN privately to the employee.</Text> : null}
-      <View style={styles.actions}>
+      <ActionButtonRow>
         {onCancel ? (
-          <View style={styles.action}>
-            <ManagerActionButton label="Cancel" variant="secondary" disabled={busy} onPress={onCancel} />
-          </View>
+          <ManagerActionButton label="Cancel" variant="secondary" disabled={busy} onPress={onCancel} />
         ) : null}
-        <View style={styles.action}>
-          <ManagerActionButton label="Reset PIN" loading={Boolean(loading)} disabled={busy} onPress={() => void submit()} />
-        </View>
-      </View>
+        <ManagerActionButton label="Reset PIN" loading={Boolean(loading)} disabled={busy} onPress={() => void submit()} />
+      </ActionButtonRow>
     </View>
   );
 }
@@ -102,6 +105,4 @@ const styles = StyleSheet.create({
   email: { color: managerColors.subtext, fontFamily: 'Inter_500Medium', fontSize: 13 },
   error: { color: '#B91C1C', fontFamily: 'Inter_500Medium', fontSize: 13 },
   success: { color: managerColors.green, fontFamily: 'Inter_700Bold', fontSize: 14, lineHeight: 20 },
-  actions: { flexDirection: 'row', gap: 10 },
-  action: { flex: 1 },
 });

@@ -175,7 +175,7 @@ export default function ManagerReturnDetailsScreen() {
         {canReceive ? (
           <View style={styles.footer}>
             <ManagerActionButton
-              label="Count & receive return"
+              label="Count & receive"
               icon="clipboard-outline"
               onPress={() =>
                 router.push({ pathname: '/manager/returns/receive/[id]', params: { id: row.id } })

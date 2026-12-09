@@ -1,7 +1,9 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import {
   FlatList,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -11,7 +13,8 @@ import {
 import { Pagination } from '@/components/Pagination';
 import { Screen } from '@/components/Screen';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
-import { BranchInventoryIconButton } from '@/components/dashboard/ToolbarIconButtons';
+import { ManagerBottomSheet } from '@/components/dashboard/ManagerBottomSheet';
+import { BranchInventoryIconButton, FilterIconButton } from '@/components/dashboard/ToolbarIconButtons';
 import { EmptyState, ErrorState, LoadingState } from '@/components/dashboard/ManagerFeedback';
 import { ManagerScreenHeader } from '@/components/dashboard/ManagerScreenHeader';
 import { FilterChipRow } from '@/components/dashboard/FilterChipRow';
@@ -23,7 +26,7 @@ import { PosItemSheet } from '@/features/pos/PosItemSheet';
 import { PosOrderPane } from '@/features/pos/PosOrderPane';
 import { PosProductRow } from '@/features/pos/PosProductRow';
 import { PosViewOrderSheet } from '@/features/pos/PosViewOrderSheet';
-import { filterPosInventory } from '@/features/pos/posInventory';
+import { POS_STOCK_FILTER_OPTIONS, filterPosInventory, hiddenOutOfStockMatches, type PosStockFilter } from '@/features/pos/posInventory';
 import { CategoryGroupHeading } from '@/features/products/CategoryGroupHeading';
 import { buildListRows, groupByCategory, groupCounts } from '@/features/products/categoryGroups';
 import { CategoryIcon } from '@/features/products/CategoryIcon';
@@ -48,8 +51,9 @@ import type { InventoryItem, PosVariant } from '@/types/models';
 
 const POS_PAGE_SIZE = 10;
 // The cashier catalog only holds products that are sold in the POS and the cashier cannot see their close-of-day setting, so
-// the only filter that means something here is the category: a row of pills under the search box (no funnel button).
-// The pills carry the same icon as the rows; "All" is not a category, so it has none.
+// the filters that mean something here are the category (a row of pills under the search box) and the stock (the funnel
+// button beside the search box: in stock by default, out of stock, or all). The pills carry the same icon as the rows; "All"
+// is not a category, so it has none.
 const CATEGORY_CHIPS = CATEGORY_CHIP_CHOICES.map((choice) => ({
   ...choice,
   leading: choice.value === 'all' ? undefined : <CategoryIcon category={choice.value} size={18} decorative />,
@@ -63,6 +67,8 @@ export default function CashierPosScreen() {
   const cashierId = profile?.id ?? '';
   const [search, setSearch] = useState('');
   const [listFilters, setListFilters] = useState<ListFilters>(DEFAULT_LIST_FILTERS);
+  const [stockFilter, setStockFilter] = useState<PosStockFilter>('in_stock');
+  const [stockFilterOpen, setStockFilterOpen] = useState(false);
   const [sheetItem, setSheetItem] = useState<InventoryItem | null>(null);
   const [orderSheetOpen, setOrderSheetOpen] = useState(false);
   const shiftQuery = useActiveShift(cashierId);
@@ -93,6 +99,12 @@ export default function CashierPosScreen() {
     () => withCartLimits(inventory.data ?? [], stockContext, items),
     [inventory.data, stockContext, items],
   );
+  // The same limits with an empty order: what the branch's stock alone allows. The item sheet uses it to tell a real
+  // "Out of stock" from "Max in order" (stock left, but the order already holds it).
+  const stockOnlyInventory = useMemo(
+    () => new Map(withCartLimits(inventory.data ?? [], stockContext, []).map((item) => [item.product.id, item])),
+    [inventory.data, stockContext],
+  );
   const maxByLine = useMemo(() => {
     const map = new Map<string, number>();
     for (const line of items) {
@@ -106,13 +118,21 @@ export default function CashierPosScreen() {
 
   const filteredInventory = useMemo(
     // grouped by category in a fixed order; the in-stock / search order applies inside each group
-    () => groupByCategory(filterPosInventory(limitedInventory.filter((item) => matchesListFilters(item.product, listFilters)), search), (item) => item.product),
-    [limitedInventory, search, listFilters],
+    () => groupByCategory(filterPosInventory(limitedInventory.filter((item) => matchesListFilters(item.product, listFilters)), search, stockFilter), (item) => item.product),
+    [limitedInventory, search, listFilters, stockFilter],
   );
   const groupSizes = useMemo(() => groupCounts(filteredInventory, (item) => item.product), [filteredInventory]);
-  const filtersOn = listFilters.category !== 'all';
+  // "In stock" means in stock while searching too; this says how many out-of-stock matches it is hiding
+  const hiddenOutMatches = useMemo(
+    () =>
+      stockFilter === 'in_stock'
+        ? hiddenOutOfStockMatches(limitedInventory.filter((item) => matchesListFilters(item.product, listFilters)), search)
+        : 0,
+    [limitedInventory, search, listFilters, stockFilter],
+  );
+  const filtersOn = listFilters.category !== 'all' || stockFilter !== 'in_stock';
 
-  const pagination = useClientPagination(filteredInventory, `${search}|${listFilters.category}`, POS_PAGE_SIZE);
+  const pagination = useClientPagination(filteredInventory, `${search}|${listFilters.category}|${stockFilter}`, POS_PAGE_SIZE);
 
   // a heading in front of each category on the page; none while one category is picked
   const listRows = useMemo(
@@ -231,13 +251,35 @@ export default function CashierPosScreen() {
       }
       ListEmptyComponent={
         <EmptyState
-          title={search.trim() || filtersOn ? 'No products found' : 'No products in stock'}
+          title={
+            stockFilter === 'out' && !search.trim() && listFilters.category === 'all'
+              ? 'Nothing out of stock'
+              : search.trim() || filtersOn
+                ? 'No products found'
+                : 'No products in stock'
+          }
           message={
-            search.trim() || filtersOn
-              ? 'Try another name, SKU or category.'
-              : 'In-stock items appear here. Search by name or SKU to find out-of-stock products.'
+            stockFilter === 'out' && !search.trim() && listFilters.category === 'all'
+              ? 'Every product can be sold right now.'
+              : search.trim() || filtersOn
+                ? 'Try another name, SKU, category or stock filter.'
+                : 'In-stock items appear here. Use the filter to see out-of-stock products.'
           }
         />
+      }
+      ListHeaderComponent={
+        hiddenOutMatches > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${hiddenOutMatches} out-of-stock ${hiddenOutMatches === 1 ? 'match' : 'matches'} hidden. Show all products`}
+            onPress={() => setStockFilter('all')}
+            style={({ pressed }) => [styles.hiddenNote, pressed && styles.filterRowPressed]}
+          >
+            <Text style={styles.hiddenNoteText}>
+              {hiddenOutMatches} out of stock not shown · <Text style={styles.hiddenNoteLink}>Show</Text>
+            </Text>
+          </Pressable>
+        ) : null
       }
       ListFooterComponent={
         pagination.showPagination ? (
@@ -269,7 +311,12 @@ export default function CashierPosScreen() {
 
   const searchField = (
     <View style={styles.searchBlock}>
-      <SearchInput value={search} onChangeText={setSearch} placeholder="Search product name or SKU" />
+      <View style={styles.searchRow}>
+        <View style={styles.searchField}>
+          <SearchInput value={search} onChangeText={setSearch} placeholder="Search product name or SKU" />
+        </View>
+        <FilterIconButton count={stockFilter === 'in_stock' ? 0 : 1} onPress={() => setStockFilterOpen(true)} />
+      </View>
       <FilterChipRow
         options={CATEGORY_CHIPS}
         value={listFilters.category}
@@ -354,9 +401,32 @@ export default function CashierPosScreen() {
           {mobileFooter}
         </View>
       )}
+      <ManagerBottomSheet visible={stockFilterOpen} title="Filters" onClose={() => setStockFilterOpen(false)}>
+        <View style={styles.filterList}>
+          {POS_STOCK_FILTER_OPTIONS.map((option) => {
+            const isSelected = option.value === stockFilter;
+            return (
+              <Pressable
+                key={option.value}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => {
+                  setStockFilter(option.value);
+                  setStockFilterOpen(false);
+                }}
+                style={({ pressed }) => [styles.filterRow, isSelected && styles.filterRowSelected, pressed && styles.filterRowPressed]}
+              >
+                <Text style={[styles.filterRowLabel, isSelected && styles.filterRowLabelSelected]}>{option.label}</Text>
+                {isSelected ? <Ionicons name="checkmark" size={20} color={managerColors.royalBlue} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </ManagerBottomSheet>
       <PosItemSheet
         onCorrectStock={() => { setSheetItem(null); router.push('/cashier/inventory' as never); }}
         item={activeSheetItem}
+        stockOnlyItem={activeSheetItem ? stockOnlyInventory.get(activeSheetItem.product.id) ?? null : null}
         quantityByVariant={sheetItem ? quantitiesByProduct.get(sheetItem.product.id) ?? new Map() : new Map()}
         quantityByLine={quantitiesByDrinkLine}
         onAdd={addFromSheet}
@@ -396,6 +466,30 @@ const styles = StyleSheet.create({
   top: { gap: spacing.sm },
   searchWrap: { paddingHorizontal: COLUMN_PADDING, paddingBottom: spacing.sm },
   searchBlock: { gap: spacing.sm },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  searchField: { flex: 1 },
+  // the stock filter sheet: same rows as the Branch Inventory filters
+  filterList: { gap: 8, paddingBottom: 8 },
+  filterRow: {
+    minHeight: 52,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: managerColors.cardBorder,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  filterRowSelected: { borderColor: managerColors.royalBlue, backgroundColor: '#EAF0FB' },
+  filterRowLabel: { color: managerColors.ink, fontFamily: 'Inter_500Medium', fontSize: 15, flex: 1 },
+  filterRowLabelSelected: { color: managerColors.royalBlue, fontFamily: 'Inter_700Bold' },
+  filterRowPressed: { opacity: 0.75 },
+  // "2 out of stock not shown · Show" above the results while searching "In stock"
+  hiddenNote: { paddingVertical: 6, marginBottom: 6 },
+  hiddenNoteText: { color: managerColors.subtext, fontFamily: 'Inter_500Medium', fontSize: 13 },
+  hiddenNoteLink: { color: managerColors.royalBlue, fontFamily: 'Inter_600SemiBold' },
   list: { flex: 1, minHeight: 0 },
   listContent: {
     paddingHorizontal: 20,

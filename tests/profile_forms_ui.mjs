@@ -59,7 +59,7 @@ const stubs = {
   assert.ok(passSrc.includes("if (message === 'Current PIN is incorrect.') {"), 'wrong PIN remains actionable');
   assert.ok(nameSrc.includes("setSuccess('Name updated.')") && passSrc.includes("setSuccess('PIN updated.')"));
   assert.ok(passSrc.includes('error={fieldState.error?.message}'), 'field validation stays visible');
-  assert.match(passSrc, /actions: \{ flexDirection: 'row'/);
+  assert.match(passSrc, /<ActionButtonRow gap=\{spacing\.sm\}>/, 'Cancel / Back and Continue / Update side by side, stacked only when they cannot fit');
 
   for (const file of ['app/(cashier)/cashier/profile.tsx', 'app/(manager)/manager/profile.tsx', 'app/(owner)/owner/profile.tsx']) {
     const src = read(file);

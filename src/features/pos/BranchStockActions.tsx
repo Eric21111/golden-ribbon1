@@ -4,12 +4,17 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { FormField } from '@/components/FormField';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBadge } from '@/components/dashboard/ManagerBadge';
 import { ManagerBottomSheet } from '@/components/dashboard/ManagerBottomSheet';
+import { UnconfirmedChangeCard } from '@/components/dashboard/UnconfirmedChangeCard';
 import { managerColors } from '@/components/dashboard/theme';
 import { CategoryIcon } from '@/features/products/CategoryIcon';
-import { getErrorMessage } from '@/lib/errors';
+import { DISCARD_DIALOG } from '@/features/products/wizardGuards';
+import { alertNotice, confirmAction } from '@/lib/confirmAction';
+import { showToast } from '@/lib/toast';
+import { getErrorMessage, isUncertainWriteError } from '@/lib/errors';
 import { makeIdempotencyKey, PIECE_QUANTITY_MAX_LENGTH } from '@/lib/format';
 import {
   acceptsPieceOpsQuantityText,
@@ -19,7 +24,14 @@ import {
 } from '@/lib/halfStepQuantity';
 import { stockUnit } from '@/lib/stockUnits';
 import type { listCashierDayStock } from '@/services/inventoryService';
-import { recordBranchStockAction, type BranchStockRequest } from '@/services/stockCorrectionService';
+import {
+  BRANCH_STOCK_ACTION_TIMEOUT_MESSAGE,
+  recordBranchStockAction,
+  type BranchStockRequest,
+} from '@/services/stockCorrectionService';
+
+export const BRANCH_STOCK_ACTION_UNCONFIRMED_MESSAGE =
+  "Couldn't confirm the change. Check your connection and tap Retry. It is never applied twice.";
 
 const addReasons = ['Wrong stock count', 'Other'];
 const wasteReasons = ['Spoiled', 'Expired', 'Damaged', 'Spilled', 'Other'];
@@ -27,12 +39,45 @@ const wasteReasons = ['Spoiled', 'Expired', 'Damaged', 'Spilled', 'Other'];
 export type StockRow = Awaited<ReturnType<typeof listCashierDayStock>>[number];
 export type BranchStockActionKind = 'add' | 'waste';
 
+/**
+ * A stock change whose result was never confirmed (e.g. the connection dropped). It is kept and re-sent as it was saved (same
+ * key, so it cannot be applied twice) before anything new can be added. Says what it is, in plain words, with one small button.
+ */
+function PendingChangeCard({
+  request,
+  productName,
+  busy,
+  error,
+  onCheck,
+}: {
+  request: BranchStockRequest;
+  productName?: string;
+  busy: boolean;
+  /** Why the last check failed (e.g. no connection). Shown inside the card, not as loose text under it. */
+  error?: string;
+  onCheck: () => void;
+}) {
+  const detail = `${request.p_action === 'add' ? 'Add' : 'Waste'} ${formatHalfStepDisplay(request.p_quantity)}${productName ? ` · ${productName}` : ''}`;
+  // the same card as every other unconfirmed stock change (Send Stock, Main waste): only Check / Retry, nothing new until it is answered
+  return (
+    <UnconfirmedChangeCard
+      title="Unconfirmed change"
+      detail={detail}
+      error={error}
+      busy={busy}
+      onRetry={onCheck}
+      accessibilityLabel="Check last stock change"
+    />
+  );
+}
+
 export function BranchStockActions({
   row,
   userId,
   shiftId,
   initialAction = null,
   productCategory = null,
+  productNameFor,
   onClose,
 }: {
   row: StockRow | null;
@@ -41,6 +86,8 @@ export function BranchStockActions({
   /** When set, open directly on that form (from the row action menu). */
   initialAction?: BranchStockActionKind | null;
   productCategory?: string | null;
+  /** Name of a product by id, to say which product an unconfirmed change was for. */
+  productNameFor?: (productId: string) => string | undefined;
   onClose: () => void;
 }) {
   const client = useQueryClient();
@@ -63,7 +110,6 @@ export function BranchStockActions({
   const [choosingReason, setChoosingReason] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
   const sending = useRef(false);
 
   const productId = row?.product_id ?? null;
@@ -98,6 +144,20 @@ export function BranchStockActions({
   const sheetTitle =
     action === 'add' ? 'Add stock / quantity' : action === 'waste' ? 'Add to waste' : (row?.product_name ?? 'Stock');
   const canSubmit = !choosingReason && !!amount && after >= 0 && !!reason.trim() && !storageError;
+
+  // X, backdrop, Android back and Cancel: ask before a typed quantity or reason is lost
+  function requestClose() {
+    if (sending.current) return;
+    if (quantity.trim() !== '' || reasonChoice !== '' || reason.trim() !== '') {
+      confirmAction(DISCARD_DIALOG.title, DISCARD_DIALOG.message, close, {
+        cancel: DISCARD_DIALOG.cancel,
+        confirm: DISCARD_DIALOG.confirm,
+        tone: 'danger',
+      });
+      return;
+    }
+    close();
+  }
 
   function close() {
     if (sending.current) return;
@@ -139,21 +199,24 @@ export function BranchStockActions({
       localStorage.removeItem(storageKey);
       setPending(null);
       close();
-      setNotice(request.p_action === 'add' ? 'Stock added.' : 'Waste recorded.');
+      // a normal save and a re-checked unconfirmed change are confirmed the same way (like Send Stock and Main waste)
+      showToast(request.p_action === 'add' ? 'Stock added' : 'Waste recorded');
       await Promise.all(
         ['cashier-day-stock', 'inventory', 'inventory-movements', 'stock-corrections', 'reports'].map((key) =>
           client.invalidateQueries({ queryKey: [key] }),
         ),
       );
     } catch (e) {
-      const code = (e as { code?: string }).code ?? '';
-      if (['40001', '42501', '55000', '22023', '23514'].includes(code)) {
+      // Only a database or PostgREST code is a definite answer: nothing was changed, so the saved request is dropped. Anything
+      // else (no connection, a timeout, a gateway error) may have been applied: it stays, and only the same request is re-sent.
+      if (!isUncertainWriteError(e)) {
         localStorage.removeItem(storageKey);
         setPending(null);
         close();
-        setNotice(getErrorMessage(e));
+        // a definite refusal: nothing changed, and the sheet is closed, so say it where it cannot be missed
+        alertNotice('Stock change not saved', getErrorMessage(e), 'danger');
         void client.invalidateQueries({ queryKey: ['cashier-day-stock'] });
-      } else setError(getErrorMessage(e));
+      } else setError((e as { name?: string })?.name === 'RequestTimeout' ? BRANCH_STOCK_ACTION_TIMEOUT_MESSAGE : BRANCH_STOCK_ACTION_UNCONFIRMED_MESSAGE);
     } finally {
       sending.current = false;
       setBusy(false);
@@ -162,28 +225,22 @@ export function BranchStockActions({
 
   return (
     <>
-      {!!(notice || storageError) && (
+      {storageError ? (
         <Text accessibilityLiveRegion="polite" style={styles.notice}>
-          {storageError || notice}
+          {storageError}
         </Text>
-      )}
+      ) : null}
       {pending && !row && (
-        <ManagerActionButton label="Check last stock change" loading={busy} onPress={() => void submit()} />
+        <View style={styles.pendingInList}>
+          <PendingChangeCard request={pending} productName={productNameFor?.(pending.p_product_id)} busy={busy} error={error} onCheck={() => void submit()} />
+        </View>
       )}
-      <ManagerBottomSheet visible={!!row} title={sheetTitle} onClose={close} scroll>
+      <ManagerBottomSheet visible={!!row} title={sheetTitle} onClose={requestClose} scroll>
         <View style={styles.wrap}>
           {pending ? (
-            <ManagerActionButton label="Check last stock change" loading={busy} onPress={() => void submit()} />
+            <PendingChangeCard request={pending} productName={productNameFor?.(pending.p_product_id)} busy={busy} error={error} onCheck={() => void submit()} />
           ) : row ? (
             <>
-              <Text style={styles.subtitle}>
-                {action === 'add'
-                  ? 'Increase the stock quantity of an item.'
-                  : action === 'waste'
-                    ? 'Record items as waste from inventory.'
-                    : 'Choose an action for this item.'}
-              </Text>
-
               <View style={styles.productCard}>
                 <CategoryIcon category={productCategory} size={40} />
                 <View style={styles.productCardBody}>
@@ -365,33 +422,29 @@ export function BranchStockActions({
                     />
                   ) : null}
 
-                  <View style={styles.actions}>
-                    <View style={styles.actionHalf}>
-                      <ManagerActionButton label="Cancel" variant="secondary" disabled={busy} onPress={close} />
-                    </View>
-                    <View style={styles.actionHalf}>
-                      <ManagerActionButton
-                        label={action === 'add' ? 'Confirm add stock' : 'Confirm waste'}
-                        icon={action === 'add' ? 'add-outline' : 'trash-outline'}
-                        variant={action === 'waste' ? 'destructive' : 'primary'}
-                        disabled={!canSubmit}
-                        loading={busy}
-                        onPress={() => void submit()}
-                      />
-                    </View>
-                  </View>
+                  <ActionButtonRow>
+                    <ManagerActionButton label="Cancel" variant="secondary" disabled={busy} onPress={requestClose} />
+                    <ManagerActionButton
+                      label={action === 'add' ? 'Add stock' : 'Record waste'}
+                      icon={action === 'add' ? 'add-outline' : 'trash-outline'}
+                      variant={action === 'waste' ? 'destructive' : 'primary'}
+                      disabled={!canSubmit}
+                      loading={busy}
+                      onPress={() => void submit()}
+                    />
+                  </ActionButtonRow>
                 </>
               )}
             </>
           ) : null}
-          {!!error && (
+          {!!error && !pending && (
             <Text accessibilityRole="alert" style={styles.danger}>
               {error}
             </Text>
           )}
         </View>
       </ManagerBottomSheet>
-      {!row && !!error && (
+      {!row && !!error && !pending && (
         <Text accessibilityRole="alert" style={styles.danger}>
           {error}
         </Text>
@@ -403,13 +456,7 @@ export function BranchStockActions({
 const styles = StyleSheet.create({
   wrap: { gap: 16, paddingBottom: 8 },
   notice: { color: managerColors.ink, fontFamily: 'Inter_500Medium', fontSize: 13 },
-  subtitle: {
-    color: managerColors.subtext,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: -4,
-  },
+  pendingInList: { marginBottom: 12 },
   productCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -462,8 +509,6 @@ const styles = StyleSheet.create({
     minWidth: 28,
     textAlignVertical: 'center',
   },
-  actions: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
-  actionHalf: { flex: 1 },
   reasonTrigger: {
     minHeight: 48,
     borderRadius: 12,

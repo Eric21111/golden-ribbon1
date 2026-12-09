@@ -15,10 +15,12 @@ import { ErrorState, LoadingState } from '@/components/dashboard/ManagerFeedback
 import { ManagerScreenHeader } from '@/components/dashboard/ManagerScreenHeader';
 import { SummaryCard } from '@/components/dashboard/SummaryCard';
 import { managerColors } from '@/components/dashboard/theme';
-import { alertNotice } from '@/lib/confirmAction';
+import { alertNotice, confirmAction } from '@/lib/confirmAction';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { isMainBranchManager } from '@/features/auth/roles';
-import { getInventoryErrorMessage } from '@/lib/errors';
+import { getInventoryErrorMessage, isUncertainWriteError } from '@/lib/errors';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
+import { showToast } from '@/lib/toast';
 import { formatDate } from '@/lib/format';
 import { formatEraStockQuantity } from '@/lib/stockUnitEra';
 import { queryKeys } from '@/lib/queryKeys';
@@ -42,6 +44,8 @@ const REASON_OPTIONS: Array<{ label: string; value: DiscrepancyResolutionReason 
   { label: 'Return handling issue', value: 'return_handling_issue' },
   { label: 'Other', value: 'other' },
 ];
+
+const RESOLVE_UNCONFIRMED_MESSAGE = "Couldn't confirm the resolution. Check your connection, then tap Resolve again. It is never resolved twice.";
 
 function reasonLabel(reason: string | null): string {
   return REASON_OPTIONS.find((option) => option.value === reason)?.label ?? reason ?? '—';
@@ -83,6 +87,7 @@ export function DiscrepancyDetailScreen({ kind, id }: { kind: DiscrepancyKind; i
     },
     onSuccess: async () => {
       setFormError('');
+      showToast('Discrepancy resolved');
       await Promise.all([
         query.refetch(),
         client.invalidateQueries({ queryKey: ['reports'] }),
@@ -94,8 +99,38 @@ export function DiscrepancyDetailScreen({ kind, id }: { kind: DiscrepancyKind; i
         client.invalidateQueries({ queryKey: ['stock-transfers'] }),
       ]);
     },
-    onError: (failure) => setFormError(getInventoryErrorMessage(failure)),
+    // no answer: it may already be resolved; the page is reloaded and a second Resolve is refused by the server, never doubled
+    onError: (failure) => {
+      if (isUncertainWriteError(failure)) {
+        setFormError(RESOLVE_UNCONFIRMED_MESSAGE);
+        void query.refetch();
+      } else setFormError(getInventoryErrorMessage(failure));
+    },
   });
+
+  // Header back / Android back with a reason or note chosen on an open discrepancy: ask before it is lost
+  const openForResolve = canResolve && (query.data?.status ?? 'open') === 'open';
+  useLeaveGuard({ dirty: openForResolve && (reason !== '' || note.trim() !== ''), busy: mutation.isPending });
+
+  // Resolving closes the discrepancy for good: check the form inline first, then ask once.
+  const requestResolve = () => {
+    if (mutation.isPending) return;
+    if (!reason) {
+      setFormError('Select a resolution reason.');
+      return;
+    }
+    if (reason === 'other' && !note.trim()) {
+      setFormError('Enter a note for this resolution.');
+      return;
+    }
+    setFormError('');
+    confirmAction(
+      'Resolve discrepancy?',
+      'This closes the discrepancy with the reason you chose. It can’t be reopened.',
+      () => mutation.mutate(),
+      { cancel: 'Cancel', confirm: 'Resolve', tone: 'warning' },
+    );
+  };
 
   if (kind !== 'return' && kind !== 'transfer') {
     return (
@@ -293,7 +328,7 @@ export function DiscrepancyDetailScreen({ kind, id }: { kind: DiscrepancyKind; i
             <ManagerActionButton
               label="Resolve discrepancy"
               loading={mutation.isPending}
-              onPress={() => mutation.mutate()}
+              onPress={requestResolve}
             />
           </View>
         ) : null}

@@ -396,7 +396,7 @@ export default function BranchCatalogScreen() {
     <MainBranchGuard>
       <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
         <ManagerScreenHeader
-          title="Branch Catalogs"
+          title="Branch Catalog"
           subtitle={sellingBranches.length > 0 ? branchName : undefined}
           showBack
         />

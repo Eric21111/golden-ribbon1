@@ -1,13 +1,14 @@
 import { StockUnitHint } from '@/components/StockUnitHint';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { FormField } from '@/components/FormField';
 import { FilterChipRow } from '@/components/dashboard/FilterChipRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBottomSheet } from '@/components/dashboard/ManagerBottomSheet';
+import { ErrorState, LoadingState } from '@/components/dashboard/ManagerFeedback';
 import { SearchInput } from '@/components/dashboard/SearchInput';
 import { FilterIconButton, SortIconButton } from '@/components/dashboard/ToolbarIconButtons';
 import { managerColors } from '@/components/dashboard/theme';
@@ -34,6 +35,7 @@ import {
 } from '@/features/shifts/closeCountList';
 import { confirmAction } from '@/lib/confirmAction';
 import { buildFinalizePayload, requiresRemittanceCount } from './remittanceProducts';
+import { readCloseDraft, saveCloseDraft } from './closeDraft';
 import { TABLET_MIN_EDGE } from '@/lib/layout';
 import { formatMoney, PIECE_QUANTITY_MAX_LENGTH, previewCashResult } from '@/lib/format';
 import {
@@ -277,6 +279,9 @@ function ProductCountCard({
  * The count-and-remit screen body for End Shift / Pending Remittance. It is a full-height layout: the products and the cash scroll,
  * and a pinned bar at the bottom always shows how many are counted and holds the submit button. The parent supplies the header.
  */
+/** What End Shift keeps on this device until the remittance is saved (see closeDraft.ts). */
+type CountDraft = { actualCash: string; actualGcash: string; counts: ProductCounts };
+
 export function CashierShiftCloseForm({
   preview,
   branchName,
@@ -302,11 +307,23 @@ export function CashierShiftCloseForm({
   const products = allProducts.filter(requiresRemittanceCount);
   const expectedCash = Number(preview.expected_cash);
 
-  const [actualGcash, setActualGcash] = useState('');
+  // what was typed before (left the page, the app closed) comes back; only counts for products still on this shift
+  const [draft] = useState(() => readCloseDraft<CountDraft>(preview.shift_id));
+  const [actualGcash, setActualGcash] = useState(draft?.actualGcash ?? '');
   const splitPayments = preview.expected_gcash != null;
   const gcashResult = previewCashResult(Number(preview.expected_gcash ?? 0), actualGcash);
-  const [actualCash, setActualCash] = useState('');
-  const [counts, setCounts] = useState<ProductCounts>(() => initialCounts(products));
+  const [actualCash, setActualCash] = useState(draft?.actualCash ?? '');
+  const [counts, setCounts] = useState<ProductCounts>(() => {
+    const initial = initialCounts(products);
+    for (const product of products) {
+      const saved = draft?.counts?.[product.product_id];
+      if (saved && typeof saved.actualRemaining === 'string' && typeof saved.wasteQuantity === 'string') initial[product.product_id] = saved;
+    }
+    return initial;
+  });
+  useEffect(() => {
+    saveCloseDraft(preview.shift_id, { actualCash, actualGcash, counts } satisfies CountDraft);
+  }, [preview.shift_id, actualCash, actualGcash, counts]);
   const [search, setSearch] = useState('');
   const [countFilter, setCountFilter] = useState<CountFilter>('all');
   const [listFilters, setListFilters] = useState<ListFilters>(DEFAULT_LIST_FILTERS);
@@ -328,6 +345,7 @@ export function CashierShiftCloseForm({
     enabled: products.length > 0,
   });
   const categoryOfProduct = (product: ShiftCloseProductPreview) => categories.data?.get(product.product_id) ?? null;
+  const categoryFilterWaiting = listFilters.category !== 'all' && !categories.data;
 
   const cashResult = previewCashResult(expectedCash, actualCash);
   const incomplete = incompleteProductCount(products, counts);
@@ -466,7 +484,17 @@ export function CashierShiftCloseForm({
               />
             </View>
 
-            {shown.length === 0 ? (
+            {categoryFilterWaiting ? (
+              // a category filter cannot be applied before the categories are known: say so instead of "no products match"
+              categories.isError ? (
+                <ErrorState
+                  message="Categories didn't load, so the category filter can't be applied. Your counts are kept."
+                  onRetry={() => void categories.refetch()}
+                />
+              ) : (
+                <LoadingState label="Loading categories…" />
+              )
+            ) : shown.length === 0 ? (
               <Text style={styles.note}>No products match this search or filter.</Text>
             ) : (
               <>

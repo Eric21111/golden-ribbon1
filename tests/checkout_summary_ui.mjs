@@ -63,9 +63,9 @@ const render = (program, settings) => renderToStaticMarkup(React.createElement(O
   assert.doesNotMatch(src, /totalsCard|totalsChargeLabel|styles\.totals/, 'no second Catalog / Charge box');
   assert.ok(src.includes('categoryByProductId={categories.data}') && src.includes('listCashierProductCategories'), 'icons from the same read-only lookup the POS uses');
   // buttons: Back | Checkout
-  assert.match(src, /<View style=\{styles\.footer\}>\n\s+<View style=\{styles\.footerButton\}>\n\s+<ManagerActionButton\n\s+label="Back"\n\s+variant="secondary"/, 'Back first, light blue');
+  assert.match(src, /<View style=\{styles\.footer\}>\n\s+<ActionButtonRow>\n\s+<ManagerActionButton\n\s+label="Back"\n\s+variant="secondary"/, 'Back first, light blue');
   assert.match(src, /label=\{awaitingRetry \? 'Retry' : 'Checkout'\}\n\s+icon="card-outline"/, 'Checkout second (Retry when a saved checkout is waiting)');
-  assert.ok(src.includes("footer: {") && src.includes("flexDirection: 'row',\n    gap: 10,") && src.includes('footerButton: { flex: 1 },'), 'two equal columns');
+  assert.ok(src.includes('</ActionButtonRow>'), 'side by side, sized to the labels (one line each), stacked only if they cannot fit');
   assert.ok(src.includes("disabled={checkout.pending || awaitingRetry}\n                onPress={() => router.replace('/cashier/pos')}"), 'Back is still off while a checkout is pending or saved');
   assert.doesNotMatch(src, /Back to order|Retry checkout/);
   // what is charged and sent is the same code as before

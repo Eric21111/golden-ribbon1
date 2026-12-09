@@ -79,7 +79,7 @@ export function decideClose(options: { dirty: boolean; submitting: boolean }): C
 export const DISCARD_DIALOG = {
   title: 'Discard changes?',
   message: 'Your unsaved changes will be lost.',
-  cancel: 'Keep Editing',
+  cancel: 'Keep editing',
   confirm: 'Discard',
 } as const;
 

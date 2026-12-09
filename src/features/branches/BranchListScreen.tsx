@@ -22,15 +22,17 @@ import {
 } from '@/features/branches/branchFilters';
 import type { BranchFormValues } from '@/features/branches/branchSchema';
 import { useBranches, useCreateBranch, useDeleteBranch, useUpdateBranch } from '@/hooks/useBranches';
+import { DISCARD_DIALOG, decideClose } from '@/features/products/wizardGuards';
 import { confirmAction } from '@/lib/confirmAction';
 import { getErrorMessage, getRetentionActionMessage } from '@/lib/errors';
 import { accentForName } from '@/lib/nameAccent';
+import { showToast } from '@/lib/toast';
 import type { Branch } from '@/types/models';
 
 type BranchListScreenProps = {
   canCreate: boolean;
   canEdit: boolean;
-  /** Manager Branches: footer opens all catalogs; selling-branch rows open that branch’s catalog. */
+  /** Manager Branches: selling-branch rows open that branch’s catalog. */
   openCatalog?: boolean;
 };
 
@@ -48,6 +50,8 @@ export function BranchListScreen({ canCreate, canEdit, openCatalog = false }: Br
   const discardOnNextClose = useRef(false);
   // Delete closes the sheet itself. The next close must not run the edit form's auto-save.
   const closingAfterDelete = useRef(false);
+  // whether Create branch has typed input: X, backdrop, Android back and Cancel ask before it is lost
+  const createDirty = useRef(false);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -71,8 +75,32 @@ export function BranchListScreen({ canCreate, canEdit, openCatalog = false }: Br
   const submitCreate = (values: BranchFormValues) => {
     createMutation.mutate(
       { ...values, is_main_branch: false, address: values.address?.trim() ? values.address.trim() : null },
-      { onSuccess: () => setCreateOpen(false) },
+      {
+        onSuccess: () => {
+          createDirty.current = false;
+          setCreateOpen(false);
+          showToast(`Branch created · ${values.name.trim()}`);
+        },
+      },
     );
+  };
+
+  const requestCloseCreate = () => {
+    if (createMutation.isPending) return;
+    const closeNow = () => {
+      createDirty.current = false;
+      createMutation.reset();
+      setCreateOpen(false);
+    };
+    if (decideClose({ dirty: createDirty.current, submitting: false }) === 'close') {
+      closeNow();
+      return;
+    }
+    confirmAction(DISCARD_DIALOG.title, DISCARD_DIALOG.message, closeNow, {
+      cancel: DISCARD_DIALOG.cancel,
+      confirm: DISCARD_DIALOG.confirm,
+      tone: 'danger',
+    });
   };
 
   // saved when the sheet closes: the form only sends what changed and valid, and the sheet stays open if it could not be saved
@@ -106,10 +134,11 @@ export function BranchListScreen({ canCreate, canEdit, openCatalog = false }: Br
             closingAfterDelete.current = true;
             updateMutation.reset();
             setEditBranch(null);
+            showToast(`Branch deleted · ${branch.name}`);
           },
         });
       },
-      { confirm: 'Delete branch', cancel: 'Cancel', tone: 'danger' },
+      { confirm: 'Delete', cancel: 'Cancel', tone: 'danger' },
     );
   };
 
@@ -133,6 +162,7 @@ export function BranchListScreen({ canCreate, canEdit, openCatalog = false }: Br
     if (!result || result === 'unchanged' || result === 'saved') {
       updateMutation.reset();
       setEditBranch(null);
+      if (result === 'saved') showToast('Branch saved');
     } else {
       discardOnNextClose.current = true;
     }
@@ -169,7 +199,9 @@ export function BranchListScreen({ canCreate, canEdit, openCatalog = false }: Br
                   icon={item.is_main_branch ? 'home-outline' : 'storefront-outline'}
                   iconColor={accentForName(item.name)}
                   title={item.name}
-                  meta={`${item.code} · ${item.is_main_branch ? 'Main Branch' : 'Selling Branch'}`}
+                  // Manager: a selling branch opens its Branch Catalog (products and prices), not its stock: say so on the row
+                  meta={`${item.code} · ${item.is_main_branch ? 'Main Branch' : 'Selling Branch'}${openBranchCatalog ? ' · View catalog' : ''}`}
+                  accessibilityHint={openBranchCatalog ? 'Opens the branch catalog: the products and prices sold there' : undefined}
                   trailing={
                     <ManagerBadge
                       label={item.is_active ? 'Active' : 'Inactive'}
@@ -183,35 +215,28 @@ export function BranchListScreen({ canCreate, canEdit, openCatalog = false }: Br
           />
         )}
 
-        {canCreate || openCatalog ? (
+        {canCreate ? (
           <View style={styles.footer}>
-            {openCatalog ? (
-              <ManagerActionButton
-                label="Branch Catalogs"
-                icon="git-branch-outline"
-                variant={canCreate ? 'secondary' : undefined}
-                onPress={() => router.push('/manager/catalog' as never)}
-              />
-            ) : null}
-            {canCreate ? (
-              <ManagerActionButton
-                label="Create branch"
-                icon="add-circle-outline"
-                onPress={() => {
-                  createMutation.reset();
-                  setCreateOpen(true);
-                }}
-              />
-            ) : null}
+            <ManagerActionButton
+              label="Create branch"
+              icon="add-circle-outline"
+              onPress={() => {
+                createMutation.reset();
+                setCreateOpen(true);
+              }}
+            />
           </View>
         ) : null}
       </ConstrainedWidth>
 
       {canCreate ? (
-        <BottomSheet visible={createOpen} title="Create branch" scroll onClose={() => setCreateOpen(false)}>
+        <BottomSheet visible={createOpen} title="Create branch" scroll onClose={requestCloseCreate}>
           <BranchForm
             submitLabel="Create"
-            onCancel={() => setCreateOpen(false)}
+            onCancel={requestCloseCreate}
+            onDirtyChange={(dirty) => {
+              createDirty.current = dirty;
+            }}
             hideMainToggle
             loading={createMutation.isPending}
             error={createMutation.error ? getErrorMessage(createMutation.error) : undefined}

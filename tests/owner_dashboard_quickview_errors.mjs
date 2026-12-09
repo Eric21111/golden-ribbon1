@@ -62,6 +62,17 @@ const stubs = {
   `,
 };
 
+// react-native -> react-native-web, loaded by Node's own CommonJS loader BEFORE the hooks are registered and re-exported from
+// a small ESM module. Importing dist/cjs through the hooked ESM translator breaks on Node 24 (the circular requires inside
+// react-native-web's Animated modules throw "Cannot convert undefined or null to object" before any assertion runs).
+globalThis.__rnw = require('react-native-web');
+stubs['react-native'] = [
+  ...Object.keys(globalThis.__rnw)
+    .filter((name) => name !== 'default' && /^[A-Za-z_$][\w$]*$/.test(name))
+    .map((name) => `export const ${name} = globalThis.__rnw.${name};`),
+  'export default globalThis.__rnw;',
+].join('\n');
+
 const stubNames = Object.keys(stubs);
 const stubUrl = (name) => pathToFileURL(`${stubDir}stub-${stubNames.indexOf(name)}.mjs`).href;
 const stubSourceFor = (url) => {
@@ -154,7 +165,8 @@ const render = () => {
   actions.buttons.length = 0;
   return renderToStaticMarkup(createElement(OwnerDashboard));
 };
-const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/\s+/g, ' ');
+// visible text: tags out, entities decoded (&amp; last, so nothing is decoded twice)
+const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 const quickviewSlice = (t) => t.slice(t.indexOf('Today Quickview'), t.indexOf('Today Log'));
 const assertUnrelatedSections = (t) => {
   assert.match(t, /Hi, Test Owner/);

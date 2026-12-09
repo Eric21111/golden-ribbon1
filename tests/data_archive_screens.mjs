@@ -89,7 +89,7 @@ assert.match(html, /aria-label="Step 1, Export, up next"/);
 assert.match(html, /aria-label="Step 2, Verify, locked"/);
 assert.match(html, /aria-label="Step 3, Confirm cleanup, locked"/);
 assert.match(html, /data-label="Generate export" data-disabled="false"/, 'only the step that is up shows its button');
-assert.doesNotMatch(html, /data-label="Verify export"|data-label="Delete archived sales details"/);
+assert.doesNotMatch(html, /data-label="Verify export"|data-label="Delete sales details"/);
 assert.match(text, /Export first/);
 assert.match(text, /Verify first/);
 
@@ -108,7 +108,7 @@ assert.match(html, /aria-label="Step 3, Confirm cleanup, locked"/);
 html = render({ active_archive: { id: 'a', status: 'verified', export_generated_at: 'x', export_format_version: 2 } });
 assert.match(html, /aria-label="Step 2, Verify, done"/);
 assert.match(html, /aria-label="Step 3, Confirm cleanup, up next"/);
-assert.match(html, /data-label="Delete archived sales details" data-disabled="true"/, 'still needs the typed phrase');
+assert.match(html, /data-label="Delete sales details" data-disabled="true"/, 'still needs the typed phrase');
 assert.match(flat(html), /Type DELETE ARCHIVED DATA/);
 
 // ---- Read notifications (source: the checklist and the one footer button)

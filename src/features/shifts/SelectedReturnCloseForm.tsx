@@ -1,6 +1,6 @@
 import Ionicons from '@react-native-vector-icons/ionicons';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -13,6 +13,7 @@ import {
 
 import { FormField } from '@/components/FormField';
 import { ListRowCard } from '@/components/dashboard/ListRowCard';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBadge } from '@/components/dashboard/ManagerBadge';
 import { ManagerBottomSheet } from '@/components/dashboard/ManagerBottomSheet';
@@ -20,6 +21,7 @@ import { SearchInput } from '@/components/dashboard/SearchInput';
 import { managerColors } from '@/components/dashboard/theme';
 import { CategoryIcon } from '@/features/products/CategoryIcon';
 import { categoryRowProps } from '@/features/products/productCategoryIndicator';
+import { readCloseDraft, saveCloseDraft } from '@/features/shifts/closeDraft';
 import { formatCashResultLabel } from '@/features/shifts/closeDisplay';
 import { alertNotice } from '@/lib/confirmAction';
 import { formatLiveStock, formatMoney, PIECE_QUANTITY_MAX_LENGTH, previewCashResult } from '@/lib/format';
@@ -68,6 +70,9 @@ function disabledReason({
   return null;
 }
 
+/** What End Shift keeps on this device until the remittance is saved (see closeDraft.ts). */
+type ReturnCloseDraft = { cash: string; gcash: string; selected: string[]; waste: Record<string, string> };
+
 export function SelectedReturnCloseForm({
   preview,
   operator,
@@ -81,11 +86,27 @@ export function SelectedReturnCloseForm({
   footerExtra?: ReactNode;
   onSubmit: (cash: string, gcash: string | undefined, selection: ShiftReturnSelection) => void;
 }) {
-  const [cash, setCash] = useState('');
-  const [gcash, setGcash] = useState('');
+  // what was typed before (left the page, the app closed) comes back; only for products still on this shift
+  const [draft] = useState(() => {
+    const saved = readCloseDraft<ReturnCloseDraft>(preview.shift_id);
+    const known = new Set(preview.products.map((p) => p.product_id));
+    return {
+      cash: typeof saved?.cash === 'string' ? saved.cash : '',
+      gcash: typeof saved?.gcash === 'string' ? saved.gcash : '',
+      selected: Array.isArray(saved?.selected) ? saved.selected.filter((id) => known.has(id)) : [],
+      waste: Object.fromEntries(
+        Object.entries(saved?.waste ?? {}).filter(([id, value]) => known.has(id) && typeof value === 'string'),
+      ),
+    };
+  });
+  const [cash, setCash] = useState(draft.cash);
+  const [gcash, setGcash] = useState(draft.gcash);
   const [sheet, setSheet] = useState<'returns' | 'waste' | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [waste, setWaste] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(draft.selected));
+  const [waste, setWaste] = useState<Record<string, string>>(draft.waste);
+  useEffect(() => {
+    saveCloseDraft(preview.shift_id, { cash, gcash, selected: [...selected], waste } satisfies ReturnCloseDraft);
+  }, [preview.shift_id, cash, gcash, selected, waste]);
   const [returnQuery, setReturnQuery] = useState('');
 
   const categories = useQuery({
@@ -170,30 +191,26 @@ export function SelectedReturnCloseForm({
             </Pressable>
           </View>
 
-          <View style={styles.actionRow}>
-            <View style={styles.actionButton}>
-              <ManagerActionButton
-                variant="secondary"
-                label={
-                  productIds.length > 0
-                    ? `Returns (${productIds.length})`
-                    : eligible.length > 0
-                      ? `Returns · ${eligible.length}`
-                      : 'Returns'
-                }
-                icon="cube-outline"
-                onPress={() => setSheet('returns')}
-              />
-            </View>
-            <View style={styles.actionButton}>
-              <ManagerActionButton
-                variant="secondary"
-                label={`Waste (${wasteCount})`}
-                icon="trash-outline"
-                onPress={() => setSheet('waste')}
-              />
-            </View>
-          </View>
+          <ActionButtonRow>
+            <ManagerActionButton
+              variant="secondary"
+              label={
+                productIds.length > 0
+                  ? `Returns (${productIds.length})`
+                  : eligible.length > 0
+                    ? `Returns · ${eligible.length}`
+                    : 'Returns'
+              }
+              icon="cube-outline"
+              onPress={() => setSheet('returns')}
+            />
+            <ManagerActionButton
+              variant="secondary"
+              label={`Waste (${wasteCount})`}
+              icon="trash-outline"
+              onPress={() => setSheet('waste')}
+            />
+          </ActionButtonRow>
 
           {productIds.length > 0 ? (
             <ListRowCard
@@ -638,8 +655,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  actionRow: { flexDirection: 'row', gap: 10 },
-  actionButton: { flex: 1 },
   selectAllRow: {
     minHeight: 48,
     borderRadius: 12,

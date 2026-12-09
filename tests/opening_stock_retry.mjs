@@ -110,15 +110,16 @@ const at = (needle) => {
   assert.ok(confirm.includes('setReview(null);\n      return;'), 'held back: back to the form, nothing saved');
   assert.ok(confirm.indexOf('setReview(null);\n      return;') < confirm.indexOf('mutation.mutate('));
   // the reset happens only after a successful save, as before
-  assert.ok(confirm.includes('onSuccess: () => {'));
+  // (the success steps live in finishSaved, shared with "Check result" after an unanswered save)
+  assert.ok(confirm.includes('onSuccess: finishSaved,'));
   // after a successful save the user lands on Main Inventory, not on a fresh Opening stock form; a failed save stays put
-  const success = confirm.slice(confirm.indexOf('onSuccess: () => {'));
+  const success = confirm.slice(confirm.indexOf('function finishSaved() {'), confirm.indexOf('const checkOpeningResult = async () => {'));
   assert.ok(success.includes("router.dismissTo('/manager/inventory' as never);"), 'saved: go to Main Inventory');
   assert.ok(success.indexOf('reset({') < success.indexOf('router.dismissTo('), 'the form is cleared first');
   assert.equal(confirm.split('dismissTo').length - 1, 1, 'only on success: a held-back or failed save does not navigate');
   assert.ok(src.includes("const router = useRouter();") && src.includes("import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';"));
-  assert.ok(src.includes('onPress={confirmReview}'));
-  assert.ok(src.includes('loading={mutation.isPending || checking}') && src.includes('loading={checking}'), 'buttons show they are checking; no double taps');
+  assert.ok(src.includes('onPress={openingCheck ? () => void checkOpeningResult() : confirmReview}'), 'Confirm (or Check result after an unanswered save)');
+  assert.ok(src.includes('loading={mutation.isPending || checking || checkingResult}') && src.includes('loading={checking}'), 'buttons show they are checking; no double taps');
   assert.ok(src.includes('{staleNotice ? <Text style={styles.staleNotice}>{staleNotice}</Text> : null}'), 'the user is told');
   console.log('4. re-check before Review and Confirm: ok');
 }

@@ -37,9 +37,11 @@ import {
   useUpdateEmployee,
 } from '@/hooks/useEmployees';
 import { useClientPagination } from '@/hooks/useClientPagination';
-import { alertNotice, confirmAction } from '@/lib/confirmAction';
+import { DISCARD_DIALOG, decideClose } from '@/features/products/wizardGuards';
+import { confirmAction } from '@/lib/confirmAction';
 import { getEmployeeErrorMessage } from '@/lib/errors';
 import { useLayout } from '@/lib/layout';
+import { showToast } from '@/lib/toast';
 import type { Branch, EmployeeRecord } from '@/types/models';
 
 // The funnel holds only this screen's own rows (Role, Branch); Status is the row of pills.
@@ -75,6 +77,9 @@ export function EmployeeHub({
   const [sortOpen, setSortOpen] = useState(false);
   const [busyId, setBusyId] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
+  // typed input of Create employee / Reset PIN: closing the sheet asks before it is lost
+  const createDirty = useRef(false);
+  const resetDirty = useRef(false);
   const [editEmployee, setEditEmployee] = useState<EmployeeRecord | null>(null);
   const [resetEmployee, setResetEmployee] = useState<EmployeeRecord | null>(null);
 
@@ -146,6 +151,7 @@ export function EmployeeHub({
                   ? { ...current, is_active: !employee.is_active }
                   : current,
               );
+              showToast(`${employee.full_name} ${deactivating ? 'deactivated' : 'activated'}`);
             },
             onSettled: () => setBusyId(''),
           },
@@ -168,8 +174,9 @@ export function EmployeeHub({
       },
       {
         onSuccess: () => {
+          createDirty.current = false;
           setCreateOpen(false);
-          alertNotice('Employee created', 'They can sign in with the email and PIN.', 'success');
+          showToast(`Employee created · ${values.full_name.trim()} can sign in with their email and PIN`);
         },
       }
     );
@@ -208,10 +215,38 @@ export function EmployeeHub({
     if (!result || result === 'unchanged' || result === 'saved') {
       updateMutation.reset();
       setEditEmployee(null);
+      if (result === 'saved') showToast('Employee saved');
       afterClose?.();
     } else {
       discardOnNextClose.current = true;
     }
+  };
+
+  const askBeforeClosing = (dirty: boolean, closeNow: () => void) => {
+    if (decideClose({ dirty, submitting: false }) === 'close') {
+      closeNow();
+      return;
+    }
+    confirmAction(DISCARD_DIALOG.title, DISCARD_DIALOG.message, closeNow, {
+      cancel: DISCARD_DIALOG.cancel,
+      confirm: DISCARD_DIALOG.confirm,
+      tone: 'danger',
+    });
+  };
+  const requestCloseCreate = () => {
+    if (createMutation.isPending) return;
+    askBeforeClosing(createDirty.current, () => {
+      createDirty.current = false;
+      createMutation.reset();
+      setCreateOpen(false);
+    });
+  };
+  const requestCloseReset = () => {
+    if (resetMutation.isPending) return;
+    askBeforeClosing(resetDirty.current, () => {
+      resetDirty.current = false;
+      setResetEmployee(null);
+    });
   };
 
   // the form shows "PIN reset." and the sheet closes about a second later (onSuccess below)
@@ -344,14 +379,17 @@ export function EmployeeHub({
         visible={createOpen}
         title="Create employee"
         scroll
-        onClose={() => setCreateOpen(false)}
+        onClose={requestCloseCreate}
       >
         <CreateEmployeeForm
           branches={assignableBranches}
           error={createMutation.error ? getEmployeeErrorMessage(createMutation.error) : undefined}
           loading={createMutation.isPending}
           onSubmit={submitCreate}
-          onCancel={() => setCreateOpen(false)}
+          onCancel={requestCloseCreate}
+          onDirtyChange={(dirty) => {
+            createDirty.current = dirty;
+          }}
         />
       </BottomSheet>
 
@@ -388,7 +426,7 @@ export function EmployeeHub({
         visible={resetEmployee != null}
         title="Reset PIN"
         scroll
-        onClose={() => setResetEmployee(null)}
+        onClose={requestCloseReset}
       >
         {resetEmployee ? (
           <ResetPasswordForm
@@ -397,8 +435,14 @@ export function EmployeeHub({
             error={resetMutation.error ? getEmployeeErrorMessage(resetMutation.error) : undefined}
             loading={resetMutation.isPending}
             onSubmit={submitReset}
-            onCancel={() => setResetEmployee(null)}
-            onSuccess={() => setResetEmployee(null)}
+            onCancel={requestCloseReset}
+            onDirtyChange={(dirty) => {
+              resetDirty.current = dirty;
+            }}
+            onSuccess={() => {
+              resetDirty.current = false;
+              setResetEmployee(null);
+            }}
           />
         ) : null}
       </BottomSheet>

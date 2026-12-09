@@ -15,15 +15,18 @@ const branchList = read('src/features/branches/BranchListScreen.tsx');
 const productService = read('src/services/productService.ts');
 const migration = read('supabase/migrations/20261118000000_archive_products_and_delete_branches.sql');
 
-assert.match(products, /<Text style=\{styles\.sortRowLabel\}>Archived Products<\/Text>/);
-// Footer is Create product only. Archived Products and Branch catalogs are the rarely used places: they live in the header ⋯ sheet.
+// Footer is Create product only. Archived Products is the rarely used place: an archive icon button in the header opens it
+// directly (no ⋯ sheet in between).
 assert.doesNotMatch(products, /label="Archived Products"|footerRow|footerSmallButton/);
 assert.doesNotMatch(products, /View branch catalogs/);
-assert.match(products, /<MoreIconButton label="More product options"[\s\S]{0,120}setMoreOpen\(true\)/);
-assert.match(products, /title="Products" onClose=\{\(\) => setMoreOpen\(false\)\}[\s\S]{0,500}router\.push\('\/manager\/products\/archived' as never\)[\s\S]{0,900}>Branch catalogs</);
-assert.match(products, /router\.push\('\/manager\/catalog' as never\)/);
+assert.ok(products.includes("right={<ArchivedIconButton onPress={() => router.push('/manager/products/archived' as never)} />}"), 'header archive button');
+assert.doesNotMatch(products, /MoreIconButton|moreOpen/, 'no ⋯ sheet');
+const toolbar = read('src/components/dashboard/ToolbarIconButtons.tsx');
+assert.ok(toolbar.includes('accessibilityLabel="Archived Products"') && toolbar.includes('name="archive-outline"'), 'labelled archive icon');
+// the Branch Catalog is no longer linked from Products: it opens from a branch on the Branches page
+assert.doesNotMatch(products, />Branch Inventory<|\/manager\/catalog/);
 assert.match(products, /\/manager\/products\/archived/);
-// Main Manager sidebar: Archived Products is a child of the Products dropdown (like Branches > Branch Catalogs).
+// Main Manager sidebar: Archived Products is a child of the Products dropdown.
 assert.match(
   sidebar,
   /label: 'Products',\s*href: '\/manager\/products',[\s\S]{0,200}children: \[\s*\{ label: 'Archived Products', href: '\/manager\/products\/archived', icon: 'archive-outline', selectedIcon: 'archive' \}/,
@@ -46,11 +49,13 @@ assert.match(products, /hideChevron\s*trailingHasControls/);
 assert.match(read('src/components/dashboard/ListRowCard.tsx'), /trailingHasControls && Boolean\(onPress\)/);
 assert.match(read('src/components/dashboard/ListRowCard.tsx'), /<\/Pressable>\s*<View style=\{styles\.trailing\}>\{trailing\}<\/View>/);
 assert.match(products, /const requestArchive = \(product: Product\) =>/);
-// A refused archive (e.g. still used in a recipe) is a modal notice, not a line of text above the list.
-assert.match(products, /alertNotice\('Can’t archive product', `\$\{product\.name\} was not archived\. \$\{getRetentionActionMessage\(error\)\}`, 'warning'\)/);
+// A refused archive (e.g. still used in a recipe) is a modal notice, not a line of text above the list. It failed: danger tone.
+assert.match(products, /alertNotice\("Can't archive product", `\$\{product\.name\} was not archived\. \$\{getRetentionActionMessage\(error\)\}`, 'danger'\)/);
 assert.doesNotMatch(products, /setCreateNotice\(`\$\{product\.name\} was not archived/);
 // ...and so is the success notice.
-assert.match(products, /alertNotice\('Product archived', `\$\{product\.name\} was archived\. Open Archived Products to restore or delete it\.`, 'success'\)/);
+// a routine success: a toast, not a dialog that has to be closed
+assert.match(products, /showToast\(`\$\{product\.name\} archived · restore it from Archived Products`\)/);
+assert.doesNotMatch(products, /alertNotice\('Product archived'/);
 assert.doesNotMatch(products, /setCreateNotice\(`\$\{product\.name\} was archived/);
 assert.match(products, /Archive product\?/);
 assert.match(products, /is hidden from Products and the cashier\. Stock and history are kept\. You can restore it anytime\./);

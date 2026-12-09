@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/dashboard/Man
 import { Screen } from '@/components/Screen';
 import { FilterChipRow } from '@/components/dashboard/FilterChipRow';
 import { ListRowCard } from '@/components/dashboard/ListRowCard';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBadge, type ManagerBadgeTone } from '@/components/dashboard/ManagerBadge';
 import { ManagerBottomSheet as BottomSheet } from '@/components/dashboard/ManagerBottomSheet';
@@ -28,6 +29,7 @@ import {
 import { CategoryGroupHeading } from '@/features/products/CategoryGroupHeading';
 import { buildListRows, groupByCategory, groupCounts } from '@/features/products/categoryGroups';
 import { MainInventoryWasteSheet } from '@/features/inventory/MainInventoryWasteSheet';
+import { PendingMainWasteCards } from '@/features/inventory/PendingMainWasteCards';
 import { MainStockDetails } from '@/features/inventory/MainStockDetails';
 import { buildStockSetup } from '@/features/inventory/sharedStock';
 import { useStockSetupData } from '@/hooks/useStockSetup';
@@ -217,6 +219,8 @@ export default function ManagerInventoryScreen() {
       <ManagerScreenHeader title={title} subtitle={subtitle} />
 
       <ConstrainedWidth style={styles.column}>
+        {/* waste that was sent but never confirmed (also from before an app restart), Main only */}
+        {isMain ? <PendingMainWasteCards /> : null}
         <View style={styles.filters}>
           <View style={styles.searchRow}>
             <View style={styles.searchField}>
@@ -295,22 +299,18 @@ export default function ManagerInventoryScreen() {
 
         <View style={styles.footer}>
           {isMain ? (
-            <View style={styles.footerRow}>
-              <View style={styles.footerButton}>
-                <ManagerActionButton
-                  label="Send stock"
-                  icon="paper-plane-outline"
-                  onPress={() => router.push('/manager/transfers/create' as never)}
-                />
-              </View>
-              <View style={styles.footerButton}>
-                <ManagerActionButton
-                  label="Opening stock"
-                  variant="secondary"
-                  onPress={() => router.push('/manager/inventory/setup' as never)}
-                />
-              </View>
-            </View>
+            <ActionButtonRow>
+              <ManagerActionButton
+                label="Send stock"
+                icon="paper-plane-outline"
+                onPress={() => router.push('/manager/transfers/create' as never)}
+              />
+              <ManagerActionButton
+                label="Opening stock"
+                variant="secondary"
+                onPress={() => router.push('/manager/inventory/setup' as never)}
+              />
+            </ActionButtonRow>
           ) : (
             <ManagerActionButton
               label="View returns"
@@ -488,7 +488,5 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 4,
   },
-  footerRow: { flexDirection: 'row', gap: 10 },
-  footerButton: { flex: 1 },
   detail: { gap: 14, paddingBottom: 8 },
 });

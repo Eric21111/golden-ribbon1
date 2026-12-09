@@ -73,7 +73,7 @@ const branches = [
   assert.ok(create.includes('if (locked.current || loading) return;') && create.includes('onSubmit(values);'), 'no double submit');
   assert.ok(create.includes("resolver: zodResolver(createEmployeeSchema)"));
   const hub = read('src/features/employees/EmployeeHub.tsx');
-  assert.ok(hub.includes('onCancel={() => setCreateOpen(false)}'), 'Cancel closes the sheet');
+  assert.ok(hub.includes('onCancel={requestCloseCreate}') && hub.includes('askBeforeClosing(createDirty.current'), 'Cancel closes the sheet (asking first when something was typed)');
   const edit = read('src/features/employees/EditEmployeeForm.tsx');
   assert.ok(edit.includes('onPress={onToggleActive}') && edit.includes('onPress={onResetPassword}') && edit.includes('await onSubmit(values)'), 'Reset PIN and Deactivate are still there; the save runs as the sheet closes');
   assert.ok(hub.includes('onClose={() => void closeEdit()}') && hub.includes('mutateAsync') && hub.includes('discardOnNextClose'), 'closing the Edit sheet saves; after a failure the next close discards');

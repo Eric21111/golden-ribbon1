@@ -21,7 +21,9 @@ import {
   useVerifySalesArchive,
 } from '@/hooks/useArchive';
 import { saveArchivePackage } from '@/lib/archiveExport';
+import { alertNotice } from '@/lib/confirmAction';
 import { getArchiveErrorMessage } from '@/lib/errors';
+import { showToast } from '@/lib/toast';
 import { formatDate, formatMoney } from '@/lib/format';
 import { ARCHIVE_CLEANUP_CONFIRMATION } from '@/types/models';
 
@@ -111,8 +113,6 @@ export function OldSalesDetailsScreen() {
   const verify = useVerifySalesArchive();
   const cleanup = useCleanupArchivedSales();
   const [confirmation, setConfirmation] = useState('');
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [backupSavedAcknowledged, setBackupSavedAcknowledged] = useState(false);
   const [help, setHelp] = useState<'overview' | 'steps' | 'cleanup' | null>(null);
 
@@ -133,13 +133,13 @@ export function OldSalesDetailsScreen() {
   const verifyState: StepState = !exported ? 'locked' : verified ? 'done' : 'now';
   const cleanupState: StepState = verified ? 'now' : 'locked';
 
+  // The steps are far down a long page: a result shown as a line at the top would be out of sight. Successes are a toast,
+  // except where there is something to read (where the export was saved, what cleanup removed); failures are a dialog.
   const run = async (work: () => Promise<void>) => {
-    setActionError(null);
-    setNotice(null);
     try {
       await work();
     } catch (error) {
-      setActionError(getArchiveErrorMessage(error));
+      alertNotice("Can't complete this step", getArchiveErrorMessage(error), 'danger');
     }
   };
 
@@ -149,7 +149,7 @@ export function OldSalesDetailsScreen() {
       const prepared = archive ?? (await prepare.mutateAsync());
       const pack = await exportArchive.mutateAsync(prepared.id);
       const offer = await saveArchivePackage(pack);
-      setNotice(offer.message);
+      alertNotice('Archive exported', offer.message, 'success');
     });
 
   return (
@@ -204,8 +204,6 @@ export function OldSalesDetailsScreen() {
                 <ArchiveInfoButton label="How this works" onPress={() => setHelp('steps')} />
               </View>
 
-              {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-              {actionError ? <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text> : null}
 
               <ArchiveStep
                 index={1}
@@ -262,7 +260,7 @@ export function OldSalesDetailsScreen() {
                     void run(async () => {
                       if (!archive) return;
                       await verify.mutateAsync(archive.id);
-                      setNotice('Archive verification passed. Historical analytics are ready.');
+                      showToast('Archive verified · historical analytics are ready');
                     })
                   }
                 />
@@ -289,7 +287,7 @@ export function OldSalesDetailsScreen() {
                   style={styles.fieldInput}
                 />
                 <ManagerActionButton
-                  label="Delete archived sales details"
+                  label="Delete sales details"
                   icon="trash-outline"
                   variant="danger"
                   loading={cleanup.isPending}
@@ -299,7 +297,7 @@ export function OldSalesDetailsScreen() {
                       if (!archive) return;
                       await cleanup.mutateAsync({ archiveId: archive.id, confirmation });
                       setConfirmation('');
-                      setNotice('Eligible sales details were deleted. Shifts, remittances, and inventory remain.');
+                      alertNotice('Old sales details deleted', 'Eligible sales details were deleted. Shifts, remittances, and inventory remain.', 'success');
                     })
                   }
                 />
@@ -410,6 +408,4 @@ const styles = StyleSheet.create({
   dangerFieldLabel: { fontFamily: 'Inter_600SemiBold', color: '#991B1B' },
   fieldInput: { fontFamily: 'Inter_400Regular' },
   sheetBody: { color: managerColors.ink, fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21 },
-  notice: { color: managerColors.green, fontFamily: 'Inter_500Medium', fontSize: 14, lineHeight: 20 },
-  error: { color: '#B91C1C', fontFamily: 'Inter_500Medium', fontSize: 14, lineHeight: 20 },
 });

@@ -69,7 +69,7 @@ const pricingSrc = read('src/features/products/BranchPricingStep.tsx');
   assert.equal(decideClose({ dirty: true, submitting: true }), 'close', 'a save in flight is never interrupted');
   assert.equal(decideClose({ dirty: false, submitting: true }), 'close');
 
-  assert.equal(DISCARD_DIALOG.cancel, 'Keep Editing');
+  assert.equal(DISCARD_DIALOG.cancel, 'Keep editing');
   assert.equal(DISCARD_DIALOG.confirm, 'Discard');
 
   const start = {
@@ -124,7 +124,8 @@ const pricingSrc = read('src/features/products/BranchPricingStep.tsx');
   assert.match(indexSrc, /onDirtyChange=\{\(dirty\) => \{\s*editDirtyRef\.current = dirty;/);
   // successful saves close directly (no prompt) and reset the flag
   assert.match(indexSrc, /createDirtyRef\.current = false;\s*setCreateOpen\(false\);\s*\}\)\s*\.catch\([\s\S]*?\.finally/);
-  assert.match(indexSrc, /editDirtyRef\.current = false;\n\s*setEditProduct\(null\);\n\s*\}\)\n\s*\.catch/);
+  // (then a "Product saved" toast, or a warning when the category could not be saved)
+  assert.match(indexSrc, /editDirtyRef\.current = false;\n\s*setEditProduct\(null\);\n\s*if \(categoryFailed\) \{[\s\S]{0,400}showToast\(`Product saved · [\s\S]{0,80}\}\n\s*\}\)\n\s*\.catch/);
   // both wizards report dirtiness from a first-render snapshot
   for (const src of [createSrc, editSrc]) {
     assert.match(src, /onDirtyChange\?: \(dirty: boolean\) => void;/);

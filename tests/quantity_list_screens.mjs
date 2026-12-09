@@ -158,23 +158,30 @@ const rows = [R('1', 'Egg', 'supplies', 50), R('2', 'Coke Mismo', 'drinks', 50),
   // a saved, unconfirmed request is shown as saved and can only be retried unchanged
   assert.ok(ret.includes('canEdit={!savedRequest}') && ret.includes('notesLocked={Boolean(savedRequest)}') && ret.includes("confirmLabel={savedRequest ? 'Retry' : 'Confirm'}"));
   assert.ok(ret.includes('Stock is never deducted twice.'));
-  assert.ok(ret.includes('<QuantityDoneScreen') && ret.includes('doneLabel="Back to home"') && ret.includes("router.replace('/cashier/dashboard');"), 'the done page and where it leads are unchanged');
+  assert.ok(ret.includes('<QuantityDoneScreen') && ret.includes('doneLabel="Back to home"') && ret.includes("router.dismissTo('/cashier/dashboard');"), 'the done page is unchanged; it leads back to the existing dashboard');
+  assert.doesNotMatch(ret, /router\.replace\('\/cashier\/dashboard'\)/, 'never a second dashboard on top of it');
   assert.ok(ret.includes('function returnLine(entry: Entered): ReviewLine {') && ret.includes('const difference = entry.quantity - entry.system;'));
   assert.ok(ret.includes('listCashierProductCategories()'), 'the category comes from the same read-only lookup the POS uses (no backend change)');
   assert.doesNotMatch(ret, /FormField|Enter how many pieces|Expected remaining/);
 
   const lp = read('app/(cashier)/cashier/local-purchase.tsx');
-  assert.equal(lp.split('mutation.mutate()').length - 1, 1, 'the purchase is recorded in one place only');
-  assert.match(lp, /<QuantityReviewScreen[\s\S]*?onConfirm=\{\(\) => \{\n\s+if \(lines\.length === 0 \|\| mutation\.isPending\) return;\n\s+setError\(''\);\n\s+mutation\.mutate\(\);/, '...the review screen\'s Confirm button');
+  assert.equal(lp.split('await recordBranchLocalPurchase(').length - 1, 1, 'the purchase is recorded in one place only');
+  assert.match(lp, /const confirmNew = \(\) => \{\n\s+if \(lines\.length === 0 \|\| sendLock\.current \|\| !userId \|\| !branchId\) return;\n\s+void send\(\{/, '...from the review screen\'s Confirm button');
+  assert.ok(lp.includes('confirming={sending}\n        onConfirm={confirmNew}'), 'Confirm on the review sends a new purchase');
+  assert.ok(lp.includes('onConfirm={() => void send(pending)}'), 'Retry on a saved purchase re-sends exactly what was saved');
   const lpList = lp.slice(lp.indexOf('<QuantityListScreen'));
   assert.ok(lpList.includes('actionLabel="Review purchase"'));
   assert.match(lpList, /onAction=\{\(\) => \{\n\s+setError\(''\);\n\s+setReviewing\(true\);\n\s+\}\}/, 'it only switches to the review');
   assert.doesNotMatch(lp, /showMax/, 'no Max: a purchase adds stock, it has no ceiling');
-  assert.doesNotMatch(lp, /confirmAction|alertNotice/, 'no pop-up: the review is the confirmation, the done page is the result');
-  assert.ok(lp.includes("heading={`Added to ${branchName} stock. Main stock is unchanged.`}"), 'the done page still says Main stock is untouched');
+  assert.doesNotMatch(lp, /confirmAction|alertNotice/, 'no extra pop-up: the review is the confirmation, the result dialog is the result');
+  assert.ok(lp.includes('<QuantityDoneModal') && lp.includes('title="Purchase recorded"'), 'the result is a dialog over the list');
+  assert.doesNotMatch(lp, /QuantityDoneScreen/, 'not a full page any more');
+  assert.ok(lp.includes("heading={`Added to ${branchName} stock. Main stock is unchanged.`}"), 'the result still says Main stock is untouched');
+  assert.ok(lp.includes('lines={recorded ? purchaseLines(recorded) : []}'), 'it lists exactly the request the server confirmed');
   assert.ok(lp.includes("if (!raw || raw === '0') return [];"), 'same lines as before');
-  assert.ok(lp.includes("recordBranchLocalPurchase(\n        lines.map(({ product_id, quantity }) => ({ product_id, quantity })),\n        notes.trim() || null,\n        keyRef.current,"), 'same request');
-  assert.ok(lp.includes("router.replace('/cashier/dashboard')"));
+  assert.ok(lp.includes("await recordBranchLocalPurchase(\n        entry.lines.map(({ product_id, quantity }) => ({ product_id, quantity })),\n        entry.notes,\n        entry.idempotencyKey,"), 'same request shape, from the saved entry');
+  assert.ok(lp.includes("router.dismissTo('/cashier/dashboard')"));
+  assert.doesNotMatch(lp, /router\.replace\('\/cashier\/dashboard'\)/);
   assert.doesNotMatch(lp, /does not change Main stock|Only enabled products set to|KG meals are Main-tracked|Cancel/);
   console.log('4. screens: ok');
 }

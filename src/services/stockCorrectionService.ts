@@ -31,11 +31,29 @@ export type BranchStockRequest = {
   p_key: string;
 };
 
+/** How long a stock change may wait for the server before the screen stops spinning and lets the cashier check again. */
+export const BRANCH_STOCK_ACTION_TIMEOUT_MS = 15000;
+export const BRANCH_STOCK_ACTION_TIMEOUT_MESSAGE = "Can't reach the server. It won't be added twice.";
+
 export async function recordBranchStockAction(request: BranchStockRequest) {
-  const { data, error } = await supabase.rpc('record_branch_stock_action', request);
-  if (error) throw error;
-  if (!data) throw new Error('Please retry to confirm whether the change was saved.');
-  return data;
+  // No answer in time: stop waiting (never spin forever). The request is kept as it was, with the same key, so checking
+  // again cannot apply it twice.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), BRANCH_STOCK_ACTION_TIMEOUT_MS);
+  try {
+    const { data, error } = await supabase.rpc('record_branch_stock_action', request).abortSignal(controller.signal);
+    if (controller.signal.aborted) throw Object.assign(new Error(BRANCH_STOCK_ACTION_TIMEOUT_MESSAGE), { name: 'RequestTimeout' });
+    if (error) throw error;
+    if (!data) throw new Error('Please retry to confirm whether the change was saved.');
+    return data;
+  } catch (failure) {
+    if (controller.signal.aborted && (failure as { name?: string })?.name !== 'RequestTimeout') {
+      throw Object.assign(new Error(BRANCH_STOCK_ACTION_TIMEOUT_MESSAGE), { name: 'RequestTimeout' });
+    }
+    throw failure;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export type MainInventoryWasteRequest = {

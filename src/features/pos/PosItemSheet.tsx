@@ -2,16 +2,21 @@ import Ionicons from '@react-native-vector-icons/ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
+import { buttonMinWidth } from '@/components/dashboard/buttonLayout';
+import { useMeasuredWidth } from '@/components/dashboard/useMeasuredWidth';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBottomSheet } from '@/components/dashboard/ManagerBottomSheet';
 import { managerColors } from '@/components/dashboard/theme';
 import { CategoryIcon } from '@/features/products/CategoryIcon';
 import { sortMealVariants } from '@/features/pos/pricingPrograms';
-import { preferredVariantId } from './posAvailability';
+import { isPosItemOutOfStock } from '@/features/pos/posInventory';
 import { QUANTITY_BOX_MAX_FONT_SCALE, formatMoney, quantityBoxWidth } from '@/lib/format';
 import { toCents } from '@/lib/money';
 import type { PosDrinkChoice } from '@/stores/cartStore';
 import type { InventoryItem, PosVariant } from '@/types/models';
+
+const STEPPER_BUTTON_WIDTH = 40;
+const ACTION_ROW_GAP = 12;
 
 type PosItemSheetProps = {
   item: InventoryItem | null;
@@ -23,19 +28,62 @@ type PosItemSheetProps = {
   onAdd: (variant: PosVariant | null, quantity: number, drink?: PosDrinkChoice | null) => void;
   onClose: () => void;
   onCorrectStock?: () => void;
+  /** The same item with limits for an empty order (stock alone): tells "Out of stock" from "Max in order". */
+  stockOnlyItem?: InventoryItem | null;
 };
 
-export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, onClose, onCorrectStock }: PosItemSheetProps) {
+export function PosItemSheet({
+  item,
+  quantityByVariant,
+  quantityByLine,
+  onAdd,
+  onClose,
+  onCorrectStock,
+  stockOnlyItem = null,
+}: PosItemSheetProps) {
   const variants = useMemo(() => sortMealVariants(item?.variants ?? []), [item?.variants]);
   const hasVariants = variants.length > 0;
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [selectedDrinkId, setSelectedDrinkId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [draft, setDraft] = useState('1');
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width: windowWidth } = useWindowDimensions();
+  // measured before the first paint (no jump between "beside the stepper" and "under it"); the estimate is the sheet's width
+  const actionRow = useMeasuredWidth(windowWidth - 32);
+
+  const totalInCart = useMemo(
+    () => [...quantityByVariant.values()].reduce((sum, qty) => sum + qty, 0),
+    [quantityByVariant],
+  );
+  // How many more of an option fit, counting the cart (an option with drinks: its best drink). 0 = out of stock or
+  // unavailable: the option is greyed out and cannot be picked.
+  const variantLeft = (variant: PosVariant): number => {
+    if (variant.unavailable) return 0;
+    const drinks = variant.drink_options ?? [];
+    if (drinks.length > 0) {
+      return Math.max(0, ...drinks.map((option) => option.max_quantity - (quantityByLine?.get(`${variant.id}:${option.id}`) ?? 0)));
+    }
+    if (variant.max_quantity != null) return Math.max(0, variant.max_quantity - (quantityByVariant.get(variant.id) ?? 0));
+    return Math.max(0, (item?.quantity_on_hand ?? 0) - totalInCart);
+  };
+
+  // Two different reasons nothing more can be added. Out of stock: the branch has none (the server's sellable quantity, not
+  // the cart). Max in order: there is stock, but the order already holds all of it (this line, or other lines using the same
+  // stock). Both are greyed out and cannot be picked; only "Out of stock" is red.
+  // stockOnlyItem holds the limits for an empty order (exact). Without it: with nothing in the order the limit can only
+  // come from the stock; otherwise the server's sellable quantity decides.
+  const stockOnlyVariant = (variantId: string) => stockOnlyItem?.variants?.find((variant) => variant.id === variantId);
+  const orderEmpty = totalInCart === 0 && ![...(quantityByLine?.values() ?? [])].some((qty) => qty > 0);
+  const variantOutOfStock = (variant: PosVariant): boolean => {
+    if (variant.unavailable === true) return true;
+    if (stockOnlyItem) return (stockOnlyVariant(variant.id)?.max_quantity ?? 0) <= 0;
+    if (orderEmpty) return true;
+    return variant.sellable_quantity != null ? variant.sellable_quantity <= 0 : (item?.quantity_on_hand ?? 0) <= 0;
+  };
 
   const openedProduct = useRef<string | null>(null);
-  // Refresh stock without silently changing a cashier's chosen preparation.
+  // Opening picks the first option that is in stock (none when all are out). A stock refresh never switches the
+  // cashier's choice to another option: if the chosen one runs out it is simply no longer selected.
   useEffect(() => {
     if (!item) {
       openedProduct.current = null;
@@ -43,16 +91,21 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
     }
     const newlyOpened = openedProduct.current !== item.product.id;
     openedProduct.current = item.product.id;
-    setSelectedVariantId((previous) => preferredVariantId(item, newlyOpened ? null : previous));
+    setSelectedVariantId((previous) =>
+      !newlyOpened && previous && variants.some((variant) => variant.id === previous)
+        ? previous
+        : variants.find((variant) => variantLeft(variant) > 0)?.id ?? null,
+    );
     if (newlyOpened) {
       setQuantity(1);
       setDraft('1');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item]);
 
-  const selectedVariant: PosVariant | null = hasVariants
-    ? variants.find((variant) => variant.id === selectedVariantId) ?? variants[0] ?? null
-    : null;
+  const chosenVariant = hasVariants ? variants.find((variant) => variant.id === selectedVariantId) ?? null : null;
+  const selectedVariant: PosVariant | null = chosenVariant && variantLeft(chosenVariant) > 0 ? chosenVariant : null;
+  const anyVariantLeft = variants.some((variant) => variantLeft(variant) > 0);
 
   // Drink Choice: an option that includes a drink needs exactly one of its eligible drinks. Each drink has its own
   // limit (stock left for that meal + drink, counting the whole cart).
@@ -60,6 +113,15 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
   const needsDrink = drinkOptions.length > 0;
   const lineQuantity = (drinkId: string) => quantityByLine?.get(`${selectedVariant?.id ?? ''}:${drinkId}`) ?? 0;
   const drinkLeft = (option: { id: string; max_quantity: number }) => Math.max(0, option.max_quantity - lineQuantity(option.id));
+  // A drink with nothing left: out of stock when the stock alone allows none, else the order already holds what is left.
+  // Without stockOnlyItem: out of stock unless this meal + drink line is already in the order.
+  const drinkOutOfStock = (drinkId: string): boolean => {
+    if (stockOnlyItem) {
+      const option = stockOnlyVariant(selectedVariant?.id ?? '')?.drink_options?.find((drink) => drink.id === drinkId);
+      return (option?.max_quantity ?? 0) <= 0;
+    }
+    return lineQuantity(drinkId) === 0;
+  };
   const selectedDrink = needsDrink ? drinkOptions.find((option) => option.id === selectedDrinkId) ?? null : null;
 
   // Start on the first drink that is in stock, and re-pick when the option changes or the chosen drink runs out.
@@ -74,13 +136,9 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedVariant?.id, item, quantityByLine]);
 
-  const totalInCart = useMemo(
-    () => [...quantityByVariant.values()].reduce((sum, qty) => sum + qty, 0),
-    [quantityByVariant],
-  );
   // Shared-stock aware: the cap of the selected line (max_quantity) minus what that line already has in the cart.
-  // Without recipe data it is the original per-product remaining stock.
-  const remaining = !item
+  // Without recipe data it is the original per-product remaining stock. No option selected (all out) = nothing to add.
+  const remaining = !item || (hasVariants && !selectedVariant)
     ? 0
     : needsDrink
       ? selectedDrink
@@ -116,8 +174,24 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
 
   const price = selectedVariant ? selectedVariant.selling_price : item?.product.selling_price ?? 0;
   const subtotal = (toCents(price) * quantity) / 100;
+  // no amount while nothing can be added (e.g. every option out of stock)
+  const addLabel = quantity > 0 && remaining > 0 ? `Add · ${formatMoney(subtotal)}` : 'Add';
+  // The stepper and Add share a row while "Add · ₱…" fits on one line beside it; a large amount on a small phone (or a large
+  // system font) puts Add on its own full-width line under the stepper instead of wrapping or cutting the amount.
+  const stepperWidth = STEPPER_BUTTON_WIDTH * 2 + quantityBoxWidth(draft, { min: 48, fontSize: 17, fontScale }) + 3;
+  const addStacked =
+    buttonMinWidth(addLabel, { fontScale }) > actionRow.width - stepperWidth - ACTION_ROW_GAP;
 
-  const unitsLeft = remaining <= 0 ? 'Out of stock' : `${remaining} available`;
+  // With options and none selected: out of stock only when every option is; otherwise the cashier still has to choose.
+  const soldOut = hasVariants && !selectedVariant ? !anyVariantLeft : remaining <= 0;
+  // Nothing to add is "Out of stock" when the branch has none, else "Max in order" (the order already holds what is left).
+  const itemOutOfStock = !item
+    ? false
+    : isPosItemOutOfStock(item) ||
+      (hasVariants ? variants.every(variantOutOfStock) : stockOnlyItem ? (stockOnlyItem.max_quantity ?? 0) <= 0 : orderEmpty);
+  const unitsLeft = soldOut
+    ? itemOutOfStock ? 'Out of stock' : 'Max in order'
+    : hasVariants && !selectedVariant ? 'Choose an option' : `${remaining} available`;
 
   return (
     <ManagerBottomSheet visible={item != null} title="Select item" onClose={onClose} scroll>
@@ -127,7 +201,7 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
             <CategoryIcon category={item.product.product_category} size={44} decorative />
             <View style={styles.headingCopy}>
               <Text style={styles.name} numberOfLines={2}>{item.product.name}</Text>
-              <Text style={[styles.stock, remaining <= 0 && styles.stockOut]}>
+              <Text style={[styles.stock, soldOut && (itemOutOfStock ? styles.stockOut : styles.stockLimit)]}>
                 {item.product.sku} · {unitsLeft}
               </Text>
             </View>
@@ -141,18 +215,30 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
                 {variants.map((variant) => {
                   const selected = variant.id === selectedVariant?.id;
                   const unavailable = variant.unavailable === true;
+                  // out of stock (counting the cart) or unavailable: greyed out, red note instead of the price, not pickable
+                  const blocked = unavailable || variantLeft(variant) <= 0;
+                  const outOfStock = blocked && variantOutOfStock(variant);
+                  const note = unavailable ? 'Unavailable' : outOfStock ? 'Out of stock' : 'Max in order';
                   return (
                     <Pressable
                       key={variant.id}
                       accessibilityRole="button"
-                      accessibilityState={{ selected, disabled: unavailable }}
-                      accessibilityLabel={unavailable ? `${variant.name}, unavailable` : variant.name}
-                      disabled={unavailable}
+                      accessibilityState={{ selected, disabled: blocked }}
+                      accessibilityLabel={
+                        unavailable
+                          ? `${variant.name}, unavailable`
+                          : outOfStock
+                            ? `${variant.name}, out of stock`
+                            : blocked
+                              ? `${variant.name}, maximum already in the order`
+                              : variant.name
+                      }
+                      disabled={blocked}
                       onPress={() => setSelectedVariantId(variant.id)}
                       style={({ pressed }) => [
                         styles.option,
                         selected && styles.optionSelected,
-                        unavailable && styles.optionOut,
+                        blocked && styles.optionOut,
                         pressed && styles.pressed,
                       ]}
                     >
@@ -164,8 +250,14 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
                       <Text style={[styles.optionName, selected && styles.optionNameSelected]}>
                         {variant.name}
                       </Text>
-                      <Text style={[styles.optionPrice, selected && styles.optionPriceSelected]}>
-                        {unavailable ? 'Unavailable' : formatMoney(variant.selling_price)}
+                      <Text
+                        style={[
+                          styles.optionPrice,
+                          selected && styles.optionPriceSelected,
+                          blocked && (unavailable || outOfStock ? styles.optionPriceOut : styles.optionPriceLimit),
+                        ]}
+                      >
+                        {blocked ? note : formatMoney(variant.selling_price)}
                       </Text>
                     </Pressable>
                   );
@@ -184,12 +276,19 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
                 {drinkOptions.map((option) => {
                   const selected = option.id === selectedDrink?.id;
                   const out = drinkLeft(option) <= 0;
+                  const atOrderLimit = out && !drinkOutOfStock(option.id);
                   return (
                     <Pressable
                       key={option.id}
                       accessibilityRole="button"
                       accessibilityState={{ selected, disabled: out }}
-                      accessibilityLabel={out ? `${option.name}, out of stock` : `Drink: ${option.name}`}
+                      accessibilityLabel={
+                        atOrderLimit
+                          ? `${option.name}, maximum already in the order`
+                          : out
+                            ? `${option.name}, out of stock`
+                            : `Drink: ${option.name}`
+                      }
                       disabled={out}
                       onPress={() => setSelectedDrinkId(option.id)}
                       style={({ pressed }) => [
@@ -206,7 +305,11 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
                       />
                       <View style={styles.drinkCopy}>
                         <Text style={[styles.drinkName, selected && styles.optionNameSelected]}>{option.name}</Text>
-                        {out ? <Text style={styles.drinkOut}>Out of stock</Text> : null}
+                        {out ? (
+                          <Text style={atOrderLimit ? styles.drinkLimit : styles.drinkOut}>
+                            {atOrderLimit ? 'Max in order' : 'Out of stock'}
+                          </Text>
+                        ) : null}
                       </View>
                     </Pressable>
                   );
@@ -215,8 +318,8 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
             </View>
           ) : null}
 
-          <View style={styles.actionRow}>
-            <View style={styles.stepperPill}>
+          <View ref={actionRow.ref} onLayout={actionRow.onLayout} style={[styles.actionRow, addStacked && styles.actionRowStacked]}>
+            <View style={[styles.stepperPill, addStacked && styles.stepperPillStacked]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Decrease quantity"
@@ -264,9 +367,9 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
                 </Text>
               </Pressable>
             </View>
-            <View style={styles.addButton}>
+            <View style={addStacked ? styles.addButtonStacked : styles.addButton}>
               <ManagerActionButton
-                label={quantity > 0 ? `Add · ${formatMoney(subtotal)}` : 'Add'}
+                label={addLabel}
                 disabled={!canAdd}
                 onPress={() => {
                   onAdd(selectedVariant, quantity, selectedDrink ? { id: selectedDrink.id, name: selectedDrink.name } : null);
@@ -275,8 +378,8 @@ export function PosItemSheet({ item, quantityByVariant, quantityByLine, onAdd, o
               />
             </View>
           </View>
-          {remaining <= 0 ? <Text style={styles.limit}>No more stock available.</Text> : null}
-          {remaining <= 0 && onCorrectStock ? <ManagerActionButton label="View branch inventory" variant="secondary" onPress={onCorrectStock} /> : null}
+          {/* only for real out of stock: a full order is changed in the order, not in the stock */}
+          {soldOut && itemOutOfStock && onCorrectStock ? <ManagerActionButton label="View branch inventory" variant="secondary" onPress={onCorrectStock} /> : null}
         </View>
       ) : null}
     </ManagerBottomSheet>
@@ -291,6 +394,8 @@ const styles = StyleSheet.create({
   headingPrice: { color: managerColors.royalBlue, fontFamily: 'Inter_600SemiBold', fontSize: 17 },
   stock: { color: managerColors.subtext, fontFamily: 'Inter_500Medium', fontSize: 12.5 },
   stockOut: { color: '#B91C1C' },
+  // "Max in order" is not an error: the order already holds what is left (amber, not red)
+  stockLimit: { color: '#92400E' },
   section: { gap: 10 },
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   sectionLabel: { color: managerColors.ink, fontFamily: 'Inter_600SemiBold', fontSize: 14 },
@@ -309,6 +414,8 @@ const styles = StyleSheet.create({
   },
   optionSelected: { borderColor: managerColors.royalBlue, backgroundColor: '#F3F7FE' },
   optionOut: { opacity: 0.55 },
+  optionPriceOut: { color: '#B91C1C', fontFamily: 'Inter_500Medium', fontSize: 12.5 },
+  optionPriceLimit: { color: '#92400E', fontFamily: 'Inter_500Medium', fontSize: 12.5 },
   optionName: { flex: 1, color: managerColors.ink, fontFamily: 'Inter_600SemiBold', fontSize: 14.5 },
   optionNameSelected: { color: managerColors.royalBlue },
   optionPrice: { color: managerColors.subtext, fontFamily: 'Inter_500Medium', fontSize: 14 },
@@ -331,9 +438,13 @@ const styles = StyleSheet.create({
   drinkCopy: { flexShrink: 1, minWidth: 0 },
   drinkName: { color: managerColors.ink, fontFamily: 'Inter_600SemiBold', fontSize: 14 },
   drinkOut: { color: '#B91C1C', fontFamily: 'Inter_500Medium', fontSize: 11 },
+  drinkLimit: { color: '#92400E', fontFamily: 'Inter_500Medium', fontSize: 11 },
   pressed: { opacity: 0.7 },
-  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: ACTION_ROW_GAP },
+  actionRowStacked: { flexDirection: 'column', alignItems: 'stretch' },
   addButton: { flex: 1, minWidth: 0 },
+  addButtonStacked: { alignSelf: 'stretch' },
+  stepperPillStacked: { alignSelf: 'center' },
   stepperPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -343,7 +454,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: '#FFFFFF',
   },
-  stepperButton: { width: 40, height: 52, alignItems: 'center', justifyContent: 'center' },
+  stepperButton: { width: STEPPER_BUTTON_WIDTH, height: 52, alignItems: 'center', justifyContent: 'center' },
   stepperButtonPressed: { backgroundColor: '#E4E9F2' },
   stepperSymbol: { color: managerColors.ink, fontFamily: 'Inter_700Bold', fontSize: 20, lineHeight: 24 },
   stepperSymbolDisabled: { color: managerColors.cardBorder },
@@ -360,5 +471,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: 0,
   },
-  limit: { color: managerColors.subtext, fontFamily: 'Inter_400Regular', fontSize: 12, marginTop: -8 },
 });

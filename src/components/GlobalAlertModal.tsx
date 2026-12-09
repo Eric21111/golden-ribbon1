@@ -1,6 +1,7 @@
 import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { managerColors } from '@/components/dashboard/theme';
 import { parseAlertMessage } from '@/lib/alertMessage';
@@ -75,36 +76,30 @@ export function GlobalAlertModal() {
               </View>
             ) : null}
             {request.kind === 'confirm' ? (
-              <View style={styles.buttonRow}>
-                <View style={styles.buttonHalf}>
-                  <ManagerActionButton
-                    label={request.secondary ? request.secondary.label : request.cancelLabel}
-                    variant="secondary"
-                    onPress={
-                      request.secondary
-                        ? () => {
-                            const { onPress } = request.secondary!;
-                            dismiss();
-                            onPress();
-                          }
-                        : dismiss
-                    }
-                  />
-                </View>
-                <View style={styles.buttonHalf}>
-                  <ManagerActionButton
-                    label={request.confirmLabel}
-                    variant={request.tone === 'danger' ? 'destructive' : 'primary'}
-                    onPress={handleConfirm}
-                  />
-                </View>
-              </View>
+              <ActionButtonRow style={styles.buttonRow}>
+                <ManagerActionButton
+                  label={request.secondary ? request.secondary.label : request.cancelLabel}
+                  variant="secondary"
+                  onPress={
+                    request.secondary
+                      ? () => {
+                          const { onPress } = request.secondary!;
+                          dismiss();
+                          onPress();
+                        }
+                      : dismiss
+                  }
+                />
+                <ManagerActionButton
+                  label={request.confirmLabel}
+                  variant={request.tone === 'danger' ? 'destructive' : 'primary'}
+                  onPress={handleConfirm}
+                />
+              </ActionButtonRow>
             ) : (
-              <View style={styles.buttonRow}>
-                <View style={styles.buttonHalf}>
-                  <ManagerActionButton label="OK" onPress={dismiss} />
-                </View>
-              </View>
+              <ActionButtonRow style={styles.buttonRow}>
+                <ManagerActionButton label="OK" onPress={dismiss} />
+              </ActionButtonRow>
             )}
           </View>
         ) : null}
@@ -119,12 +114,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(10, 18, 36, 0.6)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    // 16 + 18 (not 24 + 22): about 20dp more for the two buttons on a small phone
+    padding: 16,
   },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
-    paddingHorizontal: 22,
+    paddingHorizontal: 18,
     paddingTop: 24,
     paddingBottom: 20,
     gap: 12,
@@ -141,6 +137,5 @@ const styles = StyleSheet.create({
   bulletRow: { flexDirection: 'row', gap: 8 },
   bullet: { color: managerColors.subtext, fontSize: 14, lineHeight: 20 },
   bulletText: { flex: 1 },
-  buttonRow: { alignSelf: 'stretch', flexDirection: 'row', gap: 10, marginTop: 6 },
-  buttonHalf: { flex: 1 },
+  buttonRow: { marginTop: 6 },
 });

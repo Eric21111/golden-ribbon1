@@ -68,7 +68,29 @@ const names = (list) => list.map((e) => e.full_name);
   assert.match(summary(role('manager')), /Managers/);
   const src = read('src/features/products/ProductFilterControls.tsx');
   assert.ok(src.includes('extra?: ExtraListFilter | ExtraListFilter[];'));
-  assert.ok(src.includes("extras.forEach((row) => row.onChange('all'));"), 'Reset and Clear all clear every extra row');
+  // Reset (in the sheet) and Clear all (in the tags) clear every extra row that is a filter (Role, Branch), and leave a
+  // required picker (countsAsFilter: false) alone. Pressed for real: the buttons' own onPress handlers are called.
+  {
+    const pressables = [];
+    const buttons = [];
+    const pressing = loadTs('src/features/products/ProductFilterControls.tsx', {
+      'react-native': { ...rnw, Pressable: (p) => { pressables.push(p); return React.createElement(rnw.Pressable, p); } },
+      '@react-native-vector-icons/ionicons': { __esModule: true, default: () => null },
+      '@/components/GlyphIcon': { GlyphIcon: () => null },
+      '@/components/dashboard/ManagerActionButton': { ManagerActionButton: (p) => { buttons.push(p); return React.createElement('b', null, p.label); } },
+      '@/components/dashboard/ManagerBottomSheet': { ManagerBottomSheet: (p) => React.createElement('section', null, p.children) },
+    });
+    const picker = { ...row('Catalog', [{ label: 'SM 1', value: 'sm1' }, { label: 'SM 2', value: 'sm2' }], 'sm2'), countsAsFilter: false };
+    const rows = [role('cashier'), branch('sm1'), picker];
+    changed.length = 0;
+    renderToStaticMarkup(React.createElement(pressing.ListFiltersSheet, { visible: true, filters: listFilters.DEFAULT_LIST_FILTERS, keys: [], extra: rows, onChange() {}, onClose() {} }));
+    buttons.find((b) => b.label === 'Reset').onPress();
+    assert.deepEqual(changed, [['Role', 'all'], ['Branch', 'all']], 'Reset clears Role and Branch, not the required picker');
+    changed.length = 0;
+    renderToStaticMarkup(React.createElement(pressing.ListFilterSummary, { countText: '1 of 4 employees', filters: listFilters.DEFAULT_LIST_FILTERS, keys: [], extra: rows, onChange() {} }));
+    pressables.find((p) => p.accessibilityLabel === 'Clear all filters').onPress();
+    assert.deepEqual(changed, [['Role', 'all'], ['Branch', 'all']], 'Clear all clears Role and Branch, not the required picker');
+  }
   assert.ok(src.includes('if (rowCount === 1) onClose();'), 'a sheet with one row closes on its pick, like Sort; with two it stays open');
   console.log('2. sheet and tags: ok');
 }

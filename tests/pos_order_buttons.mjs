@@ -41,7 +41,7 @@ const props = {
   assert.match(empty, /disabled=""[^>]*>Confirm</);
 
   const src = read('src/features/pos/PosViewOrderSheet.tsx');
-  assert.ok(src.includes("actions: { flexDirection: 'row', gap: 10 },") && src.includes('action: { flex: 1 },'), 'two equal columns');
+  assert.ok(src.includes('<ActionButtonRow>') && src.includes('</ActionButtonRow>'), 'side by side, sized to the labels');
   // Clear is ONE tap on the phone: no "tap again" step, so no armed state to keep or reset
   // Clear is one tap that opens the "Clear order?" pop-up (the same app-wide dialog as the tablet's); only its Clear button empties
   // the order, so a stray tap cannot lose the order. No "tap again" button state.

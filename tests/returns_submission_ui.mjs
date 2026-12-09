@@ -19,6 +19,7 @@ let entered = true;
 let handler;
 let calls = 0;
 const invalidations = [];
+const navigations = [];
 const useStore = Object.assign(selector => selector(store.getState()), { getState: () => store.getState() });
 const { default: CreateReturnScreen } = loadTs('app/(cashier)/cashier/returns/create.tsx', {
   react: { ...React, useState: initial => {
@@ -27,7 +28,14 @@ const { default: CreateReturnScreen } = loadTs('app/(cashier)/cashier/returns/cr
   } },
   '@tanstack/react-query': { useQuery: () => ({ refetch: () => Promise.resolve(), data: [{ product_id: product, product_name: 'Meal', product_sku: 'M', quantity_on_hand: 4 }] }),
     useQueryClient: () => ({ invalidateQueries: ({ queryKey }) => { invalidations.push(queryKey); return Promise.resolve(); } }) },
-  'expo-router': { router: { replace() {} } },
+  // where Done goes: back to the existing dashboard (dismissTo), never a second dashboard on top (replace / push)
+  'expo-router': { router: {
+    dismissTo: (href) => navigations.push(['dismissTo', href]),
+    replace: (href) => navigations.push(['replace', href]),
+    push: (href) => navigations.push(['push', href]),
+  } },
+  // the leave guard (header back / Android back) only listens for navigation; here it records that Done said "intended"
+  '@/hooks/useLeaveGuard': { useLeaveGuard: () => ({ allowLeave() { navigations.push(['allowLeave']); } }) },
   '@/features/auth/AuthProvider': { useAuth: () => ({ profile: { id: user, branch_id: product, branch: { name: 'Booth' } } }) },
   '@/features/stock/QuantityListScreen': { QuantityListScreen: () => null },
   '@/features/stock/QuantityReviewScreens': {
@@ -54,7 +62,14 @@ resolve(returnId); await settle();
 assert.equal(store.getState().byUser[user].id, returnId);
 assert.match(render(), /In transit to Main Branch/);
 assert.ok(invalidations.some(key => key[0] === 'stock-returns'));
+const submitted = store.getState().byUser[user];
 doneProps.onDone(); assert.equal(store.getState().byUser[user], undefined);
+assert.deepEqual(navigations, [['allowLeave'], ['dismissTo', '/cashier/dashboard']], 'Done: intended, then back to the existing dashboard');
+navigations.length = 0;
+store.getState().save(user, submitted); render();
+doneProps.onHeaderBack(); assert.equal(store.getState().byUser[user], undefined);
+assert.deepEqual(navigations, [['allowLeave'], ['dismissTo', '/cashier/dashboard']], 'header ‹ on the done page: the same');
+navigations.length = 0;
 
 handler = async () => { throw new Error('response lost'); };
 render(); reviewProps.onConfirm(); await settle();

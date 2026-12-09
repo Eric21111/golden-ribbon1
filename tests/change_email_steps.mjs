@@ -55,15 +55,20 @@ assert.ok(src.includes('await verifyOwnPassword(parsed.data.current_password);')
 assert.ok(src.includes("setError('current_password', { message: 'Current PIN is incorrect.' })"), 'a wrong PIN says so');
 assert.ok(src.includes('Verification has been sent to your email. Complete verification to finish changing your email.'), 'the verification message is unchanged');
 assert.ok(src.includes('Your email has been updated.'));
-assert.match(src, /setTimeout\(\(\) => onDone\(\), 900\)/, 'the sheet closes about a second after the message');
+// in a sheet: no timer and no message inside it; the page closes the sheet at once and says what happened
+assert.doesNotMatch(src, /setTimeout\(/);
+assert.match(src, /if \(onDone\) \{\s*onSuccess\?\.\(result\);\s*onDone\(\);\s*return;\s*\}/);
 assert.doesNotMatch(src, /allowPassword/, 'verification accepts only PINs');
 assert.match(src, /label="New email"\s+required/);
 assert.match(src, /label="Confirm email"\s+required/);
 for (const file of ['app/(manager)/manager/profile.tsx', 'app/(owner)/owner/profile.tsx']) {
   const screen = read(file);
   const form = screen.slice(screen.indexOf('<ChangeEmailForm'), screen.indexOf('</BottomSheet>', screen.indexOf('<ChangeEmailForm')));
-  assert.match(form, /onDone=\{\(\) => setEmailOpen\(false\)\}/, `${file}: the sheet closes after the message`);
-  assert.match(form, /key=\{emailOpen \?/, `${file}: it starts at step 1 each time`);
+  assert.match(form, /onDone=\{emailSheet\.close\}/, `${file}: the sheet closes after a change`);
+  assert.match(form, /result\.confirmed\s*\? showToast\('Email updated'\)\s*: alertNotice\('Check your new email'/, `${file}: a toast, or a notice when the new email must be verified`);
+  assert.match(form, /onCancel=\{emailSheet\.requestClose\}\s*onGuardChange=\{emailSheet\.onGuardChange\}/, `${file}: Cancel asks before typed input is lost`);
+  assert.match(screen, /visible=\{emailSheet\.open\} title="Change email" scroll onClose=\{emailSheet\.requestClose\}/, `${file}: X, outside tap and Android back ask too`);
+  assert.match(form, /key=\{emailSheet\.open \?/, `${file}: it starts at step 1 each time`);
   assert.match(form, /label=\{label\}/, `${file}: the buttons say Cancel / Continue / Back / Update`);
 }
 // the shared step indicator is the Change PIN one

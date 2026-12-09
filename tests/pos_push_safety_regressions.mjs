@@ -233,8 +233,10 @@ const loadItems = async () =>
 
   // item sheet source pins
   const sheet = read('src/features/pos/PosItemSheet.tsx');
-  assert.match(sheet, /disabled=\{unavailable\}/);
-  assert.match(sheet, /preferredVariantId\(item, newlyOpened \? null : previous\)/, 'open picks a sellable option; refresh keeps the cashier choice');
+  assert.match(sheet, /const blocked = unavailable \|\| variantLeft\(variant\) <= 0;/);
+  assert.match(sheet, /disabled=\{blocked\}/, 'an unavailable or out-of-stock option cannot be picked');
+  assert.match(sheet, /variants\.find\(\(variant\) => variantLeft\(variant\) > 0\)\?\.id \?\? null/, 'open picks an option in stock (none when all are out)');
+  assert.match(sheet, /!newlyOpened && previous && variants\.some\(\(variant\) => variant\.id === previous\)\s*\? previous/, 'refresh never switches the cashier choice');
   const blockedOption = { id: 'blocked', unavailable: true, max_quantity: 0 };
   const sellableOption = { id: 'sell', max_quantity: 2 };
   const sheetItem = { variants: [blockedOption, sellableOption], quantity_on_hand: 2 };

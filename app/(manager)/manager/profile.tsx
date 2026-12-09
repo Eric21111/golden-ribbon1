@@ -1,5 +1,4 @@
 import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ConstrainedWidth } from '@/components/ConstrainedWidth';
@@ -13,6 +12,9 @@ import { ManagerSignOutButton } from '@/components/dashboard/ManagerSignOutButto
 import { SummaryCard } from '@/components/dashboard/SummaryCard';
 import { managerColors } from '@/components/dashboard/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useSheetGuard } from '@/hooks/useSheetGuard';
+import { showToast } from '@/lib/toast';
+import { alertNotice } from '@/lib/confirmAction';
 import { canChangeOwnEmail } from '@/features/auth/roles';
 import { ChangeEmailForm } from '@/features/profile/ChangeEmailForm';
 import { ChangeNameForm } from '@/features/profile/ChangeNameForm';
@@ -47,9 +49,9 @@ function ActionRow({
 
 export default function ManagerAccountScreen() {
   const { profile, session } = useAuth();
-  const [nameOpen, setNameOpen] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
-  const [emailOpen, setEmailOpen] = useState(false);
+  const nameSheet = useSheetGuard();
+  const passwordSheet = useSheetGuard();
+  const emailSheet = useSheetGuard();
 
   if (!profile || !session) return null;
 
@@ -91,20 +93,20 @@ export default function ManagerAccountScreen() {
             <ActionRow
               icon="person-outline"
               label="Edit name"
-              onPress={() => setNameOpen(true)}
+              onPress={nameSheet.show}
               showDivider
             />
             <ActionRow
               icon="key-outline"
               label="Change PIN"
-              onPress={() => setPasswordOpen(true)}
+              onPress={passwordSheet.show}
               showDivider={canChangeEmail}
             />
             {canChangeEmail ? (
               <ActionRow
                 icon="mail-outline"
                 label="Change email"
-                onPress={() => setEmailOpen(true)}
+                onPress={emailSheet.show}
                 showDivider={false}
               />
             ) : null}
@@ -118,11 +120,16 @@ export default function ManagerAccountScreen() {
         </View>
       </ConstrainedWidth>
 
-      <BottomSheet visible={nameOpen} title="Edit name" scroll onClose={() => setNameOpen(false)}>
+      <BottomSheet visible={nameSheet.open} title="Edit name" scroll onClose={nameSheet.requestClose}>
         <ChangeNameForm
+          key={nameSheet.open ? 'change-name-open' : 'change-name-closed'}
           currentName={profile.full_name}
-          onCancel={() => setNameOpen(false)}
-          onSuccess={() => setNameOpen(false)}
+          onCancel={nameSheet.requestClose}
+          onGuardChange={nameSheet.onGuardChange}
+          onSuccess={() => {
+            nameSheet.close();
+            showToast('Name updated');
+          }}
           labelStyle={styles.formLabel}
           inputStyle={styles.formInput}
           errorStyle={styles.formError}
@@ -137,11 +144,15 @@ export default function ManagerAccountScreen() {
         />
       </BottomSheet>
 
-      <BottomSheet visible={passwordOpen} title="Change PIN" scroll onClose={() => setPasswordOpen(false)}>
+      <BottomSheet visible={passwordSheet.open} title="Change PIN" scroll onClose={passwordSheet.requestClose}>
         <ChangePasswordForm
-          key={passwordOpen ? 'change-pin-open' : 'change-pin-closed'}
-          onCancel={() => setPasswordOpen(false)}
-          onSuccess={() => setPasswordOpen(false)}
+          key={passwordSheet.open ? 'change-pin-open' : 'change-pin-closed'}
+          onCancel={passwordSheet.requestClose}
+          onGuardChange={passwordSheet.onGuardChange}
+          onSuccess={() => {
+            passwordSheet.close();
+            showToast('PIN updated');
+          }}
           hintStyle={styles.formHint}
           labelStyle={styles.formLabel}
           errorStyle={styles.formError}
@@ -156,12 +167,18 @@ export default function ManagerAccountScreen() {
         />
       </BottomSheet>
 
-      <BottomSheet visible={emailOpen} title="Change email" scroll onClose={() => setEmailOpen(false)}>
+      <BottomSheet visible={emailSheet.open} title="Change email" scroll onClose={emailSheet.requestClose}>
         <ChangeEmailForm
-          key={emailOpen ? 'change-email-open' : 'change-email-closed'}
+          key={emailSheet.open ? 'change-email-open' : 'change-email-closed'}
           currentEmail={email}
-          onCancel={() => setEmailOpen(false)}
-          onDone={() => setEmailOpen(false)}
+          onCancel={emailSheet.requestClose}
+          onGuardChange={emailSheet.onGuardChange}
+          onSuccess={(result) =>
+            result.confirmed
+              ? showToast('Email updated')
+              : alertNotice('Check your new email', 'Open the verification link sent to your new email to finish the change.', 'info')
+          }
+          onDone={emailSheet.close}
           labelStyle={styles.formLabel}
           errorStyle={styles.formError}
           successStyle={styles.formSuccess}

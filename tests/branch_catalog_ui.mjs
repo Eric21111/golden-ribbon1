@@ -266,4 +266,23 @@ console.log('3. listing rule: ok');
   console.log('8. widths: ok');
 }
 
+// ---------------------------------------------------------------- 9. a catalog is not stock: different names everywhere
+// Branch Catalog = what a branch sells and at what price. Inventory = how much stock there is. No screen or link calls the
+// catalog "Inventory", and the only way in (a selling branch on Branches) says it opens the catalog.
+{
+  const catalog = read('app/(manager)/manager/catalog.tsx');
+  assert.ok(catalog.includes('title="Branch Catalog"') && catalog.includes('<LoadingState label="Loading branch catalog…" />'));
+  assert.doesNotMatch(catalog, /Branch Inventory|branch inventory/, 'the catalog never calls itself inventory');
+  const transfer = read('src/features/transfers/CreateTransferScreen.tsx');
+  assert.ok(transfer.includes('Change it later in Branch Catalog.') && transfer.includes('Unable to load the destination branch catalog.'));
+  assert.doesNotMatch(transfer, /Branch Inventory|branch inventory/);
+  const branches = read('src/features/branches/BranchListScreen.tsx');
+  assert.ok(branches.includes("${openBranchCatalog ? ' · View catalog' : ''}"), 'the row says it opens the catalog');
+  assert.ok(branches.includes("accessibilityHint={openBranchCatalog ? 'Opens the branch catalog: the products and prices sold there' : undefined}"));
+  // the stock screens keep the stock names
+  assert.ok(read('app/(manager)/manager/inventory/index.tsx').includes("const title = isMain ? 'Main Inventory' : 'Inventory';"));
+  assert.ok(read('app/(cashier)/cashier/inventory.tsx').includes('<ManagerScreenHeader title="Branch Inventory" showBack />'), 'the cashier stock list');
+  console.log('9. catalog vs stock names: ok');
+}
+
 console.log('branch_catalog_ui: ALL PASS');

@@ -7,7 +7,8 @@ const { SelectedReturnCloseForm } = loadTs('src/features/shifts/SelectedReturnCl
   react: {
     useState(initial) {
       const index = cursor++;
-      if (!(index in state)) state[index] = initial;
+      // like React: a function is a lazy initial value, called once
+      if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial;
       return [
         state[index],
         (change) => {
@@ -18,7 +19,11 @@ const { SelectedReturnCloseForm } = loadTs('src/features/shifts/SelectedReturnCl
     useMemo(factory) {
       return factory();
     },
+    // effects do not run in this render-only harness (the draft is saved by an effect)
+    useEffect() {},
   },
+  // the draft of typed counts is kept in device storage; no storage in this harness
+  'expo-sqlite/localStorage/install': {},
   '@tanstack/react-query': {
     useQuery() {
       return { data: new Map() };

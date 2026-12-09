@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FormField } from '@/components/FormField';
 import { Screen } from '@/components/Screen';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBadge, type ManagerBadgeTone } from '@/components/dashboard/ManagerBadge';
 import { ManagerScreenHeader } from '@/components/dashboard/ManagerScreenHeader';
@@ -29,7 +30,8 @@ export type ReviewLine = {
   flag?: { label: string; tone: ManagerBadgeTone } | null;
 };
 
-function LineList({ lines, quantityCaption }: { lines: ReviewLine[]; quantityCaption: string }) {
+/** The product lines of a review or result (icon, name, SKU, the quantity on the right). Also used by QuantityDoneModal. */
+export function LineList({ lines, quantityCaption }: { lines: ReviewLine[]; quantityCaption: string }) {
   return (
     <View style={styles.listCard}>
       {lines.map((line, index) => (
@@ -127,22 +129,18 @@ export function QuantityReviewScreen({
           {lockedNote ? <Text style={styles.lockedNote}>{lockedNote}</Text> : null}
         </ScrollView>
         <View style={styles.footer}>
-          <View style={styles.footerRow}>
+          <ActionButtonRow>
             {canEdit ? (
-              <View style={styles.footerButton}>
-                <ManagerActionButton label="Back to edit" variant="secondary" disabled={confirming} onPress={onBack} />
-              </View>
+              <ManagerActionButton label="Back to edit" variant="secondary" disabled={confirming} onPress={onBack} />
             ) : null}
-            <View style={styles.footerButton}>
-              <ManagerActionButton
-                label={confirmLabel}
-                icon="checkmark-circle-outline"
-                loading={confirming}
-                disabled={lines.length === 0}
-                onPress={onConfirm}
-              />
-            </View>
-          </View>
+            <ManagerActionButton
+              label={confirmLabel}
+              icon="checkmark-circle-outline"
+              loading={confirming}
+              disabled={lines.length === 0}
+              onPress={onConfirm}
+            />
+          </ActionButtonRow>
         </View>
       </View>
     </Screen>
@@ -228,8 +226,6 @@ const styles = StyleSheet.create({
     borderTopColor: managerColors.cardBorder,
     backgroundColor: '#FFFFFF',
   },
-  footerRow: { flexDirection: 'row', gap: 10 },
-  footerButton: { flex: 1 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heroIcon: {
     width: 44,

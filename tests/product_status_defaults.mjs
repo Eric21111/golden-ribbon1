@@ -42,8 +42,9 @@ const supplyDefault = applySetupDefaults({
 });
 assert.deepEqual(supplyDefault, { enabled: true, sellSeparately: false });
 
-const createSrc = readFileSync('src/features/products/CreateProductWizard.tsx', 'utf8');
-const editSrc = readFileSync('src/features/products/EditProductWizard.tsx', 'utf8');
+// line endings normalised: a Windows checkout (core.autocrlf) has CRLF, and the multi-line pin below matches "\n"
+const createSrc = readFileSync('src/features/products/CreateProductWizard.tsx', 'utf8').replace(/\r\n/g, '\n');
+const editSrc = readFileSync('src/features/products/EditProductWizard.tsx', 'utf8').replace(/\r\n/g, '\n');
 assert.match(createSrc, /applySetupDefaults\(/);
 assert.doesNotMatch(editSrc, /applySetupDefaults\(/);
 assert.doesNotMatch(createSrc, /name\.includes|sku\.includes/);

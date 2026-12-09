@@ -6,6 +6,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { FormField } from '@/components/FormField';
 import { SwitchField } from '@/components/SwitchField';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { managerColors } from '@/components/dashboard/theme';
 import { RoleChoice } from '@/features/employees/RoleChoice';
@@ -19,6 +20,8 @@ type CreateEmployeeFormProps = {
   loading?: boolean;
   onSubmit: (values: CreateEmployeeValues) => void;
   onCancel?: () => void;
+  /** Reports whether something was typed, so the sheet can ask before closing and losing it. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 const ROLE_OPTIONS = [
@@ -30,7 +33,7 @@ const ROLE_OPTIONS = [
  * Same look as Edit employee: fields, Role and Branch choices and the Active card with one even gap, no section headings, no
  * placeholders that repeat the labels, and Cancel | Create side by side. (Create keeps its button: it makes a new account.)
  */
-export function CreateEmployeeForm({ branches, error, loading, onSubmit, onCancel }: CreateEmployeeFormProps) {
+export function CreateEmployeeForm({ branches, error, loading, onSubmit, onCancel, onDirtyChange }: CreateEmployeeFormProps) {
   const { control, handleSubmit, formState, watch, setValue } = useForm<CreateEmployeeValues>({
     resolver: zodResolver(createEmployeeSchema),
     defaultValues: {
@@ -55,6 +58,9 @@ export function CreateEmployeeForm({ branches, error, loading, onSubmit, onCance
   useEffect(() => {
     if (!loading) locked.current = false;
   }, [loading]);
+  useEffect(() => {
+    onDirtyChange?.(formState.isDirty);
+  }, [formState.isDirty, onDirtyChange]);
   const selectedRole = watch('role');
   const assignableBranches =
     selectedRole === 'cashier'
@@ -177,20 +183,16 @@ export function CreateEmployeeForm({ branches, error, loading, onSubmit, onCance
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {Object.keys(formState.errors).length > 0 ? <Text style={styles.formHint}>Fix the highlighted fields.</Text> : null}
-      <View style={styles.actions}>
+      <ActionButtonRow>
         {onCancel ? (
-          <View style={styles.action}>
-            <ManagerActionButton label="Cancel" variant="secondary" disabled={loading} onPress={onCancel} />
-          </View>
+          <ManagerActionButton label="Cancel" variant="secondary" disabled={loading} onPress={onCancel} />
         ) : null}
-        <View style={styles.action}>
-          <ManagerActionButton
-            label="Create"
-            loading={loading}
-            onPress={() => void submit()}
-          />
-        </View>
-      </View>
+        <ManagerActionButton
+          label="Create"
+          loading={loading}
+          onPress={() => void submit()}
+        />
+      </ActionButtonRow>
     </View>
   );
 }
@@ -208,6 +210,4 @@ const styles = StyleSheet.create({
   fieldInput: { fontFamily: 'Inter_400Regular' },
   fieldError: { fontFamily: 'Inter_500Medium' },
   switchDescription: { fontFamily: 'Inter_400Regular' },
-  actions: { flexDirection: 'row', gap: 10 },
-  action: { flex: 1 },
 });

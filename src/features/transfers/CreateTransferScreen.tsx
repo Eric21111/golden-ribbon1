@@ -12,6 +12,7 @@ import { Pagination } from '@/components/Pagination';
 import { Screen } from '@/components/Screen';
 import { FilterChipRow } from '@/components/dashboard/FilterChipRow';
 import { BulkQuantityPicker } from '@/features/inventory/BulkQuantityPicker';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { ManagerActionButton } from '@/components/dashboard/ManagerActionButton';
 import { ManagerBadge } from '@/components/dashboard/ManagerBadge';
 import { ManagerBottomSheet } from '@/components/dashboard/ManagerBottomSheet';
@@ -37,8 +38,21 @@ import {
 import { resultCountText } from '@/features/products/productFilters';
 import { useClientPagination } from '@/hooks/useClientPagination';
 import { useInventory } from '@/hooks/useInventory';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
+import { alertNotice, confirmAction } from '@/lib/confirmAction';
+import {
+  pendingSendStockFor,
+  pendingWriteKey,
+  usePendingWriteStore,
+  type SendStockPayload,
+} from '@/stores/pendingWriteStore';
+import { UnconfirmedChangeCard } from '@/components/dashboard/UnconfirmedChangeCard';
 import { useSendTransfer } from '@/hooks/useTransfers';
-import { getInventoryErrorMessage } from '@/lib/errors';
+import { getInventoryErrorMessage, isUncertainWriteError } from '@/lib/errors';
+import { showToast } from '@/lib/toast';
+
+const TRANSFER_UNCONFIRMED_MESSAGE = "Couldn't confirm the transfer. Retry sends the same transfer, never a second one.";
 import { formatLiveStock, formatMoney, isValidPieceQuantity, makeIdempotencyKey, PIECE_QUANTITY_MAX_LENGTH, quantityBoxWidth } from '@/lib/format';
 import {
   FRACTIONAL_STOCK_USES_ENABLED,
@@ -96,12 +110,22 @@ export function CreateTransferScreen() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
   const requestKey = useRef(makeIdempotencyKey('send'));
+  // A send whose result is not known (no connection, timeout). The server returns the transfer already made for the same key,
+  // so Retry reuses the key and the exact request; editing stays locked until the send is answered.
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const formInitialized = useRef(false);
   const branches = useBranches();
   const mainBranch = branches.data?.find((branch) => branch.is_main_branch);
   const destinations = branches.data?.filter((branch) => !branch.is_main_branch && branch.is_active) ?? [];
   const inventory = useInventory(mainBranch, true);
   const mutation = useSendTransfer();
+  // An unanswered send is kept on the device (payload + key) for this manager at this branch, across app restarts
+  const { profile } = useAuth();
+  const scope = { userId: profile?.id ?? '', branchId: profile?.branch_id ?? '' };
+  const pendingEntries = usePendingWriteStore((state) => state.entries);
+  const pendingSend = scope.userId && scope.branchId ? pendingSendStockFor(pendingEntries, scope) : null;
+  const pendingKey = pendingWriteKey({ kind: 'send-stock', ...scope });
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
   const { control, getValues, handleSubmit, reset, setValue, watch, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { destinationBranchId: '', items: [], notes: '' },
@@ -164,6 +188,71 @@ export function CreateTransferScreen() {
     }
   }, [inventory.data, reset]);
 
+  const notesText = watch('notes') ?? '';
+  const backToEdit = () => {
+    if (mutation.isPending || unconfirmed) return;
+    requestKey.current = makeIdempotencyKey('send');
+    setReview(null);
+  };
+  // an unconfirmed send is saved on the device (it is offered again here), so leaving loses nothing
+  const leaveGuard = useLeaveGuard({
+    review: { active: review != null && !unconfirmed, back: backToEdit },
+    dirty: !unconfirmed && (watchedItems.some((item) => item.quantity.trim() !== '') || notesText.trim() !== ''),
+    busy: mutation.isPending,
+  });
+
+  // Every send is saved before it goes out, so an unanswered one survives an app restart and is retried unchanged.
+  const sendNow = (payload: SendStockPayload, destinationName: string) => {
+    if (mutation.isPending) return;
+    if (scope.userId && scope.branchId) {
+      usePendingWriteStore.getState().save({
+        kind: 'send-stock',
+        userId: scope.userId,
+        branchId: scope.branchId,
+        payload,
+        destinationName,
+        savedAt: new Date().toISOString(),
+      });
+    }
+    setRecoveryError(null);
+    mutation.mutate(payload, {
+      onSuccess: (id) => {
+        usePendingWriteStore.getState().clear(pendingKey);
+        setUnconfirmed(false);
+        requestKey.current = makeIdempotencyKey('send');
+        leaveGuard.allowLeave();
+        showToast(`Transfer sent to ${destinationName}`);
+        router.replace({ pathname: '/manager/transfers/[id]', params: { id } } as never);
+      },
+      onError: (error) => {
+        // not answered: keep the saved request and its key, so a retry can never create a second transfer
+        if (isUncertainWriteError(error)) {
+          setUnconfirmed(true);
+          setRecoveryError(TRANSFER_UNCONFIRMED_MESSAGE);
+          return;
+        }
+        // a definite rejection: nothing was sent; forget it, and a new key for a corrected request
+        usePendingWriteStore.getState().clear(pendingKey);
+        setUnconfirmed(false);
+        setRecoveryError(null);
+        requestKey.current = makeIdempotencyKey('send');
+        if (!review) alertNotice('Transfer not sent', getInventoryErrorMessage(error), 'danger');
+      },
+    });
+  };
+
+  const discardPending = () =>
+    confirmAction(
+      'Discard this transfer?',
+      'Only discard it after checking Transfers. If it was sent, sending it again would move the stock twice.',
+      () => {
+        usePendingWriteStore.getState().clear(pendingKey);
+        setRecoveryError(null);
+        setUnconfirmed(false);
+      },
+      { cancel: 'Keep', confirm: 'Discard', tone: 'danger' },
+    );
+
   const selectedItems = useMemo(
     () =>
       review?.items.flatMap((item) => {
@@ -212,7 +301,7 @@ export function CreateTransferScreen() {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
         <View style={styles.layout}>
-          <ManagerScreenHeader title="Review Transfer" showBack />
+          <ManagerScreenHeader title="Review Transfer" showBack onBack={unconfirmed ? undefined : backToEdit} />
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
@@ -266,6 +355,7 @@ export function CreateTransferScreen() {
                   onChangeText={field.onChange}
                   error={fieldState.error?.message}
                   multiline
+                  editable={!unconfirmed}
                   labelStyle={styles.fieldLabel}
                   errorStyle={styles.fieldError}
                   accentColor={managerColors.royalBlue}
@@ -273,58 +363,50 @@ export function CreateTransferScreen() {
                 />
               )}
             />
-            {mutation.error ? (
+            {unconfirmed ? (
+              <Text style={styles.error}>{TRANSFER_UNCONFIRMED_MESSAGE}</Text>
+            ) : mutation.error ? (
               <Text style={styles.error}>{getInventoryErrorMessage(mutation.error)}</Text>
             ) : null}
           </ScrollView>
 
           <View style={styles.footer}>
-            <View style={styles.footerButtonRow}>
-              <View style={styles.footerButton}>
-                <ManagerActionButton
-                  label="Back to edit"
-                  variant="secondary"
-                  disabled={mutation.isPending}
-                  onPress={() => {
-                    requestKey.current = makeIdempotencyKey('send');
-                    setReview(null);
-                  }}
-                />
-              </View>
-              <View style={styles.footerButton}>
-                <ManagerActionButton
-                  label="Confirm"
-                  icon="checkmark-circle-outline"
-                  loading={mutation.isPending}
-                  disabled={
-                    selectedItems.length === 0 ||
-                    selectedItems.some((item) => item.quantity > item.quantity_on_hand)
-                  }
-                  onPress={() =>
-                    mutation.mutate(
-                      {
-                        destinationBranchId: review.destinationBranchId,
-                        items: selectedItems.map((item) => ({
-                          product_id: item.product.id,
-                          quantity_sent: item.quantityText,
-                        })),
-                        notes: getValues('notes')?.trim() || null,
-                        idempotencyKey: requestKey.current,
-                      },
-                      {
-                        onSuccess: (id) => {
-                          requestKey.current = makeIdempotencyKey('send');
-                          router.replace({ pathname: '/manager/transfers/[id]', params: { id } } as never);
+            <ActionButtonRow>
+              <ManagerActionButton
+                label="Back to edit"
+                variant="secondary"
+                disabled={mutation.isPending || unconfirmed}
+                onPress={backToEdit}
+              />
+              <ManagerActionButton
+                label={unconfirmed ? 'Retry' : 'Confirm'}
+                icon="checkmark-circle-outline"
+                loading={mutation.isPending}
+                disabled={
+                  // a retry is sent exactly as before: what Main has now must not block it (the first try may have been applied)
+                  !unconfirmed &&
+                  (selectedItems.length === 0 ||
+                    selectedItems.some((item) => item.quantity > item.quantity_on_hand))
+                }
+                onPress={() =>
+                  // a retry sends the saved request exactly as it was (same items, notes and key)
+                  unconfirmed && pendingSend
+                    ? sendNow(pendingSend.payload, pendingSend.destinationName)
+                    : sendNow(
+                        {
+                          destinationBranchId: review.destinationBranchId,
+                          items: selectedItems.map((item) => ({
+                            product_id: item.product.id,
+                            quantity_sent: item.quantityText,
+                          })),
+                          notes: getValues('notes')?.trim() || null,
+                          idempotencyKey: requestKey.current,
                         },
-                        onError: () => {
-                          requestKey.current = makeIdempotencyKey('send');
-                        },
-                      },
-                    )
-                  }
-                />
-              </View>
-            </View>
+                        destination?.name ?? 'the branch',
+                      )
+                }
+              />
+            </ActionButtonRow>
           </View>
         </View>
       </Screen>
@@ -341,6 +423,16 @@ export function CreateTransferScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
+          {pendingSend ? (
+            <UnconfirmedChangeCard
+              title="Unconfirmed transfer"
+              detail={`To ${pendingSend.destinationName} · ${pendingSend.payload.items.length} ${pendingSend.payload.items.length === 1 ? 'product' : 'products'}`}
+              error={recoveryError}
+              busy={mutation.isPending}
+              onRetry={() => sendNow(pendingSend.payload, pendingSend.destinationName)}
+              onDiscard={discardPending}
+            />
+          ) : null}
           <Text style={styles.label}>Destination branch</Text>
           <View style={styles.branchOptions}>
             {destinations.map((branch) => {
@@ -393,7 +485,7 @@ export function CreateTransferScreen() {
           !destinationCatalog.error &&
           catalogByProductId.size === 0 ? (
             <Text style={styles.body}>
-              New branch. Sent items use the product base price. Change it later in Branch Catalogs.
+              New branch. Sent items use the product base price. Change it later in Branch Catalog.
             </Text>
           ) : null}
 
@@ -606,6 +698,8 @@ export function CreateTransferScreen() {
           <ManagerActionButton
             label="Review transfer"
             disabled={
+              // one unconfirmed transfer at a time: a new send waits until the last one is answered or discarded
+              Boolean(pendingSend) ||
               !selectedBranchId ||
               destinationCatalog.isLoading ||
               Boolean(destinationCatalog.error)
@@ -844,8 +938,6 @@ const styles = StyleSheet.create({
   fieldLabel: { fontFamily: 'Inter_600SemiBold', color: managerColors.ink },
   fieldInput: { fontFamily: 'Inter_400Regular' },
   fieldError: { fontFamily: 'Inter_500Medium' },
-  footerButtonRow: { flexDirection: 'row', gap: 10 },
-  footerButton: { flex: 1 },
   footer: {
     borderTopWidth: 1,
     borderTopColor: managerColors.cardBorder,

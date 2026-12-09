@@ -60,7 +60,7 @@ export function sendAction(item: StockItem & { product: { is_active: boolean } }
     return { kind: 'blocked', label: 'Send stock', hint: "A disabled product can't be sent. Enable it in Products first." };
   }
   if (item.updated_at == null) {
-    return { kind: 'opening', label: 'Set opening stock', hint: null };
+    return { kind: 'opening', label: 'Opening stock', hint: null };
   }
   if (Number(item.quantity_on_hand) <= 0) {
     return { kind: 'blocked', label: 'Send stock', hint: 'Main has none left to send.' };

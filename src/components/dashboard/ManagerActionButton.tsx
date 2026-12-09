@@ -1,10 +1,22 @@
 import Ionicons, { type IoniconsIconName } from '@react-native-vector-icons/ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 
+import { BUTTON_MAX_FONT_SCALE, fitButtonLabel } from './buttonLayout';
 import { managerGradients } from './theme';
+import { useMeasuredWidth } from './useMeasuredWidth';
 
-interface ManagerActionButtonProps {
+export interface ManagerActionButtonProps {
   label: string;
   onPress: () => void;
   loading?: boolean;
@@ -15,6 +27,24 @@ interface ManagerActionButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
+const VARIANTS = {
+  // light blue
+  secondary: { box: 'secondary', label: 'secondaryLabel', tint: managerGradients.hero[1] },
+  // solid red: the confirm button of something that cannot be undone
+  destructive: { box: 'destructive', label: 'destructiveLabel', tint: '#FFFFFF' },
+  // light red
+  danger: { box: 'danger', label: 'dangerLabel', tint: '#B91C1C' },
+  // navy gradient
+  primary: { box: 'primary', label: 'primaryLabel', tint: '#FFFFFF' },
+} as const;
+
+/**
+ * The app's action button. Its label is never cut ("…") and never shrunk: the button measures its own width before it is first
+ * drawn and shows the label on one line, dropping the icon if that is what it takes. Only a label wider than the whole button
+ * even without its icon (a long branch name at the largest system font) wraps onto a second line, and the button grows taller.
+ * Rows of buttons (ActionButtonRow) make room first, so in a row the label is always on one line.
+ * While loading, the label is replaced by a spinner; the button keeps its size and is still read out by its label.
+ */
 export function ManagerActionButton({
   label,
   onPress,
@@ -25,105 +55,54 @@ export function ManagerActionButton({
   style,
 }: ManagerActionButtonProps) {
   const isDisabled = disabled || loading;
+  const { fontScale, width: windowWidth } = useWindowDimensions();
+  const { ref, width, onLayout } = useMeasuredWidth(windowWidth - 40);
+  const fit = fitButtonLabel(label, width, { icon: Boolean(icon), fontScale });
+  const look = VARIANTS[variant];
 
-  if (variant === 'secondary') {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        disabled={isDisabled}
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.secondary,
-          style,
-          pressed && styles.pressed,
-          isDisabled && styles.disabled,
-        ]}
+  const content = loading ? (
+    <ActivityIndicator color={look.tint} />
+  ) : (
+    <View style={styles.content}>
+      {icon && fit.showIcon ? <Ionicons name={icon} size={18} color={look.tint} /> : null}
+      <Text
+        style={styles[look.label] as StyleProp<TextStyle>}
+        numberOfLines={fit.singleLine ? 1 : undefined}
+        maxFontSizeMultiplier={BUTTON_MAX_FONT_SCALE}
       >
-        {loading ? (
-          <ActivityIndicator color={managerGradients.hero[1]} />
-        ) : (
-          <View style={styles.content}>
-            {icon ? <Ionicons name={icon} size={18} color={managerGradients.hero[1]} /> : null}
-            <Text style={styles.secondaryLabel}>{label}</Text>
-          </View>
-        )}
-      </Pressable>
-    );
-  }
-
-  // solid red: the confirm button of something that cannot be undone
-  if (variant === 'destructive') {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        disabled={isDisabled}
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.destructive,
-          style,
-          pressed && styles.pressed,
-          isDisabled && styles.disabled,
-        ]}
-      >
-        {loading ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <View style={styles.content}>
-            {icon ? <Ionicons name={icon} size={18} color="#FFFFFF" /> : null}
-            <Text style={styles.destructiveLabel}>{label}</Text>
-          </View>
-        )}
-      </Pressable>
-    );
-  }
-
-  if (variant === 'danger') {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        disabled={isDisabled}
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.danger,
-          style,
-          pressed && styles.pressed,
-          isDisabled && styles.disabled,
-        ]}
-      >
-        {loading ? (
-          <ActivityIndicator color="#B91C1C" />
-        ) : (
-          <View style={styles.content}>
-            {icon ? <Ionicons name={icon} size={18} color="#B91C1C" /> : null}
-            <Text style={styles.dangerLabel}>{label}</Text>
-          </View>
-        )}
-      </Pressable>
-    );
-  }
+        {label}
+      </Text>
+    </View>
+  );
 
   return (
     <Pressable
+      ref={ref}
+      onLayout={onLayout}
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      aria-busy={loading}
       disabled={isDisabled}
       onPress={onPress}
-      style={({ pressed }) => [pressed && styles.pressed, isDisabled && styles.disabled]}
+      style={({ pressed }) =>
+        variant === 'primary'
+          ? [pressed && styles.pressed, isDisabled && styles.disabled]
+          : [styles[look.box], style, pressed && styles.pressed, isDisabled && styles.disabled]
+      }
     >
-      <LinearGradient
-        colors={managerGradients.hero}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={[styles.primary, style]}
-      >
-        {loading ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <View style={styles.content}>
-            {icon ? <Ionicons name={icon} size={18} color="#FFFFFF" /> : null}
-            <Text style={styles.primaryLabel}>{label}</Text>
-          </View>
-        )}
-      </LinearGradient>
+      {variant === 'primary' ? (
+        <LinearGradient
+          colors={managerGradients.hero}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={[styles.primary, style]}
+        >
+          {content}
+        </LinearGradient>
+      ) : (
+        content
+      )}
     </Pressable>
   );
 }

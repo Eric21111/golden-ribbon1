@@ -30,7 +30,7 @@ assert.ok(src.includes("The system decides whether a new shift can start."));
 assert.ok(src.includes("Reason is required.") && src.includes('Enter a reason of at least 8 characters.'));
 assert.match(src, /label="Cancel"/);
 assert.match(src, /label="Confirm"/);
-assert.ok(src.includes("closedActions: { flexDirection: 'row', gap: 10 },") && src.includes('closedAction: { flex: 1 },'));
+assert.equal((src.match(/<ActionButtonRow>/g) ?? []).length, 2, 'Cancel | Confirm side by side in both sheets');
 
 // Incoming / Branch inventory / leftover sit off both no-shift empty states
 assert.doesNotMatch(card, /Branch inventory|incomingTile|leftoverReturnTile/, 'closed empty state stays action-free');

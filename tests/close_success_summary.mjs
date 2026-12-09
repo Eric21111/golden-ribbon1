@@ -1,4 +1,4 @@
-// The message in the "End Shift Complete" dialog: the cash, ONE line for the inventory, and only the products that did not match, by
+// The message in the "Shift ended" dialog: the cash, ONE line for the inventory, and only the products that did not match, by
 // name. It used to repeat the title, say "Inventory:" on its own line, print "17 exact / 0 shortage / 0 excess" on three lines and list
 // every product (even the exact ones, even without a name). Pure function, plus how the dialog shows it.
 import assert from 'node:assert/strict';
@@ -52,7 +52,10 @@ const names = { a: 'Beef Curry', b: 'Egg', c: 'Rice' };
 
   const dash = read('app/(cashier)/cashier/dashboard.tsx');
   assert.ok(dash.includes('(closePreview?.products ?? pendingShift.data?.products ?? [])'), 'the names come from the shift that was remitted, also a pending one (that is why products showed as "Product")');
-  assert.ok(dash.includes("alertNotice('End Shift Complete', formatCloseSuccessSummary(result, names), 'success');"));
+  // the same summary in a success dialog; when stock was selected for return, one more line says where it went
+  assert.ok(dash.includes('const summary = formatCloseSuccessSummary(result, names);'));
+  assert.ok(dash.includes("alertNotice('Shift ended', result.selected_return_close ? `${summary}\\n${dispatch}` : summary, 'success');"));
+  assert.ok(dash.includes("? `Return ${result.return_number} sent to Main Branch for counting.`") && dash.includes(": 'Stock kept at the branch.';"));
   console.log('3. dialog: ok');
 }
 

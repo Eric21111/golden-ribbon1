@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
+import { ActionButtonRow } from '@/components/dashboard/ActionButtonRow';
 import { managerColors } from '@/components/dashboard/theme';
 import { colors, spacing } from '@/constants/theme';
 import {
@@ -17,6 +18,7 @@ import {
 import { StepIndicator } from '@/features/profile/StepIndicator';
 import { getChangePasswordErrorMessage } from '@/lib/errors';
 import { changeOwnPassword, verifyOwnPassword } from '@/services/accountService';
+import type { SheetGuardState } from '@/hooks/useSheetGuard';
 
 type ButtonRenderArgs = {
   loading?: boolean;
@@ -26,7 +28,11 @@ type ButtonRenderArgs = {
 };
 
 type ChangePasswordFormProps = {
+  /** The PIN was changed. When given, it is called at once (the sheet closes and confirms it); the form is left as it is. */
   onSuccess?: () => void;
+  /** In a sheet: what it holds (typed input, a save in flight), so every way of closing it can ask first (useSheetGuard). */
+  onGuardChange?: (state: SheetGuardState) => void;
+
   onCancel?: () => void;
   hintStyle?: StyleProp<TextStyle>;
   labelStyle?: StyleProp<TextStyle>;
@@ -41,6 +47,7 @@ type ChangePasswordFormProps = {
 
 export function ChangePasswordForm({
   onSuccess,
+  onGuardChange,
   onCancel,
   labelStyle,
   errorStyle,
@@ -63,12 +70,6 @@ export function ChangePasswordForm({
     useForm<ChangePasswordValues>({
       defaultValues: { current_password: '', new_password: '', confirm_password: '' },
     });
-
-  useEffect(() => {
-    if (!success || !onSuccess) return;
-    const timer = setTimeout(() => onSuccess(), 900);
-    return () => clearTimeout(timer);
-  }, [success, onSuccess]);
 
   const continueFromCurrent = handleSubmit(async () => {
     if (lock.current) return;
@@ -122,6 +123,11 @@ export function ChangePasswordForm({
     clearErrors();
     try {
       await changeOwnPassword(parsed.data.current_password, parsed.data.new_password);
+      // in a sheet, the sheet closes and confirms it: nothing is cleared or stepped back first
+      if (onSuccess) {
+        onSuccess();
+        return;
+      }
       reset({ current_password: '', new_password: '', confirm_password: '' });
       setStep(1);
       setSuccess('PIN updated.');
@@ -142,6 +148,10 @@ export function ChangePasswordForm({
   });
 
   const busy = verifying || formState.isSubmitting;
+  const dirty = formState.isDirty || step === 2;
+  useEffect(() => {
+    onGuardChange?.({ dirty, busy });
+  }, [onGuardChange, dirty, busy]);
   useEffect(() => {
     if (step === 2 && !busy && focusNewPin.current) {
       newPinRef.current?.focus();
@@ -249,41 +259,37 @@ export function ChangePasswordForm({
       ) : null}
       {success ? <Text style={[styles.success, successStyle]}>{success}</Text> : null}
 
-      <View style={styles.actions}>
+      <ActionButtonRow gap={spacing.sm}>
         {(onCancel || step === 2) ? (
-          <View style={styles.action}>
-            {renderCancelButton ? (
-              renderCancelButton({ disabled: busy, onPress: onSecondary, label: secondaryLabel })
-            ) : (
-              <AppButton
-                label={secondaryLabel}
-                variant="secondary"
-                disabled={busy}
-                onPress={onSecondary}
-                labelStyle={buttonLabelStyle}
-              />
-            )}
-          </View>
-        ) : null}
-        <View style={styles.action}>
-          {renderSubmitButton ? (
-            renderSubmitButton({
-              loading: busy,
-              disabled: busy,
-              onPress: onPrimary,
-              label: primaryLabel,
-            })
+          renderCancelButton ? (
+            renderCancelButton({ disabled: busy, onPress: onSecondary, label: secondaryLabel })
           ) : (
             <AppButton
-              label={primaryLabel}
-              loading={busy}
+              label={secondaryLabel}
+              variant="secondary"
               disabled={busy}
-              onPress={onPrimary}
+              onPress={onSecondary}
               labelStyle={buttonLabelStyle}
             />
-          )}
-        </View>
-      </View>
+          )
+        ) : null}
+        {renderSubmitButton ? (
+          renderSubmitButton({
+            loading: busy,
+            disabled: busy,
+            onPress: onPrimary,
+            label: primaryLabel,
+          })
+        ) : (
+          <AppButton
+            label={primaryLabel}
+            loading={busy}
+            disabled={busy}
+            onPress={onPrimary}
+            labelStyle={buttonLabelStyle}
+          />
+        )}
+      </ActionButtonRow>
     </View>
   );
 }
@@ -291,8 +297,6 @@ export function ChangePasswordForm({
 const styles = StyleSheet.create({
   form: { gap: spacing.md, width: '100%' },
   fields: { gap: spacing.md, width: '100%' },
-  actions: { flexDirection: 'row', gap: spacing.sm, width: '100%' },
-  action: { flex: 1, minWidth: 0 },
   error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
   success: { color: colors.success, fontSize: 14, lineHeight: 20, fontWeight: '700' },
 });

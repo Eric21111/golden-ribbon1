@@ -38,7 +38,12 @@ const flat = (html) => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
     '@/stores/alertStore': { useAlertStore: (selector) => selector(store.useAlertStore.getState()) },
   }).GlobalAlertModal;
   const render = () => renderToStaticMarkup(React.createElement(Dialog));
-  const show = (title, message, labels) => { confirmLib.confirmAction(title, message, () => {}, labels); return render(); };
+  // dialogs queue (an open one is never replaced), so each example closes the one before it
+  const show = (title, message, labels) => {
+    store.useAlertStore.getState().dismiss();
+    confirmLib.confirmAction(title, message, () => {}, labels);
+    return render();
+  };
 
   // the End Shift dialog from the screenshot
   const endShift = show('End Shift for today?', '- Sales and stock changes stop for this booth today\n- You count the remaining stock and cash to finish\n- Today cannot be reopened', { confirm: 'Start End Shift', tone: 'danger' });
@@ -55,13 +60,16 @@ const flat = (html) => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
   // an info confirmation
   assert.match(show('Checkout order?', 'Standard\nCharge ₱1,750.00. Stock will be deducted.', { confirm: 'Checkout', tone: 'info' }), /data-icon="information"[^>]*>.*Checkout</s);
 
-  // notices: success and error
+  // notices: success and error (each closes the one before it: dialogs queue)
+  store.useAlertStore.getState().dismiss();
   confirmLib.alertNotice('Employee created', 'They can sign in.', 'success');
   const ok = render();
   assert.match(ok, /data-icon="checkmark"[^>]*data-color="#15803D"/);
   assert.match(flat(ok), /Employee created\|They can sign in\.\|OK\|$/, 'a notice has one OK button');
-  confirmLib.alertNotice('Cannot start shift', 'Nope.', 'danger');
+  store.useAlertStore.getState().dismiss();
+  confirmLib.alertNotice("Can't start shift", 'Nope.', 'danger');
   assert.match(render(), /data-color="#B91C1C"/);
+  store.useAlertStore.getState().dismiss();
   confirmLib.alertNotice('Plain notice', 'Hello.');
   assert.match(render(), /data-icon="information"/, 'a notice defaults to info');
   store.useAlertStore.getState().dismiss();
@@ -75,8 +83,10 @@ const flat = (html) => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
     const src = read(file);
     assert.ok(src.includes(needle), `${file}: ${needle}`);
   };
-  // cannot-be-undone ones are red
-  at('app/(cashier)/cashier/dashboard.tsx', "{ cancel: 'Cancel', confirm: 'Start End Shift', tone: 'danger' }");
+  // cannot-be-undone ones are red. Starting End Shift is a PIN sheet (the PIN is the confirmation): it says the day freezes
+  // and cannot be reopened before the PIN is entered, and its Confirm is the solid red button
+  at('app/(cashier)/cashier/dashboard.tsx', 'parseAlertMessage(BEGIN_CLOSE_CONFIRM_MESSAGE).map((block) =>');
+  assert.match(read('app/(cashier)/cashier/dashboard.tsx'), /<ManagerActionButton\s+label="Confirm"\s+variant="destructive"\s+loading=\{verifying\}/);
   at('app/(cashier)/cashier/dashboard.tsx', "{ cancel: 'Cancel', confirm: 'Finalize', tone: 'danger' }");
   at('src/features/pos/PosViewOrderSheet.tsx', "{ confirm: 'Clear', tone: 'danger' }");
   at('src/features/pos/PosOrderPane.tsx', "{ confirm: 'Clear', tone: 'danger' }");
@@ -86,9 +96,13 @@ const flat = (html) => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
   // normal ones are not
   at('app/(cashier)/cashier/payment.tsx', "{ confirm: 'Checkout', tone: 'info' }");
   // errors and successes say so
-  at('app/(cashier)/cashier/dashboard.tsx', "alertNotice('Cannot start shift', message, 'danger');");
-  at('app/(cashier)/cashier/dashboard.tsx', "formatCloseSuccessSummary(result, names), 'success'");
-  at('src/features/employees/EmployeeHub.tsx', "'They can sign in with the email and temporary password.', 'success'");
+  at('app/(cashier)/cashier/dashboard.tsx', `alertNotice("Can't start shift", message, 'danger');`);
+  // End Shift done: a success dialog with the count summary (plus where the returned stock went, when some was selected)
+  at('app/(cashier)/cashier/dashboard.tsx', 'const summary = formatCloseSuccessSummary(result, names);');
+  at('app/(cashier)/cashier/dashboard.tsx', "alertNotice('Shift ended', result.selected_return_close ? `${summary}\\n${dispatch}` : summary, 'success');");
+  // a new employee is a routine success: a toast (they sign in with email + PIN; there is no temporary password any more)
+  at('src/features/employees/EmployeeHub.tsx', 'showToast(`Employee created · ${values.full_name.trim()} can sign in with their email and PIN`);');
+  assert.doesNotMatch(read('src/features/employees/EmployeeHub.tsx'), /temporary password|alertNotice\('Employee created'/);
   // shorter wording
   const close = read('src/features/shifts/closeDisplay.ts');
   assert.ok(!close.includes('Once you start End Shift') && !close.includes('You cannot reopen'), 'the long End Shift paragraph is gone');
@@ -104,8 +118,15 @@ const flat = (html) => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
   assert.doesNotMatch(pay, /ORDER CONFIRMED|Sale: \{checkout|Total: \{formatMoney/, 'the all-caps list of "Label: value" lines is gone');
   assert.ok(pay.includes('<Text style={styles.title}>Order confirmed</Text>') && pay.includes('styles.successBadge'), 'a green check and a sentence-case title');
   assert.ok(pay.includes('<Text style={styles.confirmedTotal}>{formatMoney(checkout.sale?.total_amount ?? 0)}</Text>'), 'the total is the big number');
-  assert.ok(pay.includes("!== 'standard' ? ("), 'the pricing program is mentioned only when it is not Standard');
-  assert.ok(pay.includes('<ManagerActionButton label="Done" onPress={done} />'), 'Done still finishes the sale screen');
+  // the details come from the SAVED sale (0bd0f68): number, payment and pricing program, Standard included
+  assert.ok(pay.includes("{ label: 'Pricing', value: pricingProgramLabel(confirmedProgram), icon: 'pricetag-outline' }"), 'the pricing program of the saved sale');
+  assert.ok(pay.includes("const confirmedProgram = checkout.sale?.pricing_program ?? checkout.request?.pricingProgram ?? 'standard';"));
+  // Done finishes the sale screen: clears the saved checkout and the cart, then back to the POS. The arrow keeps the press
+  // event from being read as "view sale"; View sale opens the sale instead
+  assert.ok(pay.includes('<ManagerActionButton label="Done" onPress={() => done()} />'), 'Done finishes the sale screen');
+  assert.ok(pay.includes('<ManagerActionButton label="View sale" variant="secondary" onPress={() => done(true)} />'));
+  assert.match(pay, /const done = \(viewSale = false\) => \{\s*const saleId = checkout\.sale\?\.id;\s*if \(!checkout\.reset\(\)\) return;\s*useCartStore\.getState\(\)\.clearCart\(\);/);
+  assert.ok(pay.includes("router.replace(viewSale && saleId ? `/cashier/sales/${saleId}` : '/cashier/pos');"));
   const button = read('src/components/dashboard/ManagerActionButton.tsx');
   assert.ok(button.includes("variant?: 'primary' | 'secondary' | 'danger' | 'destructive';") && button.includes("backgroundColor: '#DC2626'"), 'a solid red variant');
   console.log('4. order confirmed + red button: ok');

@@ -47,15 +47,7 @@ function getGroups(isMain: boolean): SidebarGroup[] {
                 { label: 'Archived Products', href: '/manager/products/archived', icon: 'archive-outline', selectedIcon: 'archive' },
               ],
             },
-            {
-              label: 'Branches',
-              href: '/manager/branches',
-              icon: 'git-branch-outline',
-              selectedIcon: 'git-branch',
-              children: [
-                { label: 'Branch Catalogs', href: '/manager/catalog', icon: 'pricetags-outline', selectedIcon: 'pricetags' },
-              ],
-            },
+            { label: 'Branches', href: '/manager/branches', icon: 'git-branch-outline', selectedIcon: 'git-branch' },
             {
               label: 'Inventory',
               href: '/manager/inventory',

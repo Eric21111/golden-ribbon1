@@ -52,9 +52,10 @@ const { outputText } = ts.transpileModule(errorsSrc, {
 const module = { exports: {} };
 vm.runInNewContext(outputText, { module, exports: module.exports, console }, { filename: 'src/lib/errors.ts' });
 const { getInventoryErrorMessage } = module.exports;
+// the server says "shipment"; the app says "transfer" everywhere (eedaf55), so the mapped message uses that word
 assert.equal(
   getInventoryErrorMessage(new Error('Product inventory type changed while this shipment was in transit.')),
-  'Product inventory type changed while this shipment was in transit.',
+  'Product inventory type changed while this transfer was in transit.',
 );
 
 const db = new PGlite();

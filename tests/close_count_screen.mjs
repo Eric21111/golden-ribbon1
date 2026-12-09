@@ -91,6 +91,8 @@ const names = (list) => list.map((p) => p.product_name_snapshot);
     '@/features/products/ProductFilterControls': { ListFilterSummary: () => null, ListFiltersSheet: () => null },
     '@/lib/confirmAction': { confirmAction() {} },
     '@/services/inventoryService': { listCashierProductCategories: async () => categories },
+    // the draft of typed counts is kept in device storage; no storage in this harness
+    'expo-sqlite/localStorage/install': {},
   });
   const preview = { shift_id: 's', branch_id: 'b', started_at: '2026-11-09T00:00:00Z', ended_at: null, sales_cutoff_at: '2026-11-08T23:39:00Z', inventory_reconciliation_required: true, reconciliation_required: true, mode: 'pcs_inventory_cash', expected_cash: 500, products };
   const html = renderToStaticMarkup(React.createElement(form.CashierShiftCloseForm, { preview, branchName: 'SM 1', title: 'Complete Pending Remittance', onSubmit() {} }));
@@ -149,7 +151,13 @@ const names = (list) => list.map((p) => p.product_name_snapshot);
   assert.ok(src.includes('<FilterChipRow options={COUNT_FILTER_OPTIONS} value={countFilter} onChange={setCountFilter} />'));
   assert.match(src, /<ListFiltersSheet\n\s+visible=\{filtersOpen\}\n\s+filters=\{listFilters\}\n\s+keys=\{COUNT_LIST_FILTERS\}\n\s+onChange=\{setListFilters\}/, 'the funnel holds the Category only');
   assert.doesNotMatch(src, /ShowMode|SHOW_OPTIONS|showMode|showEmpty|noStockCount|CATEGORY_CHIPS|CategoryGroupHeading|buildListRows|groupCounts/, 'nothing is hidden, no category pills or groups');
-  assert.ok(src.includes('useState<ProductCounts>(() => initialCounts(products))'));
+  // every product starts blank (waste 0); a count typed earlier for a product still on this shift comes back from the device draft
+  assert.ok(src.includes('useState<ProductCounts>(() => {\n    const initial = initialCounts(products);'));
+  assert.ok(src.includes('const saved = draft?.counts?.[product.product_id];'));
+  assert.ok(src.includes('saveCloseDraft(preview.shift_id, { actualCash, actualGcash, counts } satisfies CountDraft);'));
+  // a category filter before the categories are known: loading / error with Retry, never "No products match"
+  assert.ok(src.includes("const categoryFilterWaiting = listFilters.category !== 'all' && !categories.data;"));
+  assert.ok(src.includes('onRetry={() => void categories.refetch()}') && src.includes('<LoadingState label="Loading categories…" />'));
   // each section fills on its own, and asks first
   assert.ok(src.includes("kind === 'none' ? `Set ${targets.length} ${noun} to 0?`") && src.includes("{ confirm: kind === 'none' ? 'Set to 0' : 'Fill', tone: 'warning' },"));
   assert.ok(src.includes("action: 'Set all to 0'") && src.includes("action: 'Use system stock for all'"));
