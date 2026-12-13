@@ -161,7 +161,7 @@ assert.doesNotMatch(readFileSync('src/services/inventoryService.ts', 'utf8'), /b
 
 // Concurrency script prepared
 assert.match(concurrency, /TRUE POSTGRES CONCURRENCY/);
-assert.match(concurrency, /begin_cashier_shift_close/);
+assert.match(concurrency, /select public\.begin_verified_cashier_close\(\$\{shiftId\}, \$\{cashierId\}\) as preview/);
 assert.match(concurrency, /finalize_cashier_shift_reconciliation/);
 
 // Stale InventoryModeField removed from active product features

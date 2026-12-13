@@ -86,6 +86,15 @@ const stock = async (branch, product) => Number((await db.query('select quantity
 {
   const before = { main: await stock(main, water), sm2: await stock(sm2, water) };
   await asUser(cashier1, () => db.query('select public.record_branch_local_purchase($1::jsonb,$2,$3)', [JSON.stringify([{ product_id: water, quantity: '3' }]), null, 'scope-local-purchase-0001']));
+  const retry = (product_id, quantity, key='scope-local-purchase-0001') => asUser(cashier1, () => db.query(
+    'select public.record_branch_local_purchase($1::jsonb,null,$2)',
+    [JSON.stringify([{ product_id, quantity }]), key],
+  ));
+  await retry(water, '3');
+  await assert.rejects(retry(water, '4'), /Confirmation details changed/i);
+  await assert.rejects(retry(coke, '3'), /Confirmation details changed/i);
+  await retry(coke, '1', 'scope-local-purchase-000');
+  assert.equal(await stock(sm1, coke), 49, 'a distinct prefix key records its own purchase');
   assert.equal(await stock(sm1, water), 60, 'SM 1 +3');
   assert.equal(await stock(main, water), before.main, 'Main unchanged');
   assert.equal(await stock(sm2, water), before.sm2, 'SM 2 unchanged');

@@ -105,6 +105,7 @@ declare
     'public.stock_transfer_items',
     'public.stock_return_items',
     'public.inventory_movements',
+    'public.inventory_write_receipts',
     'public.shift_waste_occurrences',
     'public.shift_product_reconciliations',
     'public.shift_product_close_baselines',

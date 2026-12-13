@@ -39,13 +39,14 @@ import { useStockSetupData } from '@/hooks/useStockSetup';
 import { useClientPagination } from '@/hooks/useClientPagination';
 import { useInitializeMainInventory, useInventory } from '@/hooks/useInventory';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
-import { alertNotice } from '@/lib/confirmAction';
 import { getInventoryErrorMessage, isUncertainWriteError } from '@/lib/errors';
-import { classifyOpeningResult, type OpeningSnapshot } from '@/features/inventory/openingStockCheck';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { makeIdempotencyKey } from '@/lib/format';
+import { pendingWriteKey, usePendingWriteStore, type PendingOpeningStock } from '@/stores/pendingWriteStore';
 import { showToast } from '@/lib/toast';
 
 const OPENING_UNCONFIRMED_MESSAGE =
-  "Couldn't confirm the save. Tap Check result first: saving again before knowing could add the stock twice.";
+  "Couldn't confirm the save. Tap Check result to retry the same transaction.";
 import { formatLiveStock, isValidPieceQuantity, PIECE_QUANTITY_MAX_LENGTH, quantityBoxWidth } from '@/lib/format';
 import {
   FRACTIONAL_STOCK_USES_ENABLED,
@@ -251,10 +252,18 @@ export function InventorySetupScreen() {
     [inventory.data, review, countableIds],
   );
 
-  // An unanswered save: what Main had right before it. Opening stock has no idempotency key on the server, so it is never
-  // simply sent again; Check result compares on-hand now with this (see openingStockCheck.ts).
-  const [openingCheck, setOpeningCheck] = useState<OpeningSnapshot[] | null>(null);
-  const [checkingResult, setCheckingResult] = useState(false);
+  const { profile } = useAuth();
+  const scope = { kind: 'opening-stock' as const, userId: profile?.id ?? '', branchId: mainBranch?.id ?? '' };
+  const entry = usePendingWriteStore((state) => state.entries[pendingWriteKey(scope)]);
+  const openingCheck = entry?.kind === 'opening-stock' ? entry : null;
+  const submitLock = useRef(false);
+  useEffect(() => {
+    if (openingCheck) {
+      const values = { items: openingCheck.items, notes: openingCheck.notes ?? '' };
+      setReview(values);
+      setValue('notes', values.notes);
+    }
+  }, [openingCheck, setValue]);
   const backToEdit = () => {
     if (!mutation.isPending && !openingCheck) setReview(null);
   };
@@ -262,7 +271,7 @@ export function InventorySetupScreen() {
   const leaveGuard = useLeaveGuard({
     review: { active: review != null && !openingCheck, back: backToEdit },
     dirty: !openingCheck && (watchedItems.some((item) => item.quantity.trim() !== '') || notesValue.trim() !== ''),
-    busy: mutation.isPending || checking || checkingResult,
+    busy: mutation.isPending || checking,
     unconfirmed: openingCheck
       ? { title: 'Leave without checking?', message: 'The opening stock may already be saved. Check Main Inventory before saving it again.' }
       : null,
@@ -314,41 +323,48 @@ export function InventorySetupScreen() {
   });
 
   // Confirm: re-check once more, and only then save. If something changed, go back to the form (quantities kept) with a notice.
-  const confirmReview = async () => {
-    const fresh = await recheckSetup();
-    if (!fresh) return;
-    const heldBack = selectedItems.filter((item) => fresh.shared.has(item.product.id));
-    if (heldBack.length > 0) {
-      setStaleNotice(staleEntriesNotice(heldBack.map((item) => item.product.name)));
-      setReview(null);
+  const sendOpening = async (request: PendingOpeningStock) => {
+    // Save synchronously before issuing the RPC so a restart can replay the same request.
+    usePendingWriteStore.getState().save(request);
+    try {
+      await mutation.mutateAsync(request);
+    } catch (error) {
+      if (!isUncertainWriteError(error)) usePendingWriteStore.getState().clear(pendingWriteKey(request));
       return;
     }
-    setStaleNotice(null);
-    const snapshot: OpeningSnapshot[] = selectedItems.map((item) => ({
-      productId: item.product.id,
-      name: item.product.name,
-      before: Number(item.quantity_on_hand),
-      quantity: item.quantity,
-    }));
-    mutation.mutate(
-      {
-        items: selectedItems.map((item) => ({
-          product_id: item.product.id,
-          quantity: item.quantityText,
-        })),
+    usePendingWriteStore.getState().clear(pendingWriteKey(request));
+    finishSaved();
+  };
+
+  const confirmReview = async () => {
+    if (submitLock.current || !scope.userId || !scope.branchId) return;
+    submitLock.current = true;
+    try {
+      if (openingCheck) {
+        await sendOpening(openingCheck);
+        return;
+      }
+      const fresh = await recheckSetup();
+      if (!fresh) return;
+      const heldBack = selectedItems.filter((item) => fresh.shared.has(item.product.id));
+      if (heldBack.length > 0) {
+        setStaleNotice(staleEntriesNotice(heldBack.map((item) => item.product.name)));
+        setReview(null);
+        return;
+      }
+      setStaleNotice(null);
+      await sendOpening({
+        ...scope,
+        items: selectedItems.map((item) => ({ product_id: item.product.id, quantity: item.quantityText })),
         notes: getValues('notes')?.trim() || null,
-      },
-      {
-        onSuccess: finishSaved,
-        onError: (error) => {
-          if (isUncertainWriteError(error)) setOpeningCheck(snapshot);
-        },
-      },
-    );
+        idempotencyKey: makeIdempotencyKey('opening-stock'),
+      });
+    } finally {
+      submitLock.current = false;
+    }
   };
 
   function finishSaved() {
-    setOpeningCheck(null);
     setReview(null);
     reset({
       items: getValues('items').map((item) => ({ ...item, quantity: '' })),
@@ -359,40 +375,6 @@ export function InventorySetupScreen() {
     showToast('Opening stock saved');
     router.dismissTo('/manager/inventory' as never);
   }
-
-  // after an unanswered save: was it applied? (never send it again before knowing)
-  const checkOpeningResult = async () => {
-    if (!openingCheck || checkingResult) return;
-    setCheckingResult(true);
-    try {
-      const result = await refetchInventory();
-      if (result.error || !result.data) throw result.error ?? new Error('no data');
-      const onHandNow = new Map(result.data.map((row) => [row.product.id, Number(row.quantity_on_hand)]));
-      const outcome = classifyOpeningResult(openingCheck, onHandNow);
-      if (outcome === 'saved') {
-        finishSaved();
-        return;
-      }
-      if (outcome === 'not_saved') {
-        setOpeningCheck(null);
-        mutation.reset();
-        alertNotice('Opening stock was not saved', 'Nothing changed at Main. You can confirm again.', 'info');
-        return;
-      }
-      alertNotice(
-        'Check Main Inventory first',
-        [
-          "Stock changed in the meantime, so the app can't tell whether the opening stock was saved. Check these products before saving again:",
-          ...openingCheck.map((item) => `- ${item.name}`),
-        ].join('\n'),
-        'warning',
-      );
-    } catch {
-      alertNotice("Can't check the result", 'Check your connection and try again. Do not save again before the result is known.', 'warning');
-    } finally {
-      setCheckingResult(false);
-    }
-  };
 
   if (review) {
     return (
@@ -443,6 +425,7 @@ export function InventorySetupScreen() {
                   label="Notes (optional)"
                   value={field.value ?? ''}
                   onChangeText={field.onChange}
+                  editable={!openingCheck}
                   error={fieldState.error?.message}
                   multiline
                   labelStyle={styles.fieldLabel}
@@ -470,9 +453,9 @@ export function InventorySetupScreen() {
               <ManagerActionButton
                 label={openingCheck ? 'Check result' : 'Confirm'}
                 icon="checkmark-circle-outline"
-                loading={mutation.isPending || checking || checkingResult}
-                disabled={selectedItems.length === 0}
-                onPress={openingCheck ? () => void checkOpeningResult() : confirmReview}
+                loading={mutation.isPending || checking}
+                disabled={!openingCheck && selectedItems.length === 0}
+                onPress={confirmReview}
               />
             </ActionButtonRow>
           </View>

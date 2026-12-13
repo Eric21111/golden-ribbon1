@@ -35,7 +35,8 @@ assert.ok(
 );
 
 const { PGlite } = await import('@electric-sql/pglite');
-const db = new PGlite();
+let db = new PGlite();
+async function boot(migrations) {
 await db.exec(`
   create role anon;
   create role authenticated;
@@ -48,12 +49,13 @@ await db.exec(`
   grant usage on schema public, auth to authenticated;
   grant execute on function auth.uid() to authenticated;
 `);
-for (const file of names) {
+for (const file of migrations) {
   await db.exec(
     readFileSync(`supabase/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, ''),
   );
 }
-
+}
+await boot(names);
 const id = (n) => `20101914-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const owner = id(1);
 const mainMgr = id(2);
@@ -66,6 +68,7 @@ const meal = id(21);
 const pares = id(22);
 const bbq = id(23);
 
+async function seed() {
 await db.exec(`
   insert into auth.users values
     ('${owner}','o@t'),('${mainMgr}','m@t'),('${cashier}','c@t'),('${outsider}','x@t');
@@ -89,7 +92,8 @@ await db.exec(`
     ('${branch}','${drink}',5),('${branch}','${meal}',3),('${branch}','${bbq}',7);
   update public.products set product_category = 'drinks' where id = '${drink}';
 `);
-
+}
+await seed();
 const asUser = async (userId, work) => {
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${userId}',false);`);
   try {
@@ -225,6 +229,19 @@ assert.equal(mealFlag.b, 'keep_at_branch');
 await asUser(mainMgr, () =>
   db.query('select public.set_product_non_returnable($1,$2)', [meal, false]),
 );
+
+// Verify today's operation refuses a legacy KG opening, then exercise the original KG
+// workflow on its historical schema. Both sets of database assertions are intentional.
+await asUser(mainMgr, () => db.query('select public.set_product_inventory_mode($1,$2)', [pares, 'kg_meal']));
+await asUser(mainMgr, () => assert.rejects(
+  db.query("select public.initialize_main_branch_inventory($1::jsonb,'KG opening')", [JSON.stringify([{ product_id: pares, quantity: '12.500' }])]),
+  /KG opening quantities|KG-delivered meal inventory is retired/i,
+));
+assert.equal(await qty(main, pares), 0);
+await db.close();
+db = new PGlite();
+await boot(names.filter((name) => name < '20261123130000'));
+await seed();
 
 // KG re-enable (Main) — no automatic PCS conversion of history
 await asUser(mainMgr, () =>

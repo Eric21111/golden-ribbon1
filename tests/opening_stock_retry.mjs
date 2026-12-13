@@ -104,22 +104,22 @@ const at = (needle) => {
 
   // Confirm re-checks again and only then saves
   const confirm = src.slice(at('const confirmReview = async () => {'), at('if (review) {'));
-  assert.ok(confirm.indexOf('await recheckSetup()') < confirm.indexOf('mutation.mutate('), 'Confirm never saves before the re-check');
+  assert.ok(confirm.indexOf('await recheckSetup()') < confirm.indexOf('await sendOpening({'), 'Confirm never saves before the re-check');
   assert.ok(confirm.includes('if (!fresh) return;'));
   assert.ok(confirm.includes('const heldBack = selectedItems.filter((item) => fresh.shared.has(item.product.id));'));
-  assert.ok(confirm.includes('setReview(null);\n      return;'), 'held back: back to the form, nothing saved');
-  assert.ok(confirm.indexOf('setReview(null);\n      return;') < confirm.indexOf('mutation.mutate('));
+  assert.ok(confirm.includes('setReview(null);\n        return;'), 'held back: back to the form, nothing saved');
+  assert.ok(confirm.indexOf('setReview(null);\n        return;') < confirm.indexOf('await sendOpening({'));
   // the reset happens only after a successful save, as before
   // (the success steps live in finishSaved, shared with "Check result" after an unanswered save)
-  assert.ok(confirm.includes('onSuccess: finishSaved,'));
+  assert.match(src, /await mutation\.mutateAsync\(request\);[\s\S]*?catch \(error\)[\s\S]*?return;[\s\S]*?finishSaved\(\);/);
   // after a successful save the user lands on Main Inventory, not on a fresh Opening stock form; a failed save stays put
-  const success = confirm.slice(confirm.indexOf('function finishSaved() {'), confirm.indexOf('const checkOpeningResult = async () => {'));
+  const success = confirm.slice(confirm.indexOf('function finishSaved() {'));
   assert.ok(success.includes("router.dismissTo('/manager/inventory' as never);"), 'saved: go to Main Inventory');
   assert.ok(success.indexOf('reset({') < success.indexOf('router.dismissTo('), 'the form is cleared first');
   assert.equal(confirm.split('dismissTo').length - 1, 1, 'only on success: a held-back or failed save does not navigate');
   assert.ok(src.includes("const router = useRouter();") && src.includes("import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';"));
-  assert.ok(src.includes('onPress={openingCheck ? () => void checkOpeningResult() : confirmReview}'), 'Confirm (or Check result after an unanswered save)');
-  assert.ok(src.includes('loading={mutation.isPending || checking || checkingResult}') && src.includes('loading={checking}'), 'buttons show they are checking; no double taps');
+  assert.ok(src.includes('onPress={confirmReview}'), 'Confirm (or Check result after an unanswered save)');
+  assert.ok(src.includes('loading={mutation.isPending || checking}') && src.includes('loading={checking}'), 'buttons show they are checking; no double taps');
   assert.ok(src.includes('{staleNotice ? <Text style={styles.staleNotice}>{staleNotice}</Text> : null}'), 'the user is told');
   console.log('4. re-check before Review and Confirm: ok');
 }

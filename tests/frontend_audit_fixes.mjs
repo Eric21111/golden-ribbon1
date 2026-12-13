@@ -1,7 +1,7 @@
 // Frontend audit fixes (#1-#12, #14). Behaviour where it can be run here, source checks for the rest:
 //  1. Local purchase: the request is saved with its key BEFORE it is sent, survives an app restart for the same cashier and branch
 //     only, and a retry after "the server committed but the app timed out" adds the stock once (real migrations on PGlite). Also
-//     documents the server rule the app has to work around (same key, different lines: the server returns the first purchase).
+//     verifies a changed request is rejected when its key belongs to an earlier purchase.
 //  2. End Shift: typed counts are kept per shift until the remittance is saved; old drafts are dropped.
 //  3. useSheetGuard: every way of closing a form sheet asks before typed input is lost and never closes during a save.
 //  4. The screens are wired to all of the above.
@@ -118,11 +118,9 @@ const record = (entry) =>
   // one at a time per cashier and branch, next to a Send Stock / Main waste of the same person
   assert.equal(app.pendingWriteKey({ kind: 'local-purchase', ...scope }), `local-purchase:${cashier}:${sm1}`);
 
-  // BACKEND DEPENDENCY (documented, not changed): the server answers a repeated key with the first purchase even when the lines
-  // differ. Nothing is added, but nothing tells the app either. The screen therefore locks the lines of a sent purchase and only
-  // shows the lines of the request the server confirmed.
+  // A conflicting replay must not acknowledge the new lines or add stock.
   const changed = { ...entry, lines: [{ ...entry.lines[0], quantity: '9' }] };
-  assert.equal(await record(changed), first, 'same key, different lines: the first purchase comes back');
+  await assert.rejects(record(changed), /Confirmation details changed/i);
   assert.equal(await stock(water), 13, 'and nothing is added');
   console.log('1. Local purchase (commit + timeout + restart + retry): stock added once; scoped to cashier and branch: ok');
 }

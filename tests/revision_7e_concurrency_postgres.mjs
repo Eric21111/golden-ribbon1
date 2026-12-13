@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 /**
  * Revision 7 Final Patch 3 — true PostgreSQL multi-session concurrency runner.
  *
@@ -53,6 +54,13 @@ function newSql() {
     max: 1,
     prepare: false,
     onnotice: () => {},
+  });
+}
+
+async function beginVerifiedClose(sql, shiftId, cashierId) {
+  return sql.begin(async tx => {
+    await tx`set local role service_role`;
+    return tx`select public.begin_verified_cashier_close(${shiftId}, ${cashierId}) as preview`;
   });
 }
 
@@ -187,6 +195,64 @@ function isDeadlock(r) {
   return /40P01|deadlock/i.test(errText(r));
 }
 
+async function verifyInventoryRetries(admin, sharedMain) {
+  const ctx = await seedScenario(admin, 'idem', sharedMain, { mainStock: 0, branchStock: 10 });
+  const a = newSql();
+  const b = newSql();
+  const lines = (quantity) => JSON.stringify([{ product_id: ctx.drink, quantity: String(quantity) }]);
+  const qty = async (branch) => Number((await admin`select quantity_on_hand from public.branch_inventory where branch_id=${branch} and product_id=${ctx.drink}`)[0].quantity_on_hand);
+  const opening = (sql, amount, key) => withTx(sql, ctx.mainMgr, tx =>
+    tx`select public.initialize_main_branch_inventory(${lines(amount)}::text::jsonb,null,${key}) as id`);
+  const buy = (sql, amount, key) => withTx(sql, ctx.cashier, tx =>
+    tx`select public.record_branch_local_purchase(${lines(amount)}::text::jsonb,null,${key}) as id`);
+  try {
+    await admin`update public.products set is_non_returnable=true, product_category='drinks' where id=${ctx.drink}`;
+    for (const [name, fn, branch] of [['opening', opening, ctx.main], ['purchase', buy, ctx.branch]]) {
+      const before = await qty(branch);
+      const key = ctx.key(name);
+      const [first, second] = await Promise.all([fn(a, 4, key), fn(b, 4, key)]);
+      assert.equal(first[0].id, second[0].id);
+      assert.equal(await qty(branch), before + 4);
+      const conflictKey = ctx.key(name);
+      const results = await Promise.allSettled([fn(a, 2, conflictKey), fn(b, 3, conflictKey)]);
+      const winner = results.findIndex(settledOk);
+      assert.ok(winner >= 0);
+      assert.match(errText(results[1-winner]), /confirmation details changed/i);
+      assert.equal(await qty(branch), before + 4 + [2,3][winner]);
+      const [movements] = await admin`select count(*)::int as n from public.inventory_movements where product_id=${ctx.drink} and branch_id=${branch}`;
+      assert.equal(movements.n, 2);
+    }
+    const shift = (await withTx(a,ctx.cashier,tx=>tx`select public.start_cashier_shift() as id`))[0].id;
+    const send = () => withTx(a,ctx.mainMgr,tx=>tx`select public.send_stock_transfer(${ctx.branch},${JSON.stringify([{product_id:ctx.drink,quantity_sent:'1'}])}::text::jsonb,null,${ctx.key('send')}) as id`);
+    const transfer = (await send())[0].id;
+    const before = await qty(ctx.branch);
+    await Promise.all([
+      withTx(a,ctx.cashier,tx=>tx`select public.confirm_sale(${shift},${lines(1)}::text::jsonb,25,${ctx.key('sale')})`),
+      withTx(b,ctx.cashier,tx=>tx`select public.confirm_shipment_arrival(${transfer},${ctx.key('receive')})`),
+    ]);
+    assert.equal(await qty(ctx.branch), before);
+    await admin`update public.products set is_non_returnable=false where id=${ctx.drink}`;
+    const mainBefore = await qty(ctx.main);
+    await Promise.all([
+      send(),
+      withTx(b,ctx.cashier,tx=>tx`select public.create_stock_return(${JSON.stringify([{product_id:ctx.drink,quantity_returned:'1'}])}::text::jsonb,null,${ctx.key('return')})`),
+    ]);
+    assert.equal(await qty(ctx.branch),before-1);
+    assert.equal(await qty(ctx.main),mainBefore-1);
+    await admin`update public.products set is_non_returnable=true where id=${ctx.drink}`;
+    const [purchase,close] = await Promise.allSettled([
+      buy(a,1,ctx.key('closing-buy')),
+      beginVerifiedClose(b, shift, ctx.cashier),
+    ]);
+    assert.ok(settledOk(close),errText(close));
+    if (!settledOk(purchase)) assert.match(errText(purchase),/frozen|pending/i);
+    assert.equal(await qty(ctx.branch), before-1 + Number(settledOk(purchase)));
+    console.log('Inventory retries, conflicting keys, same-cashier sale/receipt, send/return and purchase/close: PASS');
+  } finally {
+    await Promise.all([a.end(), b.end()]);
+  }
+}
+
 async function main() {
   const admin = newSql();
   try {
@@ -222,6 +288,8 @@ async function main() {
     const sharedMain = await ensureSharedMain(admin);
     console.log(`Shared Main Branch: ${sharedMain.id}`);
 
+    await verifyInventoryRetries(admin,sharedMain);
+    if (process.argv.includes('--inventory-retries-only')) return;
     // 1) simultaneous sale vs sale
     {
       console.log('\n-- sale vs sale --');
@@ -244,7 +312,7 @@ async function main() {
       check('sale vs sale: exactly one wins', wins === 1 && fails.length === 1, `wins=${wins}`);
       check('sale vs sale: no deadlock', !fails.some(isDeadlock), errText(fails[0] ?? {}));
       const bal = await admin`select quantity_on_hand::float as q from public.branch_inventory where branch_id=${ctx.branch} and product_id=${ctx.drink}`;
-      check('sale vs sale: leftover 1 / non-negative', Number(bal[0].q) === 1, String(bal[0].q));
+      check('sale vs sale: remaining stock matches winner', Number(bal[0].q) === (settledOk(a) ? 1 : 2), String(bal[0].q));
       await sqlA.end({ timeout: 1 });
       await sqlB.end({ timeout: 1 });
     }
@@ -262,7 +330,7 @@ async function main() {
         withTx(sqlA, ctx.cashier, (tx) =>
           tx`select * from public.confirm_sale(${shiftId}, ${JSON.stringify([{ product_id: ctx.drink, quantity: '2' }])}::text::jsonb, ${50}, ${ctx.key('sale')})`,
         ),
-        withTx(sqlB, ctx.cashier, (tx) => tx`select public.begin_cashier_shift_close(${shiftId}) as preview`),
+        beginVerifiedClose(sqlB, shiftId, ctx.cashier),
       ]);
       check('sale vs begin-close: no deadlock', ![saleR, closeR].some(isDeadlock));
       check('sale vs begin-close: begin succeeds', settledOk(closeR), errText(closeR));
@@ -315,7 +383,7 @@ async function main() {
         withTx(sqlA, ctx.cashier, (tx) =>
           tx`select public.confirm_shipment_arrival(${xferId}, ${ctx.key('arrive')})`,
         ),
-        withTx(sqlB, ctx.cashier, (tx) => tx`select public.begin_cashier_shift_close(${shiftId}) as preview`),
+        beginVerifiedClose(sqlB, shiftId, ctx.cashier),
       ]);
       check('receipt vs begin-close: no deadlock', ![recvR, closeR].some(isDeadlock));
       check('receipt vs begin-close: begin succeeds', settledOk(closeR), errText(closeR));
@@ -359,7 +427,7 @@ async function main() {
       const shiftId = (
         await withTx(sqlA, ctx.cashier, (tx) => tx`select public.start_cashier_shift() as id`)
       )[0].id;
-      await withTx(sqlA, ctx.cashier, (tx) => tx`select public.begin_cashier_shift_close(${shiftId})`);
+      await beginVerifiedClose(sqlA, shiftId, ctx.cashier);
       const payload = JSON.stringify([
         { product_id: ctx.drink, actual_remaining: '5', waste_quantity: '0' },
       ]);
@@ -389,7 +457,7 @@ async function main() {
       const shiftId = (
         await withTx(sqlA, ctx.cashier, (tx) => tx`select public.start_cashier_shift() as id`)
       )[0].id;
-      await withTx(sqlA, ctx.cashier, (tx) => tx`select public.begin_cashier_shift_close(${shiftId})`);
+      await beginVerifiedClose(sqlA, shiftId, ctx.cashier);
       const payloadA = JSON.stringify([
         { product_id: ctx.drink, actual_remaining: '8', waste_quantity: '0' },
       ]);

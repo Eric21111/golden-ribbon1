@@ -636,8 +636,8 @@ export type Database = {
         Returns: undefined;
       };
       initialize_main_branch_inventory: {
-        Args: { p_items: Array<{ product_id: string; quantity: number | string }>; p_notes?: string | null };
-        Returns: undefined;
+        Args: { p_items: Array<{ product_id: string; quantity: number | string }>; p_notes?: string | null; p_idempotency_key: string };
+        Returns: string;
       };
       send_stock_transfer: {
         Args: {

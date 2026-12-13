@@ -111,7 +111,7 @@ await asUser(sellMgr, async () => {
 
 await asUser(mainMgr, async () => {
   await db.query(
-    `select public.initialize_main_branch_inventory('[{"product_id":"${chicken}","quantity":25}]'::jsonb, 'after shift restock')`,
+    `select public.initialize_main_branch_inventory('[{"product_id":"${chicken}","quantity":25}]'::jsonb, 'after shift restock','opening-restock-00001')`,
   );
 });
 assert.equal(await qty(main, chicken), 125, 'later opening adds to existing Main Branch stock');
@@ -137,7 +137,7 @@ await asUser(mainMgr, async () => {
     [branch1, 'repeat-opening-send-all-001'],
   );
   await db.query(
-    `select public.initialize_main_branch_inventory('[{"product_id":"${chicken}","quantity":40},{"product_id":"${extra}","quantity":12}]'::jsonb, 'new product plus restock')`,
+    `select public.initialize_main_branch_inventory('[{"product_id":"${chicken}","quantity":40},{"product_id":"${extra}","quantity":12}]'::jsonb, 'new product plus restock','opening-restock-00002')`,
   );
 });
 

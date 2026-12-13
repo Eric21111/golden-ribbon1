@@ -19,13 +19,14 @@ const MIG = '20261027100000_edit_product_keeps_branch_availability.sql';
 const POS = '20261026100000_pos_require_active_branch_variant.sql';
 const LOCK = '20261028100000_update_complete_product_lock_order.sql';
 const files = readdirSync('supabase/migrations').filter((n) => n.endsWith('.sql')).sort();
-assert.deepEqual(files.slice(-2), [MIG, LOCK], 'the pending edit migrations sort last (after the pending POS migration)');
+assert.ok([POS, MIG, LOCK].every((file) => files.includes(file)));
+assert.ok(files.indexOf(MIG) < files.indexOf(LOCK));
 assert.ok(files.indexOf(POS) < files.indexOf(MIG));
 
 const id = (n) => `86000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [mgr, owner, c1, c2, main, sm1, sm2] = [id(2), id(3), id(4), id(5), id(10), id(11), id(12)];
 
-async function boot(exclude) {
+async function boot(exclude, through = LOCK) {
   const db = new PGlite();
   await db.exec(`
     create role anon; create role authenticated; create role service_role;
@@ -33,7 +34,7 @@ async function boot(exclude) {
     create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema public, auth to authenticated; grant execute on function auth.uid() to authenticated;
   `);
-  for (const f of files.filter((n) => !exclude.includes(n))) await db.exec(read(`supabase/migrations/${f}`).replace(/create extension if not exists pgcrypto;/g, ''));
+  for (const f of files.filter((n) => n <= through && !exclude.includes(n))) await db.exec(read(`supabase/migrations/${f}`).replace(/create extension if not exists pgcrypto;/g, ''));
   return db;
 }
 
@@ -431,4 +432,8 @@ console.log('NEW+POS+LOCK (all three pending migrations applied): ok');
   console.log('lock-order migration: ok');
 }
 
+for (const historical of [oldDb,newDb,bothDb,fullDb]) await historical.close();
+const latest = await boot([], files.at(-1));
+await suite('CURRENT', latest, { fixed: true, pos: true });
+await latest.close();
 console.log('edit_product_atomic_availability: ALL PASS');

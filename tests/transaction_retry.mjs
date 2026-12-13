@@ -1,7 +1,7 @@
 // Transaction safety of retries. A stock write whose result is not known is retried with the SAME key and payload (also after
 // an app restart), and the server answers a repeated key with what it already did, so stock never moves twice. Proven on the
 // real migrations (PGlite) for Send Stock, Main waste, transfer arrival and return receipt, including "the server committed but
-// the app timed out" and "the app was restarted". Opening Stock has no key on the server: its client check is proven instead.
+// the app timed out" and "the app was restarted". Opening Stock also replays its server receipt.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,6 +15,7 @@ const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 // ---------------------------------------------------------------- 1. unanswered vs answered errors (what decides the key)
 {
   const { isUncertainWriteError } = loadTs('src/lib/errors.ts');
+  for (const code of ['08007', '08006', '40003', 'EPIPE']) assert.equal(isUncertainWriteError({ code }), true);
   // no answer / not known: keep the key
   assert.equal(isUncertainWriteError({ message: 'TypeError: Failed to fetch', code: '' }), true, 'no connection');
   assert.equal(isUncertainWriteError(new TypeError('Network request failed')), true);
@@ -77,29 +78,23 @@ const onHand = async (branch) => {
   return row ? Number(row.quantity_on_hand) : 0;
 };
 
-// ---------------------------------------------------------------- 2. Opening Stock: NO key on the server, so the client checks
+// Opening stock retries after commit, including a different request with the same key.
 {
-  const opening = () => asUser(manager, () => db.query(`select public.initialize_main_branch_inventory($1::jsonb, 'opening')`, [JSON.stringify([{ product_id: rice.id, quantity: '40' }])]));
-  await opening();
+  const key = 'opening-retry-0000001';
+  const opening = (qty, requestKey = key) => asUser(manager, () => db.query(
+    `select public.initialize_main_branch_inventory($1::jsonb,'opening',$2) as receipt`,
+    [JSON.stringify([{ product_id: rice.id, quantity: qty }]), requestKey],
+  ));
+  const first = await opening('40');
+  const retry = await opening('40');
+  assert.equal(retry.rows[0].receipt, first.rows[0].receipt);
+  await assert.rejects(opening('41'), /Confirmation details changed/i);
+  await assert.rejects(opening('40', null), /Update the app/i);
   assert.equal(await onHand(main), 40);
-  // what a blind retry after a committed-but-unanswered save would do: the server ADDS it again (as an adjustment)
-  await opening();
-  assert.equal(await onHand(main), 80, 'Opening Stock is not idempotent on the server: a retry doubles the stock');
-  await asUser(manager, () => db.query(`select public.record_main_inventory_waste($1, 40, 80, 'test reset', 'reset-opening-00000001')`, [rice.id]));
-  assert.equal(await onHand(main), 40);
-  // so the app never re-sends an unanswered save; it compares on-hand before / after first
-  const { classifyOpeningResult } = loadTs('src/features/inventory/openingStockCheck.ts');
-  const snapshot = [{ productId: 'a', name: 'A', before: 5, quantity: 10 }, { productId: 'b', name: 'B', before: 0, quantity: 2.5 }];
-  assert.equal(classifyOpeningResult(snapshot, new Map([['a', 15], ['b', 2.5]])), 'saved', 'every product moved by what was entered');
-  assert.equal(classifyOpeningResult(snapshot, new Map([['a', 5], ['b', 0]])), 'not_saved', 'nothing moved: safe to confirm again');
-  assert.equal(classifyOpeningResult(snapshot, new Map([['a', 15], ['b', 0]])), 'unclear', 'one request is all or nothing');
-  assert.equal(classifyOpeningResult(snapshot, new Map([['a', 12], ['b', 2.5]])), 'unclear', 'another change in the meantime');
-  assert.equal(classifyOpeningResult(snapshot, new Map([['a', 15]])), 'unclear', 'a product missing from the refresh');
+  assert.equal((await db.query('select count(*)::int n from public.inventory_movements where product_id=$1',[rice.id])).rows[0].n, 1);
   const setup = read('src/features/inventory/InventorySetupScreen.tsx');
-  assert.match(setup, /onError: \(error\) => \{\s*if \(isUncertainWriteError\(error\)\) setOpeningCheck\(snapshot\);/);
-  assert.match(setup, /label=\{openingCheck \? 'Check result' : 'Confirm'\}/, 'no "Retry" that would send it again');
-  assert.match(setup, /onPress=\{openingCheck \? \(\) => void checkOpeningResult\(\) : confirmReview\}/);
-  console.log('2. Opening Stock: server adds again on a repeat (needs a migration for a key); the app checks on-hand instead of retrying: ok');
+  assert.ok(setup.indexOf('getState().save(request)') < setup.indexOf('await mutation.mutateAsync(request)'));
+  assert.match(setup,/await sendOpening\(openingCheck\)/);
 }
 await asUser(manager, () => db.query(`select public.set_product_status($1, true)`, [rice.id]));
 

@@ -174,8 +174,9 @@ export async function listCashierPosInventory(): Promise<InventoryItem[]> {
 export async function initializeMainInventory(
   items: Array<{ product_id: string; quantity: number | string }>,
   notes: string | null,
+  idempotencyKey: string,
 ): Promise<void> {
-  const { error } = await supabase.rpc('initialize_main_branch_inventory', { p_items: items, p_notes: notes });
+  const { error } = await supabase.rpc('initialize_main_branch_inventory', { p_items: items, p_notes: notes, p_idempotency_key: idempotencyKey });
   if (error) throw error;
 }
 

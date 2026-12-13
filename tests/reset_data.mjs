@@ -32,6 +32,10 @@ await db.exec('reset role');
 await db.query("insert into public.push_devices(id,user_id,expo_push_token,platform) values ($1,$2,'ExpoPushToken[resetTestDevice0001]','android')",[id(71),manager]);
 await db.query("insert into public.notifications(id,recipient_id,recipient_role,recipient_branch_id,kind,entity_id,title,body) values ($1,$2,'manager',$3,'return_submitted',$4,'Test','Test return')",[id(72),manager,main,id(73)]);
 await db.query('insert into public.push_deliveries(notification_id,device_id) values ($1,$2) on conflict do nothing',[id(72),id(71)]);
+// Include both receipt operations and both retained and removed actors in rollback snapshots.
+await db.query(`insert into public.inventory_write_receipts(operation,actor_id,branch_id,request_key,payload,result_id) values
+ ('opening_stock',$1,$2,'reset-opening-key-001','{}',gen_random_uuid()),
+ ('local_purchase',$3,$4,'reset-purchase-key-001','{}',gen_random_uuid())`,[manager,main,cashier,branch]);
 const script=readFileSync('docs/reset-keep-owner-and-main-branch.sql','utf8');
 const execute=script.replace('true, -- PREVIEW ONLY','false, -- PREVIEW ONLY')
  .replace('null, -- Owner UUID',`'${owner}', -- Owner UUID`)
@@ -72,6 +76,11 @@ from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='pub
 const security=await metadata();
 const result=await db.exec(execute);
 assert.equal(result.at(-2).rows[0].result,'RESET COMPLETED');
+const receipts=result.at(-2).rows[0].table_summary.find(row=>row.table==='inventory_write_receipts');
+assert.equal(receipts.action,'clear');
+assert.equal(receipts.before,2);
+assert.equal(receipts.after,0);
+assert.equal((await db.query('select count(*)::int n from public.inventory_write_receipts')).rows[0].n,0);
 for(const row of result.at(-2).rows[0].table_summary) if(row.action==='clear') assert.equal(row.after,0,row.table);
 assert.deepEqual(await metadata(),security);
 assert.deepEqual((await db.query('select id from auth.users order by id')).rows.map(r=>r.id),[owner,manager]);

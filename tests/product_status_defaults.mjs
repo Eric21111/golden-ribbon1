@@ -111,13 +111,13 @@ assert.equal(enabled.selling_price, null);
 assert.equal(enabled.sell_in_pos, false);
 
 await asUser(manager, () =>
-  db.query(`select public.initialize_main_branch_inventory($1::jsonb, 'opening')`, [
+  db.query(`select public.initialize_main_branch_inventory($1::jsonb, 'opening', 'status-opening-first-001')`, [
     JSON.stringify([{ product_id: rice.id, quantity: '5' }]),
   ]),
 );
 await asUser(manager, () => db.query(`select public.set_product_status($1, false)`, [rice.id]));
 await asUser(manager, () =>
-  db.query(`select public.initialize_main_branch_inventory($1::jsonb, 'more')`, [
+  db.query(`select public.initialize_main_branch_inventory($1::jsonb, 'more', 'status-opening-second-002')`, [
     JSON.stringify([{ product_id: rice.id, quantity: '2' }]),
   ]),
 );

@@ -342,9 +342,9 @@ const qty = async (db, branchId, productId) =>
   const saleSrc = (
     await db.query(`select pg_get_functiondef(p.oid) as def
       from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-      where n.nspname='public' and p.proname='confirm_sale'`)
+      where p.oid='public.confirm_sale(uuid,jsonb,numeric,text,text,text)'::regprocedure`)
   ).rows[0].def;
-  assert.match(saleSrc, /Revision 7C insertion point \(YES\)/);
+  assert.match((await db.query("select pg_get_functiondef('public.confirm_sale(uuid,jsonb,numeric,text,text)'::regprocedure) body")).rows[0].body, /public\.confirm_sale\([\s\S]*null::text/i);
   assert.match(saleSrc, /lock_branch_inventory_gate/);
   assert.doesNotMatch(saleSrc, /inventory_mode = 'kg_meal'/);
 

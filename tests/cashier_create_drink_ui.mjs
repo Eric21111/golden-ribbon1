@@ -193,17 +193,17 @@ assert.equal(cashierDrinkDraftError({ name: 'Iced Tea', sellingPrice: '35.50', q
 assert.equal(isValidPieceOpsQuantity(0.5, { fractionalOps: false }), false);
 assert.match(getCashierDrinkErrorMessage({ message: 'A product with this name already exists.' }), /not added to your branch/);
 assert.match(getCashierDrinkErrorMessage({ message: 'Complete pending remittance before recording local purchases.' }), /pending remittance/i);
-assert.equal(isUncertainCashierDrinkError({ message: 'Branch inventory is frozen until pending reconciliation completes.' }), false);
+assert.equal(isUncertainCashierDrinkError({ code: '55000', message: 'Branch inventory is frozen until pending reconciliation completes.' }), false);
 assert.match(
   getCashierDrinkErrorMessage({ message: 'Branch inventory is frozen until pending reconciliation completes.' }),
   /pending remittance/i,
 );
-assert.equal(isUncertainCashierDrinkError({ message: 'Branch inventory is frozen after final close for this business day.' }), false);
+assert.equal(isUncertainCashierDrinkError({ code: '55000', message: 'Branch inventory is frozen after final close for this business day.' }), false);
 assert.match(
   getCashierDrinkErrorMessage({ message: 'Branch inventory is frozen after final close for this business day.' }),
   /next business day/i,
 );
-assert.equal(isUncertainCashierDrinkError({ message: 'This drink was created for another branch. It was not added to your current branch.' }), false);
+assert.equal(isUncertainCashierDrinkError({ code: '22023', message: 'This drink was created for another branch. It was not added to your current branch.' }), false);
 assert.match(getCashierDrinkErrorMessage({ message: 'Unauthorized: cashier access is required.' }), /not authorized/i);
 assert.equal(isUncertainCashierDrinkError(new TypeError('Failed to fetch')), true);
 assert.match(getCashierDrinkErrorMessage(new TypeError('Failed to fetch')), /uncertain/i);
@@ -294,7 +294,7 @@ field('Selling price').onChangeText('10');
 field('Purchased quantity').onChangeText('1');
 button('Review drink').onPress();
 button('Confirm').onPress();
-gate.reject({ message: 'A product with this name already exists.' });
+gate.reject({ code: '23505', message: 'A product with this name already exists.' });
 await flush();
 assert.match(text(), /not added to your branch/);
 button('Back to edit').onPress();
@@ -303,12 +303,12 @@ button('Review drink').onPress();
 button('Confirm').onPress();
 assert.equal(calls[1].name, 'Lemon Tea');
 assert.equal(calls[1].idempotencyKey, calls[0].idempotencyKey);
-gate.reject({ message: 'Complete pending remittance before recording local purchases.' });
+gate.reject({ code: '55000', message: 'Complete pending remittance before recording local purchases.' });
 await flush();
 assert.match(text(), /pending remittance/i);
 gate = null;
 button('Confirm').onPress();
-gate.reject({ message: 'Unauthorized: cashier access is required.' });
+gate.reject({ code: '42501', message: 'Unauthorized: cashier access is required.' });
 await flush();
 assert.match(text(), /not authorized/i);
 
@@ -318,7 +318,7 @@ field('Selling price').onChangeText('10');
 field('Purchased quantity').onChangeText('2');
 button('Review drink').onPress();
 button('Confirm').onPress();
-gate.reject({ message: 'Branch inventory is frozen after final close for this business day.' });
+gate.reject({ code: '55000', message: 'Branch inventory is frozen after final close for this business day.' });
 await flush();
 assert.match(text(), /next business day/);
 assert.equal(memory.size, 0, 'a definite freeze clears the saved request');

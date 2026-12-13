@@ -126,10 +126,10 @@ await asUser(cashier, () => db.query(
 assert.equal(await stock(sm1, water), 12);
 assert.equal(await stock(main, water), 100);
 assert.equal(await stock(sm2, water), 8);
-await asUser(cashier, () => db.query(
+await assert.rejects(asUser(cashier, () => db.query(
   'select public.record_branch_local_purchase($1::jsonb,null,$2)',
   [JSON.stringify([{ product_id: water, quantity: '9' }]), 'phase1-buy-water-00001'],
-));
+)), /Confirmation details changed/i);
 assert.equal(await stock(sm1, water), 12, 'the same purchase key does not add stock twice');
 check('existing drink purchase stays on the cashier branch and is idempotent');
 

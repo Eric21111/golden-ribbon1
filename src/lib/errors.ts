@@ -96,10 +96,11 @@ function isSessionExpired(message: string): boolean {
  */
 export function isUncertainWriteError(error: unknown): boolean {
   const code = typeof error === 'object' && error && 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
-  // A database (SQLSTATE: five characters) or PostgREST (PGRST…) code is a definite answer, whatever the words say: e.g. 57014
-  // "canceling statement due to statement timeout" was rolled back, so nothing was applied. A transport code such as
-  // ECONNRESET or ABORT_ERR is not an answer. Only the code decides, never a word in the message.
-  return !(/^[0-9A-Z]{5}$/.test(code) || /^PGRST\d+$/.test(code));
+  // Only explicit rejections establish that the write did not commit.
+  // Transport codes can also be five characters (EPIPE). 08007 and 40003
+  // explicitly mean that the transaction or statement outcome is unknown.
+  return !(/^(22|23|28)[A-Z0-9]{3}$/.test(code)
+    || ['P0001', '40001', '40P01', '42501', '55000', '57014', 'PGRST202', 'PGRST301', 'PGRST302', 'PGRST303'].includes(code));
 }
 
 function stockUseValidationMessage(error: unknown): string | null {
@@ -347,6 +348,7 @@ export function getChangeNameErrorMessage(error: unknown): string {
 export function getInventoryErrorMessage(error: unknown): string {
   logDevError(error);
   const message = readErrorMessage(error).toLowerCase();
+  if (message.includes('confirmation details changed')) return 'This confirmation belongs to a different transaction. Review inventory history.';
 
   if (message.includes('frozen') || message.includes('pending inventory reconciliation')) {
     return 'Branch stock is locked until remittance is complete.';
@@ -649,35 +651,7 @@ export function getArchiveErrorMessage(error: unknown): string {
   return 'The archive operation could not be completed. No data was deleted.';
 }
 
-const CERTAIN_DRINK_FAILURES = [
-  'already exists',
-  'products_name_unique_ci',
-  'different drink purchase',
-  'pending remittance',
-  'frozen until pending',
-  'frozen after final close',
-  'created for another branch',
-  'cashier access',
-  'unauthorized',
-  'not authorized',
-  '42501',
-  'selling price',
-  '2 to 120',
-  'half-step',
-  'whole numbers',
-  'quantity is out of range',
-  'valid stock quantity',
-  'branch assignment',
-  'selling branch',
-  'invalid confirmation key',
-];
-
-/** A drink create whose outcome is not a definite server rejection. Retry must reuse the same payload. */
-export function isUncertainCashierDrinkError(error: unknown): boolean {
-  const message = readErrorMessage(error).toLowerCase();
-  if (!message || isNetworkError(message) || message.includes('timeout') || message.includes('aborted')) return true;
-  return !CERTAIN_DRINK_FAILURES.some((part) => message.includes(part));
-}
+export const isUncertainCashierDrinkError = isUncertainWriteError;
 
 /** Cashier drink creation. Does not describe an existing product as assigned to this branch. */
 export function getCashierDrinkErrorMessage(error: unknown): string {

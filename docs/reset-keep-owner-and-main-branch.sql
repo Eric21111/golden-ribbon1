@@ -40,6 +40,7 @@ insert into reset_scope(table_name, action) values
   ('stock_transfer_items', 'clear'),
   ('stock_return_items', 'clear'),
   ('inventory_movements', 'clear'),
+  ('inventory_write_receipts', 'clear'), -- Retry keys belong to the inventory operations being cleared.
   ('notifications', 'clear'),
   ('push_devices', 'clear'),
   ('push_deliveries', 'clear'),

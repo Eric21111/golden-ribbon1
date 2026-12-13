@@ -275,7 +275,10 @@ assert.equal(
     'and writes no movement',
   );
   // a balance anywhere (here: Main) blocks switching back, and a refused call changes nothing
-  await stockMain(kgMeal, 3);
+  await assert.rejects(stockMain(kgMeal, 3), /KG opening quantities|KG-delivered meal inventory is retired/i);
+  assert.equal(await qty(main, kgMeal), 0);
+  // A grandfathered balance still prevents conversion. Seed that historical state directly.
+  await db.query('insert into public.branch_inventory(branch_id,product_id,quantity_on_hand) values ($1,$2,3) on conflict(branch_id,product_id) do update set quantity_on_hand=3', [main, kgMeal]);
   await asUser(mainMgr, () =>
     assert.rejects(
       db.query('select public.set_product_inventory_mode($1,$2)', [kgMeal, 'piece_stock']),

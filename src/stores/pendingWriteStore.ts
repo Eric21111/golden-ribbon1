@@ -52,10 +52,18 @@ export type PendingLocalPurchase = Scope & {
   savedAt: string;
 };
 
-export type PendingWrite = PendingSendStock | PendingMainWaste | PendingLocalPurchase;
+export type PendingOpeningStock = Scope & {
+  kind: 'opening-stock';
+  items: Array<{ product_id: string; quantity: string }>;
+  notes: string | null;
+  idempotencyKey: string;
+};
+
+export type PendingWrite = PendingOpeningStock | PendingSendStock | PendingMainWaste | PendingLocalPurchase;
 
 /** One Send Stock and one Local purchase at a time per person and branch; Main waste is per product. */
 export function pendingWriteKey(entry: Pick<PendingWrite, 'kind' | 'userId' | 'branchId'> & { productId?: string }): string {
+  if (entry.kind === 'opening-stock') return `opening-stock:${entry.userId}:${entry.branchId}`;
   if (entry.kind === 'send-stock') return `send-stock:${entry.userId}:${entry.branchId}`;
   if (entry.kind === 'local-purchase') return `local-purchase:${entry.userId}:${entry.branchId}`;
   return `main-waste:${entry.userId}:${entry.branchId}:${entry.productId ?? ''}`;

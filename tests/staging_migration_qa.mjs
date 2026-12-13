@@ -8,7 +8,8 @@ const dir = 'supabase/migrations';
 const files = readdirSync(dir).filter((name) => name.endsWith('.sql')).sort();
 const HEAD = '20260928150300';
 const applied = files.filter((name) => name.slice(0, 14) <= HEAD);
-const pending = files.filter((name) => name.slice(0, 14) > HEAD);
+const historicalEnd = '20261028100000';
+const pending = files.filter((name) => name.slice(0, 14) > HEAD && name.slice(0, 14) <= historicalEnd);
 const strip = (sql) => sql.replace(/\r\n/g, '\n').replace(/create extension if not exists pgcrypto;/g, '');
 const id = (n) => `51000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -380,4 +381,9 @@ const overloads = (
 console.log('function overloads after pending migrations:');
 for (const row of overloads) console.log(`  ${row.proname}(${row.args})`);
 
+// Upgrade the populated historical checkpoint all the way to the current schema.
+for (const file of files.filter((name) => name.slice(0, 14) > historicalEnd)) {
+  await db.exec(strip(readFileSync(`${dir}/${file}`, 'utf8')));
+}
+assert.ok((await db.query("select to_regprocedure('public.pos_options_unavailable(uuid,uuid)') as helper")).rows[0].helper);
 console.log('STAGING MIGRATION QA: PASS');

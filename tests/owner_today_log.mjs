@@ -159,25 +159,25 @@ const readLog = () =>
 
 // Operations, in order. Failed attempts are made along the way and must not appear.
 await asUser(mainMgr, () =>
-  db.query('select public.initialize_main_branch_inventory($1::jsonb, null)', [
+  db.query("select public.initialize_main_branch_inventory($1::jsonb, null, 'log-opening-first-001')", [
     JSON.stringify([{ product_id: piece, quantity: '100' }, { product_id: drink, quantity: '40' }]),
   ]),
 );
 await asUser(mainMgr, () =>
   assert.rejects(
-    () => db.query('select public.initialize_main_branch_inventory($1::jsonb, null)', [JSON.stringify([{ product_id: piece, quantity: '1.5' }])]),
+    () => db.query("select public.initialize_main_branch_inventory($1::jsonb, null, 'log-opening-invalid-002')", [JSON.stringify([{ product_id: piece, quantity: '1.5' }])]),
     /whole numbers/i,
   ),
 );
 await asUser(mainMgr, () =>
-  db.query('select public.initialize_main_branch_inventory($1::jsonb, $2)', [
+  db.query("select public.initialize_main_branch_inventory($1::jsonb, $2, 'log-opening-second-003')", [
     JSON.stringify([{ product_id: piece, quantity: '10' }]),
     'second delivery',
   ]),
 );
 // One submission mixing a repeat addition (piece) and a first-time opening (cookie): one log row.
 await asUser(mainMgr, () =>
-  db.query('select public.initialize_main_branch_inventory($1::jsonb, null)', [
+  db.query("select public.initialize_main_branch_inventory($1::jsonb, null, 'log-opening-mixed-004')", [
     JSON.stringify([{ product_id: piece, quantity: '5' }, { product_id: cookie, quantity: '20' }]),
   ]),
 );
