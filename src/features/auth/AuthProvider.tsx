@@ -60,11 +60,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const profileQuery = useQuery({
     queryKey: queryKeys.profile(userId),
-    queryFn: () => getMyProfile(userId),
+    queryFn: ({ signal }) => getMyProfile(userId, signal),
     enabled: Boolean(userId) && isSupabaseConfigured,
-    retry: 1,
+    retry: false,
+    retryOnMount: false,
+    refetchOnReconnect: query => query.state.status !== 'error',
+    refetchOnWindowFocus: false,
     staleTime: 0,
-    refetchInterval: 10_000,
+    refetchInterval: query => query.state.status === 'success' ? 10_000 : false,
   });
 
   const branchId = profileQuery.data?.branch_id ?? null;

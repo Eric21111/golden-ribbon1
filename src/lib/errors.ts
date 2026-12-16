@@ -24,6 +24,8 @@ function isNetworkError(message: string): boolean {
 /** Maps backend failures to an allow-list of user-safe messages. Never return raw backend text here. */
 export function getErrorMessage(error: unknown): string {
   const message = readErrorMessage(error).toLowerCase();
+  if (message.includes('profile request timed out')) return 'Your profile took too long to load. Try again in a moment.';
+  if (message.includes('stock changed. review the new available quantity')) return 'Stock changed. Review the new available quantity before submitting again.';
   if (message.includes('stock changed while you were counting')) return 'Stock changed while you were counting. Refresh and count the remaining stock again.';
   if (message.includes('count is unchanged')) return 'The count is unchanged; no correction is needed.';
   if (message.includes('valid whole stock count')) return 'Enter a whole stock count from 0 to 999999 and select a reason.';

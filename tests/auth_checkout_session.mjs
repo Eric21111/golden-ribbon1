@@ -10,6 +10,7 @@ let cleared = 0;
 let cartCleared = 0;
 let signOutError = null;
 let pending = false;
+let profileOptions;
 let activeUser = null;
 const activated = [];
 const pushCalls = [];
@@ -18,7 +19,7 @@ const state = () => ({ userId: activeUser, pending, activateUser: id => { active
 const { AuthProvider } = loadTs('src/features/auth/AuthProvider.tsx', {
   react: { ...React, useState: initial => [initial, () => {}], useEffect: fn => effects.push(fn),
     useCallback: fn => fn, useMemo: fn => { context = fn(); return context; } },
-  '@tanstack/react-query': { useQueryClient: () => client, useQuery: () => ({ data: null }) },
+  '@tanstack/react-query': { useQueryClient: () => client, useQuery: options => { profileOptions = options; return { data: null }; } },
   '@/lib/supabase': { isSupabaseConfigured: true, supabase: { auth: {
     getSession: () => new Promise(resolve => { resolveInitial = resolve; }),
     onAuthStateChange: callback => { onAuth = callback; return { data: { subscription: { unsubscribe() {} } } }; },
@@ -34,6 +35,13 @@ const { AuthProvider } = loadTs('src/features/auth/AuthProvider.tsx', {
   '@/stores/checkoutStore': { useCheckoutStore: { getState: state } },
 });
 AuthProvider({ children: null });
+const failedProfile = { state: { status: 'error' } };
+assert.equal(profileOptions.retry, false);
+assert.equal(profileOptions.retryOnMount, false);
+assert.equal(profileOptions.refetchInterval(failedProfile), false);
+assert.equal(profileOptions.refetchOnWindowFocus, false);
+assert.equal(profileOptions.refetchOnReconnect(failedProfile), false);
+assert.equal(profileOptions.refetchInterval({ state: { status: 'success' } }), 10_000);
 const cleanup = effects[0]();
 onAuth('SIGNED_IN', { user: { id: 'cashier-A' } });
 assert.equal(activeUser, 'cashier-A');

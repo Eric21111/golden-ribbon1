@@ -54,7 +54,9 @@ const add=await change('add',3,5,addKey);
 assert.equal(await change('add',3,5,addKey),add);
 await assert.rejects(change('add',2,5,addKey));
 await assert.rejects(change('waste',9,8,'branch-stock-waste-extra'));
-await assert.rejects(change('waste',1,5,'branch-stock-waste-stale'));
+await assert.rejects(change('waste',1,5,'branch-stock-waste-stale'), {
+  code: '22023', message: 'Stock changed. Review the new available quantity.',
+});
 await assert.rejects(change('add',1,0,'branch-stock-not-carried',id(999)));
 await change('waste',1,8,'branch-stock-waste-001');
 await change('waste',2,7,'branch-stock-waste-002');
