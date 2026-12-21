@@ -123,7 +123,7 @@ export function PosProductCard({
   const hasVariants = variants.length > 0;
   const totalQuantity = [...quantityByVariant.values()].reduce((sum, qty) => sum + qty, 0);
   const atProductLimit = totalQuantity >= item.quantity_on_hand;
-  const stockLabel = outOfStock ? 'Out of stock' : `Available: ${item.quantity_on_hand} pcs`;
+  const stockLabel = outOfStock ? 'Out of stock' : `Available: ${Math.trunc(item.quantity_on_hand)} pcs`;
   const selected = totalQuantity > 0;
 
   const toggleSelect = (variantId: string | null, quantity: number) => {

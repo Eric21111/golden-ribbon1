@@ -36,14 +36,14 @@ assert.deepEqual(
 assert.equal(NO_REMITTANCE_RECORDED, 'No remittance recorded');
 assert.equal(remittanceAmountLabel(null), NO_REMITTANCE_RECORDED);
 assert.equal(remittanceAmountLabel(undefined), NO_REMITTANCE_RECORDED);
-assert.equal(remittanceAmountLabel(0), '₱0.00');
-assert.equal(remittanceAmountLabel(17025), '₱17,025.00');
+assert.equal(remittanceAmountLabel(0), '₱0');
+assert.equal(remittanceAmountLabel(17025), '₱17,025');
 assert.equal(remittanceAmountLabel(null, 'loading'), '—');
 assert.equal(remittanceAmountLabel(48, 'error'), '—');
-assert.equal(remittanceSummaryAmountLabel(null), '₱0.00', 'summary missing data is a display-only ₱0.00');
-assert.equal(remittanceSummaryAmountLabel(undefined), '₱0.00');
-assert.equal(remittanceSummaryAmountLabel(0), '₱0.00');
-assert.equal(remittanceSummaryAmountLabel(17025), '₱17,025.00');
+assert.equal(remittanceSummaryAmountLabel(null), '₱0', 'summary missing data is a display-only ₱0');
+assert.equal(remittanceSummaryAmountLabel(undefined), '₱0');
+assert.equal(remittanceSummaryAmountLabel(0), '₱0');
+assert.equal(remittanceSummaryAmountLabel(17025), '₱17,025');
 assert.equal(remittanceSummaryAmountLabel(null, 'loading'), '—');
 assert.notEqual(remittanceAmountLabel(null), remittanceSummaryAmountLabel(null), 'null vs zero stays distinct outside summary KPIs');
 assert.equal(shouldStackRemittanceKpis('₱363.00', '₱0.00', 360), false, 'short GCash/zero stay 2-col on a phone');
@@ -92,7 +92,7 @@ const base = {
 };
 const renderDetail = (over) => { detail = { ...base, ...over }; return renderToStaticMarkup(React.createElement(Detail)); };
 assert.match(flat(renderDetail({selected_return_close:true,return_number:'RET-123'})), /View return.*RET-123/);
-const money = (n) => `₱\\s?${n.toFixed(2).replace('.', '\\.')}`;
+const money = (n) => `₱\\s?${String(Math.trunc(n)).replace('.', '\\.')}`;
 
 // exact: Cash card, then a GCash card built the same way
 let text = flat(renderDetail({ expected_gcash: 100, actual_gcash: 100 }));
@@ -251,7 +251,7 @@ text = flat(renderList(day({ expected_gcash: 100, actual_gcash: null, pending_gc
 assert.match(text, new RegExp(`GCash remitted:\\|—`));
 assert.match(text, new RegExp(`${money(100)} GCash pending`));
 assert.doesNotMatch(text, /GCash remitted — · expected/);
-assert.match(text, /GCash remitted:₱0\.00/, 'summary missing GCash is a display-only ₱0.00');
+assert.match(text, /GCash remitted:₱0/, 'summary missing GCash is a display-only ₱0');
 assert.doesNotMatch(text, /GCash remitted:No remittance recorded/);
 assert.equal(
   remittanceTenderTotals({ days: [{ expected_gcash: 100, actual_gcash: null, actual_remitted: 48 }] }).gcash,

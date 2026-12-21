@@ -43,7 +43,7 @@ export function isPosItemOutOfStock(item: InventoryItem): boolean {
   return options.length > 0 && options.every((variant) => variant.unavailable === true || variant.sellable_quantity === 0);
 }
 
-/** The POS stock filter (funnel button). "In stock" is the default. */
+/** The POS stock filter (funnel button). "All products" is the default. */
 export type PosStockFilter = 'in_stock' | 'out' | 'all';
 export const POS_STOCK_FILTER_OPTIONS: Array<{ label: string; value: PosStockFilter }> = [
   { label: 'In stock', value: 'in_stock' },
@@ -52,11 +52,11 @@ export const POS_STOCK_FILTER_OPTIONS: Array<{ label: string; value: PosStockFil
 ];
 
 /**
- * The stock filter means the same with or without a search. In stock (default): in-stock only. Out of stock: only those.
+ * The stock filter means the same with or without a search. In stock: in-stock only. Out of stock: only those.
  * All products: both. Search matches name, SKU or category inside the chosen filter. Out of stock always sorts last.
  * (While searching "In stock", the screen says how many out-of-stock matches the filter hides: hiddenOutOfStockMatches.)
  */
-export function filterPosInventory(items: InventoryItem[], search: string, stock: PosStockFilter = 'in_stock'): InventoryItem[] {
+export function filterPosInventory(items: InventoryItem[], search: string, stock: PosStockFilter = 'all'): InventoryItem[] {
   const term = search.trim().toLowerCase();
   const matched = items.filter((item) => {
     if (term && !productSearchText(item.product).includes(term)) return false;

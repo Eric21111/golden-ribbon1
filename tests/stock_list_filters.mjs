@@ -63,11 +63,11 @@ const only = (patch) => names(all.filter((p) => f.matchesListFilters(p, { ...f.D
   const stock = [item(curry, 5), item(water, 0), item(coke, 3)];
   // default list: in-stock only; the category filter is applied before it
   const drinks = stock.filter((entry) => f.matchesListFilters(entry.product, { ...f.DEFAULT_LIST_FILTERS, category: 'drinks' }));
-  assert.deepEqual(names(filterPosInventory(drinks, '').map((e) => e.product)), ['Coke Mismo'], 'drinks, in stock only');
+  assert.deepEqual(names(filterPosInventory(drinks, '', 'in_stock').map((e) => e.product)), ['Coke Mismo'], 'drinks, in stock only');
   // "In stock" means in stock while searching too (F7): a search never brings back a hidden out-of-stock product; the
   // screen says how many matches it hides instead. The search also matches the category name.
-  assert.deepEqual(names(filterPosInventory(stock, 'drinks').map((e) => e.product)), ['Coke Mismo'], 'in stock + search: in stock only');
-  assert.deepEqual(names(filterPosInventory(stock, 'water').map((e) => e.product)), [], 'an out-of-stock match stays hidden');
+  assert.deepEqual(names(filterPosInventory(stock, 'drinks', 'in_stock').map((e) => e.product)), ['Coke Mismo'], 'in stock + search: in stock only');
+  assert.deepEqual(names(filterPosInventory(stock, 'water', 'in_stock').map((e) => e.product)), [], 'an out-of-stock match stays hidden');
   assert.deepEqual(names(filterPosInventory(stock, 'coke').map((e) => e.product)), ['Coke Mismo']);
   assert.deepEqual(names(filterPosInventory(stock, 'drinks', 'all').map((e) => e.product)), ['Coke Mismo', 'Bottled Water'], 'All products + search: both, out of stock last');
   assert.equal(hiddenOutOfStockMatches(stock, 'drinks'), 1, 'one hidden out-of-stock match');
@@ -78,7 +78,7 @@ const only = (patch) => names(all.filter((p) => f.matchesListFilters(p, { ...f.D
   // the stock funnel: "In stock" is the default above; "Out of stock" lists only those (search included); "All products"
   // lists both, out of stock last
   const pick = (search, stockFilter) => names(filterPosInventory(stock, search, stockFilter).map((e) => e.product));
-  assert.deepEqual(pick('', 'in_stock'), pick('', undefined), 'in stock is the default');
+  assert.deepEqual(pick('', 'all'), pick('', undefined), 'all products is the default');
   assert.deepEqual(pick('', 'out'), ['Bottled Water'], 'out of stock only');
   assert.deepEqual(pick('coke', 'out'), [], 'a search inside out of stock');
   assert.equal(pick('', 'all').length, 3);
@@ -86,7 +86,7 @@ const only = (patch) => names(all.filter((p) => f.matchesListFilters(p, { ...f.D
   // a product whose every option is out (server sellable quantity) counts as out of stock, even with quantity_on_hand > 0
   const allOptionsOut = { ...item(curry, 5), variants: [{ id: 'r', name: 'With Rice', selling_price: 48, sellable_quantity: 0 }] };
   assert.deepEqual(names(filterPosInventory([allOptionsOut], '', 'out').map((e) => e.product)), [names([curry])[0]]);
-  assert.deepEqual(filterPosInventory([allOptionsOut], ''), [], 'hidden from the default in-stock list');
+  assert.deepEqual(filterPosInventory([allOptionsOut], '', 'in_stock'), [], 'hidden from the default in-stock list');
   console.log('3. cashier POS: ok');
 }
 
@@ -136,7 +136,7 @@ const only = (patch) => names(all.filter((p) => f.matchesListFilters(p, { ...f.D
   assert.match(pos, /<FilterChipRow\n\s+options=\{CATEGORY_CHIPS\}\n\s+value=\{listFilters\.category\}\n\s+onChange=\{\(category\) => setListFilters\(\{ \.\.\.listFilters, category \}\)\}\n\s+bleed=\{COLUMN_PADDING\}/, 'category pills');
   assert.ok(pos.includes('<CategoryIcon category={choice.value} size={18} decorative />'), 'pills carry the category icon');
   assert.doesNotMatch(pos, /ListFiltersSheet|ListFilterSummary|POS_FILTER_KEYS|filtersOpen/, 'no product filter sheet on the POS');
-  assert.ok(pos.includes("const filtersOn = listFilters.category !== 'all' || stockFilter !== 'in_stock';"));
+  assert.ok(pos.includes("const filtersOn = listFilters.category !== 'all' || stockFilter !== 'all';"));
   assert.match(pos, /filterPosInventory\(limitedInventory\.filter\(\(item\) => matchesListFilters\(item\.product, listFilters\)\), search, stockFilter\)/, 'category first, then the stock / search rule');
   // F7: while searching "In stock", hidden out-of-stock matches are counted (same category rule) and one tap shows them
   assert.match(pos, /hiddenOutOfStockMatches\(limitedInventory\.filter\(\(item\) => matchesListFilters\(item\.product, listFilters\)\), search\)/);

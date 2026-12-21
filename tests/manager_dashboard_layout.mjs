@@ -203,7 +203,7 @@ sales.state.metrics = query({ data: metrics() });
 
   const stats = statsSlice(t);
   for (const [label, value] of [
-    ["Today's Sales", '₱ 1,234.50'],
+    ["Today's Sales", '₱ 1,234'],
     ['Products in Stock', '12'],
     ['Pending Incoming', '0'],
     ['Returns in Transit', '0'],

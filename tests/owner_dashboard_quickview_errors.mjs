@@ -225,11 +225,11 @@ sales.state.branchSales = query({ data: branchData });
   assertUnrelatedSections(t);
   const qv = quickviewSlice(t);
   assert.doesNotMatch(qv, /Couldn't load|\[button:Retry/);
-  assert.match(qv, /₱\s*560\.00/, 'total = sum of branches');
+  assert.match(qv, /₱\s*560(?![.\d])/, 'total = sum of branches');
   assert.match(qv, /SM1/);
-  assert.match(qv, /₱\s*480\.00/);
+  assert.match(qv, /₱\s*480(?![.\d])/);
   assert.match(qv, /Inactive · SM2/);
-  assert.match(qv, /₱\s*80\.00/);
+  assert.match(qv, /₱\s*80(?![.\d])/);
   assert.doesNotMatch(qv, /\[button:Transactions & items sold\]|\[button:Transactions &amp; items sold\]/);
 }
 
@@ -332,7 +332,7 @@ sales.state.metrics = query({ data: metricsData });
   {
     const t = text(render());
     assertUnrelatedSections(t);
-    assert.match(quickviewSlice(t), /₱\s*560\.00/, 'Quickview unaffected by a Today Log failure');
+    assert.match(quickviewSlice(t), /₱\s*560(?![.\d])/, 'Quickview unaffected by a Today Log failure');
     const log = logSlice(t);
     assert.match(log, /Couldn't load today's activity\./);
     assert.match(log, /\[button:Retry\]/);

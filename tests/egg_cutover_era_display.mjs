@@ -18,7 +18,7 @@ assert.equal(era.stockUnitCodeAt('half_egg', '2026-11-21T12:00:00.000Z', cutover
 assert.equal(era.stockUnitCodeAt('half_egg', '2026-11-22T05:00:00.000Z', cutoverAt), 'half_egg');
 assert.equal(era.formatEraStockQuantity(5, 'half_egg', { era: 'pre_cutover' }), '5 eggs');
 assert.equal(era.formatEraStockQuantity(10, 'half_egg', { era: 'post_cutover' }), '5 eggs');
-assert.equal(era.formatEraStockQuantity(1, 'half_egg', { era: 'post_cutover' }), '0.5 eggs');
+assert.equal(era.formatEraStockQuantity(1, 'half_egg', { era: 'post_cutover' }), '0 eggs');
 assert.equal(era.formatEraStockQuantity(5, 'half_egg', { era: 'unit_conversion' }), '5 half-egg units');
 assert.equal(
   era.formatEraStockQuantity(5, 'half_egg', { occurredAt: '2026-11-21T12:00:00.000Z', cutoverAt }),

@@ -6,7 +6,7 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const rnw = require('react-native-web');
 const format = loadTs('src/lib/format.ts');
-assert.equal(format.formatLiveStock(3, 'piece_stock', 'half_egg'), '1.5 eggs');
+assert.equal(format.formatLiveStock(3, 'piece_stock', 'half_egg'), '1 egg');
 assert.equal(format.formatLiveStock(10, 'piece_stock', 'half_egg'), '5 eggs');
 assert.equal(format.formatSnapshottedQuantity(7, 'piece_stock', 'half_serving'), '7 half-serving units');
 assert.equal(format.formatTransferReceivedQuantity('received', 3, 'piece_stock', 'half_egg'), '3 half-egg units');

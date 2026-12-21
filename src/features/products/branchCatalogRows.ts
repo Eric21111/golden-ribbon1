@@ -46,12 +46,9 @@ export type CatalogRow = {
 
 const NO_PRICE_SORTS_LAST = 1e12;
 const peso = (value: number) => formatMoney(value);
-/** "₱70–₱85" for whole pesos, "₱70.50–₱85.00" otherwise. Equal prices collapse to one. */
+/** Equal prices collapse to one. */
 export function formatPriceRange(low: number, high: number): string {
-  if (low === high) return peso(low);
-  const whole = Number.isInteger(low) && Number.isInteger(high);
-  const short = (value: number) => (whole ? peso(value).replace(/\.00$/, '') : peso(value));
-  return `${short(low)}–${short(high)}`;
+  return low === high ? peso(low) : `${peso(low)}–${peso(high)}`;
 }
 
 /**

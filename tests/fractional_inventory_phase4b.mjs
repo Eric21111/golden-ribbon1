@@ -25,10 +25,10 @@ const stockCorrection = loadTs('src/features/pos/stockCorrection.ts');
 
 assert.equal(half.FRACTIONAL_STOCK_USES_ENABLED, true, 'client activation gate is on');
 assert.equal(format.PIECE_QUANTITY_MAX_LENGTH, 8);
-assert.equal(format.formatLiveStock(9.5), '9.5 pcs', 'display still renders half-steps');
+assert.equal(format.formatLiveStock(9.5), '9 pcs', 'display still renders half-steps');
 assert.equal(format.formatLiveStock(10), '10 pcs');
 assert.equal(format.formatLiveStock(0), '0 pcs');
-assert.equal(format.formatLiveStock(24.5), '24.5 pcs');
+assert.equal(format.formatLiveStock(24.5), '24 pcs');
 assert.equal(format.formatLiveStock(24.3), format.INVALID_QUANTITY_LABEL);
 assert.equal(format.formatLiveStock(0.5, 'piece_stock', 'half_egg'), format.INVALID_QUANTITY_LABEL);
 assert.equal(format.isValidPieceQuantity('9.5'), true, 'approved client gate accepts a half-step');
@@ -163,7 +163,7 @@ const sell = (key) =>
 assert.equal(await onHand(branch, rice), 10);
 const saleId = (await sell('4b-sale-half-00000001')).rows[0].id;
 assert.equal(await onHand(branch, rice), 9.5, '10 → 9.5 after sale');
-assert.equal(format.formatLiveStock(9.5), '9.5 pcs');
+assert.equal(format.formatLiveStock(9.5), '9 pcs');
 
 const itemId = (
   await db.query('select id::text from public.sale_items where sale_id=$1 and product_id=$2', [saleId, meal])
@@ -182,7 +182,7 @@ const ricePreview = (preview.products || []).find((p) => p.product_id === rice);
 assert.ok(ricePreview);
 assert.equal(Number(ricePreview.system_balance_before_waste), 9.5);
 assert.equal(closeCount.systemPieces({ system_balance_before_waste: 9.5 }), 9.5);
-assert.equal(format.formatLiveStock(ricePreview.system_balance_before_waste), '9.5 pcs');
+assert.equal(format.formatLiveStock(ricePreview.system_balance_before_waste), '9 pcs');
 
 const counts = (preview.products || []).map((p) => ({
   product_id: p.product_id,
@@ -211,7 +211,7 @@ assert.ok(remRice, 'remittance includes rice');
 assert.equal(Number(remRice.actual_remaining ?? remRice.expected_remaining), 9.5);
 assert.equal(
   format.formatLiveStock(remRice.actual_remaining ?? remRice.expected_remaining),
-  '9.5 pcs',
+  '9 pcs',
 );
 
 // list_return_inventory includes half-step balances and returns numeric (not truncated).

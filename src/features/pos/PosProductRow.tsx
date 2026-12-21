@@ -29,7 +29,7 @@ function priceParts(item: InventoryItem): { from: boolean; value: string } {
 export function PosProductRow({ item, cartQuantity, onPress }: PosProductRowProps) {
   // Out of stock: the product itself, or every one of its options. Greyed out with a red "Out of stock"; cannot be opened.
   const outOfStock = isPosItemOutOfStock(item);
-  const missing = unavailableIngredientNames(item);
+  const missing = outOfStock ? unavailableIngredientNames(item) : [];
   const indicator = getCategoryIndicator(item.product.product_category);
   const tint = statChipColors[indicator.color];
   const price = priceParts(item);
@@ -60,7 +60,7 @@ export function PosProductRow({ item, cartQuantity, onPress }: PosProductRowProp
           </View>
         </View>
         <Text style={[styles.stock, outOfStock && styles.stockOut]}>
-          {outOfStock ? (missing.length ? `Out of stock · Needs ${missing.join(', ')}` : 'Out of stock') : `Available: ${item.quantity_on_hand} pcs`}
+          {outOfStock ? (missing.length ? `Out of stock · Needs ${missing.join(', ')}` : 'Out of stock') : `Available: ${Math.trunc(item.quantity_on_hand)} pcs`}
         </Text>
       </View>
       {outOfStock ? null : (

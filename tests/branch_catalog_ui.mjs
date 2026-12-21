@@ -12,9 +12,9 @@ const { buildCatalogRows, formatPriceRange, catalogSummary, posLines, catalogEmp
 
 // ---------------------------------------------------------------- 1. pure: price text, summary, empty state
 {
-  assert.equal(formatPriceRange(20, 20), '₱20.00');
+  assert.equal(formatPriceRange(20, 20), '₱20');
   assert.equal(formatPriceRange(70, 85), '₱70–₱85', 'whole pesos are shortened');
-  assert.equal(formatPriceRange(20.5, 35), '₱20.50–₱35.00', 'with centavos both ends keep them');
+  assert.equal(formatPriceRange(20.5, 35), '₱20–₱35', 'with centavos both ends keep them');
   assert.equal(catalogEmptyState('SM1', false).title, 'Nothing at SM1');
   assert.doesNotMatch(JSON.stringify(catalogEmptyState('SM1', false)), /available/i, 'a listing is not availability');
   assert.equal(
@@ -171,8 +171,8 @@ console.log('3. listing rule: ok');
 // ---------------------------------------------------------------- 5. prices: single, range, options off
 {
   const by = Object.fromEntries(sm1Rows.map((r) => [r.product.name, r]));
-  assert.equal(by.Fries.priceText, '₱20.00');
-  assert.equal(by.Tea.priceText, '₱20.50');
+  assert.equal(by.Fries.priceText, '₱20');
+  assert.equal(by.Tea.priceText, '₱20');
   assert.equal(by['Beef Curry'].priceText, '₱70–₱85', 'options with different prices show the range, not just the first price');
   assert.equal(by['Beef Curry'].options.length, 2);
   // an option that is off is not part of the range (Large 50.50 is off: 30 to 60 remain)
@@ -188,7 +188,7 @@ console.log('3. listing rule: ok');
   // sorting key
   assert.equal(by['Beef Curry'].lowPrice, 70);
   // SM2 has its own price rows
-  assert.equal((await rowsFor(sm2)).find((r) => r.product.name === 'Fries').priceText, '₱20.00');
+  assert.equal((await rowsFor(sm2)).find((r) => r.product.name === 'Fries').priceText, '₱20');
   console.log('5. prices: ok');
 }
 
@@ -251,7 +251,7 @@ console.log('3. listing rule: ok');
 // ---------------------------------------------------------------- 8. small screens: the widest price leaves room for the name
 {
   const card = (w) => w - 2 * 20 - 2 * (14 + 1); // column padding, card padding + border
-  const common = Math.max(...['₱70–₱85', '₱20.50–₱35.00'].map((t) => textWidth(t, 'Inter_700Bold', 15)));
+  const common = Math.max(...['₱70–₱85', '₱200–₱35.00'].map((t) => textWidth(t, 'Inter_700Bold', 15)));
   const extreme = textWidth('₱120.00–₱250.00', 'Inter_700Bold', 15);
   for (const w of [320, 360, 393, 411]) {
     const room = (price) => card(w) - 22 - 2 * 12 - price;

@@ -627,8 +627,8 @@ params = { branchId: 'b1' };
 {
   const text = renderIssues();
   assert.match(text, /Transfer units:3 pcs · 2 eggs/);
-  assert.match(text, /Return units:1\.5 pcs/);
-  assert.match(text, /Total discrepancy units:4\.5 pcs · 2 eggs/);
+  assert.match(text, /Return units:1 pc\|/);
+  assert.match(text, /Total discrepancy units:4 pcs · 2 eggs/);
   assert.match(text, /COUNT:3 of 3 records/);
   assert.doesNotMatch(text, /ERROR:/);
   assert.doesNotMatch(text, /EMPTY:/);
@@ -636,7 +636,7 @@ params = { branchId: 'b1' };
 params = {};
 {
   const text = renderIssues();
-  assert.match(text, /ROW:SM1:4\.5 pcs · 2 eggs · 3 records/);
+  assert.match(text, /ROW:SM1:4 pcs · 2 eggs · 3 records/);
   assert.match(text, /BRANCHES/);
 }
 params = { range: 'custom' };
@@ -715,7 +715,7 @@ cutoverState = query({ isLoading: true, isFetching: true, isSuccess: false });
 cutoverState = query({ data: null, isSuccess: true, isLoading: false, isFetched: true });
 {
   const text = renderTransfers();
-  assert.match(text, /Total missing items:3 pcs · 7\.5 eggs/);
+  assert.match(text, /Total missing items:3 pcs · 7 eggs/);
   assert.doesNotMatch(text, /Total missing items:3 pcs · —/);
   assert.match(text, /Discrepancy records:3/);
 }

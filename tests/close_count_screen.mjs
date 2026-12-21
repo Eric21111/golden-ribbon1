@@ -115,7 +115,7 @@ const names = (list) => list.map((p) => p.product_name_snapshot);
   assert.doesNotMatch(text, /Meals &amp; Viands|Inventory Supplies/, 'no category headings');
   assert.match(text, /0 of 7 counted\|0%\|Complete End Shift\|$/, 'nothing is counted for the cashier');
   assert.match(html, /disabled=""[^>]*>Complete End Shift/);
-  assert.match(text, /Cash Remittance\|Expected cash ₱500\.00\|Actual cash\|Difference: /);
+  assert.match(text, /Cash Remittance\|Expected cash ₱500(?![.\d])\|Actual cash\|Difference: /);
   // only products with stock: one section; only products without: one section
   const onlyStock = flat(renderToStaticMarkup(React.createElement(form.CashierShiftCloseForm, { preview: { ...preview, products: products.filter((p) => p.system_balance_before_waste > 0) }, onSubmit() {} })));
   assert.match(onlyStock, /WITH STOCK \|5\|/);

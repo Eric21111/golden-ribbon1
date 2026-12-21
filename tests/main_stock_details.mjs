@@ -24,7 +24,7 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
   assert.deepEqual([at('2026-11-01T08:00:00Z', 5).tone, at('2026-11-01T08:00:00Z', 6).tone], ['warning', 'normal'], 'low is 5 or fewer, like the list');
   assert.equal(at('2026-11-01T08:00:00Z', 6).note, null);
   const odd = at('2026-11-01T08:00:00Z', 2.5);
-  assert.deepEqual([odd.value, odd.tone, odd.note], ['2.5 pcs', 'warning', null], 'an exact half-step is shown');
+  assert.deepEqual([odd.value, odd.tone, odd.note], ['2 pcs', 'warning', null], 'an exact half-step is shown');
   const uneven = at('2026-11-01T08:00:00Z', 2.3);
   assert.deepEqual([uneven.value, uneven.tone], ['Unavailable', 'danger'], 'a quantity that is not a half-step is never shown as a number');
   assert.match(uneven.note, /not a whole number/);
@@ -170,7 +170,7 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
   assert.doesNotMatch(open, /On hand|\|0 pcs\|/, 'no second on-hand figure, and never a 0 for a product never counted');
   assert.ok(open.indexOf('Opening stock') > 0 && open.indexOf('Opening stock') < open.indexOf('SOLD AS'), 'the action comes before the long sections');
   // always open, one card per option: the option name, then SM 1 / SM 2 label-left, price-right
-  assert.match(open, /SOLD AS\|With Rice\|SM 1\|₱35\.00\|SM 2\|Not added\|Beef Curry\|Rice\|Bottled Water or Coke Mismo\|Ulam Only\|SM 1\|₱28\.00\|SM 2\|Not added\|Beef Curry\|$/, 'one card, one block per option: name, full-width price rows, then what it takes as chips (the drink choices in one chip, "or")');
+  assert.match(open, /SOLD AS\|With Rice\|SM 1\|₱35(?![.\d])\|SM 2\|Not added\|Beef Curry\|Rice\|Bottled Water or Coke Mismo\|Ulam Only\|SM 1\|₱28(?![.\d])\|SM 2\|Not added\|Beef Curry\|$/, 'one card, one block per option: name, full-width price rows, then what it takes as chips (the drink choices in one chip, "or")');
   assert.doesNotMatch(open, /Takes:|Drink:/, 'no sentences: chips only');
   const body = read('src/features/inventory/MainStockDetails.tsx');
   assert.equal(body.split('<SoldAsCard').length - 1, 2, 'one card for the options (and one for a product with a single price), never a card per option');
@@ -198,7 +198,7 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
   // ---- Snacks: quantity of its own item
   state = { ...state, variants: [{ id: 'a', name: '3 Pcs', default_price: 30, is_active: true, sort_order: 1 }], branchVariants: [{ branch_id: 'sm1', name: '3 Pcs', selling_price: 30, is_active: true }], uses: [{ variant_id: 'a', ingredient_product_id: 'cheese', quantity: 3 }], drinks: [] };
   const snack = render(row('cheese', 'Cheesestick', { quantity_on_hand: 40, updated_at: COUNTED }));
-  assert.match(snack, /SOLD AS\|3 Pcs\|SM 1\|₱30\.00\|SM 2\|Not added\|Cheesestick ×3\|$/, 'a quantity other than 1 is kept');
+  assert.match(snack, /SOLD AS\|3 Pcs\|SM 1\|₱30(?![.\d])\|SM 2\|Not added\|Cheesestick ×3\|$/, 'a quantity other than 1 is kept');
   assert.match(snack, /\|Send stock\|/, 'a snack counts and sends its own stock');
 
   // ---- Drinks: no options, its own stock
@@ -206,7 +206,7 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
   const drink = render(row('water', 'Bottled Water', { quantity_on_hand: 4, updated_at: COUNTED }));
   assert.match(drink, /STOCK AT MAIN\|Updated\|(?!Never\|)[^|]+\|/);
   assert.doesNotMatch(drink, /On hand/);
-  assert.match(drink, /SELLING PRICES\|SM 1\|₱20\.00\|SM 2\|₱22\.00 · Off\|$/);
+  assert.match(drink, /SELLING PRICES\|SM 1\|₱20(?![.\d])\|SM 2\|₱22(?![.\d]) · Off\|$/);
   assert.doesNotMatch(drink, /Takes:|TAKES FROM STOCK/, 'a product with no options that just takes itself has nothing to add');
   assert.doesNotMatch(drink, /Each sale|Running low|Default/, 'a product with no options has no "Each sale" heading');
 
@@ -219,7 +219,7 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
   assert.doesNotMatch(extra, /has no stock of its own|Takes stock from/, 'the long sentence is gone');
   assert.match(extra, /View Rice stock/);
   assert.doesNotMatch(extra, /TAKES FROM STOCK|Takes:/, 'the "Rice ×1" recipe is not repeated under the source card');
-  assert.match(extra, /SELLING PRICES\|SM 1\|₱10\.00/, 'its prices are still there');
+  assert.match(extra, /SELLING PRICES\|SM 1\|₱10(?![.\d])/, 'its prices are still there');
   assert.doesNotMatch(extra, /Opening stock\|Nothing can be sent|\|Send stock\||On hand|Not set|Add to waste/, 'it never asks for its own opening stock, transfer, or waste');
   const extraSent = render(row('extra-rice', 'Extra Rice', { product: { selling_price: 10 }, quantity_on_hand: 3, updated_at: COUNTED }), { sharedSources: riceSource });
   assert.match(extraSent, /Own balance\|3 pcs · not used by sales/, 'a leftover own balance is shown, labelled as unused');

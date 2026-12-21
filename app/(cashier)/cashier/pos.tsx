@@ -52,7 +52,7 @@ import type { InventoryItem, PosVariant } from '@/types/models';
 const POS_PAGE_SIZE = 10;
 // The cashier catalog only holds products that are sold in the POS and the cashier cannot see their close-of-day setting, so
 // the filters that mean something here are the category (a row of pills under the search box) and the stock (the funnel
-// button beside the search box: in stock by default, out of stock, or all). The pills carry the same icon as the rows; "All"
+// button beside the search box: all by default, in stock, or out of stock). The pills carry the same icon as the rows; "All"
 // is not a category, so it has none.
 const CATEGORY_CHIPS = CATEGORY_CHIP_CHOICES.map((choice) => ({
   ...choice,
@@ -67,7 +67,7 @@ export default function CashierPosScreen() {
   const cashierId = profile?.id ?? '';
   const [search, setSearch] = useState('');
   const [listFilters, setListFilters] = useState<ListFilters>(DEFAULT_LIST_FILTERS);
-  const [stockFilter, setStockFilter] = useState<PosStockFilter>('in_stock');
+  const [stockFilter, setStockFilter] = useState<PosStockFilter>('all');
   const [stockFilterOpen, setStockFilterOpen] = useState(false);
   const [sheetItem, setSheetItem] = useState<InventoryItem | null>(null);
   const [orderSheetOpen, setOrderSheetOpen] = useState(false);
@@ -130,7 +130,7 @@ export default function CashierPosScreen() {
         : 0,
     [limitedInventory, search, listFilters, stockFilter],
   );
-  const filtersOn = listFilters.category !== 'all' || stockFilter !== 'in_stock';
+  const filtersOn = listFilters.category !== 'all' || stockFilter !== 'all';
 
   const pagination = useClientPagination(filteredInventory, `${search}|${listFilters.category}|${stockFilter}`, POS_PAGE_SIZE);
 
@@ -256,14 +256,14 @@ export default function CashierPosScreen() {
               ? 'Nothing out of stock'
               : search.trim() || filtersOn
                 ? 'No products found'
-                : 'No products in stock'
+                : 'No products listed'
           }
           message={
             stockFilter === 'out' && !search.trim() && listFilters.category === 'all'
               ? 'Every product can be sold right now.'
               : search.trim() || filtersOn
                 ? 'Try another name, SKU, category or stock filter.'
-                : 'In-stock items appear here. Use the filter to see out-of-stock products.'
+                : 'Products assigned to this branch appear here.'
           }
         />
       }
@@ -315,7 +315,7 @@ export default function CashierPosScreen() {
         <View style={styles.searchField}>
           <SearchInput value={search} onChangeText={setSearch} placeholder="Search product name or SKU" />
         </View>
-        <FilterIconButton count={stockFilter === 'in_stock' ? 0 : 1} onPress={() => setStockFilterOpen(true)} />
+        <FilterIconButton count={stockFilter === 'all' ? 0 : 1} onPress={() => setStockFilterOpen(true)} />
       </View>
       <FilterChipRow
         options={CATEGORY_CHIPS}

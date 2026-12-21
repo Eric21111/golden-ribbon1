@@ -31,7 +31,7 @@ const props = {
   const { PosViewOrderSheet } = loadTs('src/features/pos/PosViewOrderSheet.tsx', stubs);
   const html = renderToStaticMarkup(React.createElement(PosViewOrderSheet, props));
   const text = flat(html);
-  assert.match(text, /70 items\|₱1,750\.00\|Clear\|Confirm\|$/, 'total, then Clear and Confirm, in that order (Clear on the left)');
+  assert.match(text, /70 items\|₱1,750(?![.\d])\|Clear\|Confirm\|$/, 'total, then Clear and Confirm, in that order (Clear on the left)');
   assert.match(html, /data-variant="secondary"[^>]*>Clear</, 'Clear is the light button');
   assert.match(html, /data-variant="primary"[^>]*>Confirm</, 'Confirm is the dark one');
   assert.doesNotMatch(text, /Clear order|Nothing is sold|removes every product|Confirm Order/, 'no sentence, no long labels');
@@ -60,7 +60,7 @@ const props = {
 {
   const { PosOrderPane } = loadTs('src/features/pos/PosOrderPane.tsx', { ...stubs, '@/lib/confirmAction': { confirmAction() {} } });
   const html = renderToStaticMarkup(React.createElement(PosOrderPane, props));
-  assert.match(flat(html), /70 items\|₱1,750\.00\|Clear\|Confirm\|$/);
+  assert.match(flat(html), /70 items\|₱1,750(?![.\d])\|Clear\|Confirm\|$/);
   assert.match(html, /data-variant="secondary"[^>]*>Clear</);
   assert.doesNotMatch(flat(html), /Clear order|Confirm Order/);
   const src = read('src/features/pos/PosOrderPane.tsx');

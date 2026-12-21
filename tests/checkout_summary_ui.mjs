@@ -28,17 +28,17 @@ const render = (program, settings) => renderToStaticMarkup(React.createElement(O
 {
   const standard = render('standard');
   const text = flat(standard);
-  assert.match(text, /Bottled Water\|60 × ₱20\.00\|₱1,200\.00\|/, 'quantity x price, line total');
-  assert.match(text, /Coke Mismo\|10 × ₱55\.00\|₱550\.00\|Total\|₱1,750\.00\|$/, 'then the total, once');
-  assert.equal((text.match(/₱1,750\.00/g) ?? []).length, 1, 'the total is shown ONCE for a standard order');
+  assert.match(text, /Bottled Water\|60 × ₱20(?![.\d])\|₱1,200(?![.\d])\|/, 'quantity x price, line total');
+  assert.match(text, /Coke Mismo\|10 × ₱55(?![.\d])\|₱550(?![.\d])\|Total\|₱1,750(?![.\d])\|$/, 'then the total, once');
+  assert.equal((text.match(/₱1,750(?![.\d])/g) ?? []).length, 1, 'the total is shown ONCE for a standard order');
   assert.doesNotMatch(text, /Order Summary|TOTAL|Catalog|Discount|Charge/, 'no repeated title, no Catalog / Charge box when nothing changes');
   assert.equal((standard.match(/data-category="drinks"/g) ?? []).length, 2, 'a category icon on every line');
 
   // a program that changes the price shows how: Catalog, the discount, then the total
   const pwd = flat(render('pwd', { pwd: { program: 'pwd', discount_percent: 25, pricing_mode: null, fixed_amount: null, label: 'PWD' } }));
-  assert.match(pwd, /Catalog\|₱1,750\.00\|Discount\|−₱437\.50\|Total\|₱1,312\.50\|$/, 'PWD 25%: catalog, discount, total');
+  assert.match(pwd, /Catalog\|₱1,750(?![.\d])\|Discount\|−₱437(?![.\d])\|Total\|₱1,312(?![.\d])\|$/, 'PWD 25%: catalog, discount, total');
   const employee = flat(render('employee_meal'));
-  assert.match(employee, /Catalog\|₱1,750\.00\|Employee meal\|−₱1,750\.00\|Total\|₱0\.00\|$/, 'employee meal: everything off, ₱0 charged');
+  assert.match(employee, /Catalog\|₱1,750(?![.\d])\|Employee meal\|−₱1,750(?![.\d])\|Total\|₱0(?![.\d])\|$/, 'employee meal: everything off, ₱0 charged');
   // the amount taken off is red (the same red as the app's errors), the catalog and total amounts are not
   const orderSource = read('src/features/pos/OrderSummary.tsx');
   assert.ok(orderSource.includes("discountValue: { color: '#B91C1C' },"));
@@ -87,7 +87,7 @@ const render = (program, settings) => renderToStaticMarkup(React.createElement(O
   assert.deepEqual(cartLineParts({ product_name: 'Water', variant_name: null, drink_name: null }), { name: 'Water', option: null, drink: null });
   assert.equal(cartLineLabel({ product_name: 'Beef Kulma', variant_name: 'Beef Kulma Only', drink_name: null }), 'Beef Kulma (Beef Kulma Only)', 'the full text is unchanged for screen readers and history');
   const withOption = renderToStaticMarkup(React.createElement(OrderSummary, { items: [{ product_id: 'k', variant_id: 'v', product_name: 'Beef Kulma', variant_name: 'Beef Kulma Only', drink_name: null, sku: 'K', quantity: 3, unit_price: 90, subtotal: 270 }], program: 'standard' }));
-  assert.match(flat(withOption), /Beef Kulma\|Only\|3 × ₱90\.00\|₱270\.00\|Total\|₱270\.00/, 'name, tag, quantity x price, total');
+  assert.match(flat(withOption), /Beef Kulma\|Only\|3 × ₱90(?![.\d])\|₱270(?![.\d])\|Total\|₱270(?![.\d])/, 'name, tag, quantity x price, total');
   assert.doesNotMatch(flat(withOption), /Beef Kulma Only|\(Beef/, 'no repeated "(Beef Kulma Only)"');
   console.log('3. line parts: ok');
 }

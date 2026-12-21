@@ -28,7 +28,7 @@ const names = { a: 'Beef Curry', b: 'Egg', c: 'Rice' };
 // ---------------------------------------------------------------- something is off: only those, with names
 {
   const text = summary(result('shortage', [row('a', 'shortage', -2), row('b', 'exact', 0), row('c', 'excess', 3), row('d', 'exact', 0)], 15), names);
-  assert.equal(text, 'Cash: ₱15.00 shortage\nInventory: 2 exact · 1 shortage · 1 excess\n- Beef Curry: 2 short\n- Rice: 3 over');
+  assert.equal(text, 'Cash: ₱15 shortage\nInventory: 2 exact · 1 shortage · 1 excess\n- Beef Curry: 2 short\n- Rice: 3 over');
   assert.doesNotMatch(text, /Egg/, 'a product that matched is not listed');
   // a missing name falls back, it never prints "undefined"
   assert.match(summary(result('exact', [row('zzz', 'shortage', -1)]), names), /- Product: 1 short/);

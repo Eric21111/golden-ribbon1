@@ -184,7 +184,7 @@ salesState = {
   refetch: () => {},
 };
 let text = flat(renderToStaticMarkup(React.createElement(Screen)));
-assert.match(text, /Total sales revenue:₱1,000\.00/);
+assert.match(text, /Total sales revenue:₱1,000(?![.\d])/);
 assert.match(text, /Completed transactions:5/);
 assert.doesNotMatch(text, /Remittance \(shift close\)/);
 assert.doesNotMatch(text, /Total remittance:/);
@@ -205,7 +205,7 @@ salesState = {
 text = flat(renderToStaticMarkup(React.createElement(Screen)));
 assert.match(text, /Total sales revenue:—/);
 assert.match(text, /ERROR:sales down/);
-assert.doesNotMatch(text, /Total sales revenue:₱0\.00/);
+assert.doesNotMatch(text, /Total sales revenue:₱0(?![.\d])/);
 assert.doesNotMatch(text, /Remittance \(shift close\)/);
 
 // --- SQL: owner sales includes inactive-with-sales; active-only report does not ----------------

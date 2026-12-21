@@ -41,7 +41,7 @@ assert.equal(
 );
 assert.equal(
   issues.formatDiscrepancyQuantityTotal([row({ difference: 1, stock_unit_code: 'half_serving' })]),
-  '0.5 servings',
+  '0 servings',
 );
 assert.equal(
   issues.formatDiscrepancyQuantityTotal([
@@ -58,14 +58,14 @@ const mixed = [
   row({ difference: 4, stock_unit_code: 'half_egg', status: 'open' }),
   row({ difference: -1.5, stock_unit_code: 'piece', status: 'resolved' }),
 ];
-assert.equal(issues.formatDiscrepancyQuantityTotal(mixed), '4.5 pcs · —');
+assert.equal(issues.formatDiscrepancyQuantityTotal(mixed), '4 pcs · —');
 assert.equal(
   issues.formatDiscrepancyQuantityTotal(mixed.filter((item) => item.difference > 0)),
   '3 pcs · —',
 );
 assert.equal(
   issues.formatDiscrepancyQuantityTotal(mixed.filter((item) => item.difference < 0)),
-  '1.5 pcs',
+  '1 pc',
 );
 assert.equal(
   issues.formatDiscrepancyQuantityTotal([
@@ -73,7 +73,7 @@ assert.equal(
     row({ difference: 0.5, stock_unit_code: 'piece' }),
     row({ difference: 1.5, stock_unit_code: 'piece' }),
   ]),
-  '2.5 pcs',
+  '2 pcs',
 );
 
 const totals = issues.summarizeIssueRecords(
@@ -106,7 +106,7 @@ const rows = issues.buildIssueBranchRows(
 );
 const sm1 = rows.find((item) => item.branchId === 'sm1');
 const sm2 = rows.find((item) => item.branchId === 'sm2');
-assert.equal(issues.issueBranchMeta(sm1), '4.5 pcs · — · 3 records');
+assert.equal(issues.issueBranchMeta(sm1), '4 pcs · — · 3 records');
 assert.equal(sm1.openCount, 3);
 assert.equal(issues.issueBranchMeta(sm2), 'No records in this range');
 assert.equal(sm2.quantityLabel, '0');
@@ -141,7 +141,7 @@ assert.equal(labels.discrepancyDiffBadgeLabel({
 }), '5 eggs missing');
 assert.equal(issues.formatDiscrepancyQuantityTotal([postEgg], known), '5 eggs');
 assert.equal(issues.formatDiscrepancyQuantityTotal([preEgg, postEgg], known), '10 eggs');
-assert.equal(issues.formatDiscrepancyQuantityTotal([preEgg, postHalf], known), '5.5 eggs');
+assert.equal(issues.formatDiscrepancyQuantityTotal([preEgg, postHalf], known), '5 eggs');
 assert.equal(labels.discrepancyDiffBadgeLabel({
   difference: 5,
   discrepancyType: 'missing',

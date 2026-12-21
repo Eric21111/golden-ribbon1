@@ -1,5 +1,5 @@
 import { formatLiveStock, INVALID_QUANTITY_LABEL } from '@/lib/format';
-import { formatPortions, labelStockQuantity, type StockUnitCode } from '@/lib/stockUnits';
+import { labelStockQuantity, type StockUnitCode } from '@/lib/stockUnits';
 
 /**
  * Egg Approach C′ era helpers.
@@ -154,5 +154,5 @@ export function physicalEggAmount(
 export function formatPhysicalPortion(amount: number, kind: 'egg' | 'serving'): string {
   if (!Number.isFinite(amount)) return INVALID_QUANTITY_LABEL;
   const plural = kind === 'egg' ? 'eggs' : 'servings';
-  return `${formatPortions(amount)} ${Math.abs(amount) === 1 ? kind : plural}`;
+  return `${Math.trunc(amount)} ${Math.abs(Math.trunc(amount)) === 1 ? kind : plural}`;
 }

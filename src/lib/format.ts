@@ -1,5 +1,4 @@
 import {
-  formatPortions,
   labelStockQuantity,
   unitsPerWhole,
   unitsToPortions,
@@ -7,7 +6,6 @@ import {
 } from './stockUnits';
 import {
   FRACTIONAL_STOCK_USES_ENABLED,
-  formatHalfStepDisplay,
   isExactHalfStep,
   isValidPieceOpsQuantity,
 } from './halfStepQuantity';
@@ -20,7 +18,13 @@ import type {
 } from '@/types/models';
 import type { ReturnStatus } from '@/types/returns';
 
-export const formatMoney = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format;
+const pesoLabel = new Intl.NumberFormat('en-PH', {
+  style: 'currency', currency: 'PHP', minimumFractionDigits: 0, maximumFractionDigits: 0,
+});
+
+export function formatMoney(value: number): string {
+  return pesoLabel.format(Math.trunc(value) || 0);
+}
 
 /** Selling price for display. Stock-only products never show ₱0 in place of a price. */
 export function formatProductPrice(product: { selling_price: number | null; sell_in_pos?: boolean }): string {
@@ -72,7 +76,7 @@ function formatPieceQuantity(quantity: number | string | null | undefined): stri
   const n = Number(quantity);
   // Exact half-steps (incl. integers): 24, "24", "24.000", 9.5 → label. Reject 24.3 / 24.51.
   if (!Number.isFinite(n) || n < 0 || !isExactHalfStep(n)) return INVALID_QUANTITY_LABEL;
-  return `${formatHalfStepDisplay(n)} pcs`;
+  return `${Math.trunc(n)} pcs`;
 }
 
 /** Live on-hand at selling branches — piece_stock half-steps or portion units. */
@@ -103,7 +107,7 @@ export function formatInventoryQuantity(
     if (value == null || value === '') return 'Unmeasured';
     const n = Number(value);
     if (!Number.isFinite(n)) return INVALID_QUANTITY_LABEL;
-    return `${n.toFixed(3)} kg`;
+    return `${Math.trunc(n)} kg`;
   }
   if (unitsPerWhole(stockUnitCode)) {
     const n = Number(value);
@@ -131,7 +135,7 @@ export function formatLiveStock(
     const physical = unitsToPortions(n, stockUnitCode);
     const singular = stockUnitCode === 'half_egg' ? 'egg' : 'serving';
     const plural = stockUnitCode === 'half_egg' ? 'eggs' : 'servings';
-    return `${formatPortions(physical)} ${Math.abs(physical) === 1 ? singular : plural}`;
+    return `${Math.trunc(physical)} ${Math.abs(Math.trunc(physical)) === 1 ? singular : plural}`;
   }
   return labelStockQuantity(formatPieceQuantity(quantity), stockUnitCode);
 }
@@ -146,7 +150,7 @@ export function formatSnapshottedQuantity(
     if (quantity == null || quantity === '') return 'Unmeasured';
     const n = Number(quantity);
     if (!Number.isFinite(n)) return INVALID_QUANTITY_LABEL;
-    return `${n.toFixed(3)} kg`;
+    return `${Math.trunc(n)} kg`;
   }
   if (quantity == null || quantity === '') return labelStockQuantity(formatPieceQuantity(0), stockUnitCode);
   return labelStockQuantity(formatPieceQuantity(quantity), stockUnitCode);

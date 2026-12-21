@@ -207,8 +207,8 @@ assert.equal(isUncertainCashierDrinkError({ code: '22023', message: 'This drink 
 assert.match(getCashierDrinkErrorMessage({ message: 'Unauthorized: cashier access is required.' }), /not authorized/i);
 assert.equal(isUncertainCashierDrinkError(new TypeError('Failed to fetch')), true);
 assert.match(getCashierDrinkErrorMessage(new TypeError('Failed to fetch')), /uncertain/i);
-assert.equal(formatLiveStock(0.5), '0.5 pcs');
-assert.equal(formatLiveStock(10.5), '10.5 pcs');
+assert.equal(formatLiveStock(0.5), '0 pcs');
+assert.equal(formatLiveStock(10.5), '10 pcs');
 assert.equal(formatLiveStock(24), '24 pcs');
 
 reset();
@@ -244,7 +244,7 @@ assert.match(text(), /Enabled/);
 assert.match(text(), /Keep Unsold Stock at Branch/);
 assert.match(text(), /SM 1/);
 assert.match(text(), /Selling price/);
-assert.match(text(), /35\.50|₱35\.50/);
+assert.match(text(), /Selling price\n₱35\n/);
 assert.match(text(), /purchasing/);
 assert.equal(calls.length, 0);
 button('Back to edit').onPress();

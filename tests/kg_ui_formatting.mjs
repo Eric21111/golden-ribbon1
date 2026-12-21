@@ -44,9 +44,9 @@ function inventoryItem({ mode, main, qty, updatedAt = '2026-09-01T00:00:00+08:00
 }
 
 // A. Historical KG formatting (snapshots / labels)
-assert.equal(formatInventoryQuantity(10, 'kg_meal'), '10.000 kg');
-assert.equal(formatInventoryQuantity(10.5, 'kg_meal'), '10.500 kg');
-assert.equal(formatInventoryQuantity(10.125, 'kg_meal'), '10.125 kg');
+assert.equal(formatInventoryQuantity(10, 'kg_meal'), '10 kg');
+assert.equal(formatInventoryQuantity(10.5, 'kg_meal'), '10 kg');
+assert.equal(formatInventoryQuantity(10.125, 'kg_meal'), '10 kg');
 
 // B. Live operational inventory is PCS-only
 assert.equal(formatLiveStock(24, 'kg_meal'), '24 pcs');
@@ -62,7 +62,7 @@ assert.equal(formatReportLiveOnHand(0, undefined, false), '0 pcs');
 assert.equal(formatInventoryQuantity(24, 'piece_stock'), '24 pcs');
 assert.equal(formatInventoryQuantity('24', 'piece_stock'), '24 pcs');
 assert.equal(formatInventoryQuantity('24.000', 'piece_stock'), '24 pcs');
-assert.equal(formatInventoryQuantity(24.5, 'piece_stock'), '24.5 pcs');
+assert.equal(formatInventoryQuantity(24.5, 'piece_stock'), '24 pcs');
 assert.equal(formatInventoryQuantity(24.3, 'piece_stock'), INVALID_QUANTITY_LABEL);
 assert.equal(isValidPieceQuantity('24'), true);
 assert.equal(isValidPieceQuantity('24.5'), true, 'approved client gate accepts a half-step');
@@ -93,7 +93,7 @@ assert.match(managerInventory, /formatLiveStock/);
 
 // F. Confirmed KG receipt (historical)
 assert.equal(formatTransferReceivedQuantity('received', null, 'kg_meal'), 'Unmeasured');
-assert.equal(formatTransferLineSummary('received', 10.5, null, 'kg_meal'), 'Sent 10.500 kg · Received Unmeasured');
+assert.equal(formatTransferLineSummary('received', 10.5, null, 'kg_meal'), 'Sent 10 kg · Received Unmeasured');
 
 // G. Pending KG shipment (historical)
 assert.equal(formatTransferReceivedQuantity('pending_receipt', null, 'kg_meal'), 'Pending');
@@ -120,6 +120,6 @@ assert.doesNotMatch(posCard, /3 kg|Remaining KG|KG-delivered meal/);
 
 // K. Historical snapshot stays mode-aware
 assert.equal(formatSnapshottedQuantity(5, 'piece_stock'), '5 pcs');
-assert.equal(formatSnapshottedQuantity(5, 'kg_meal'), '5.000 kg');
+assert.equal(formatSnapshottedQuantity(5, 'kg_meal'), '5 kg');
 
 console.log('KG UI formatting tests passed: live PCS + historical KG snapshots.');

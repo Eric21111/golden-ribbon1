@@ -21,11 +21,11 @@ const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
   });
   const text = (item, cartQuantity = 0) => renderToStaticMarkup(React.createElement(PosProductRow, { item, cartQuantity, onPress() {} })).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
   const base = { product: { id: 'p', name: 'Beef Curry', sku: 'BC', product_category: 'meals', selling_price: 88, sell_in_pos: true }, quantity_on_hand: 25 };
-  assert.match(text({ ...base, variants: [{ selling_price: 88 }, { selling_price: 98 }] }), /Beef Curry\|From\|₱88\.00\|Available: 25 pcs/, '"From" above the cheapest price');
+  assert.match(text({ ...base, variants: [{ selling_price: 88 }, { selling_price: 98 }] }), /Beef Curry\|From\|₱88(?![\d.])\|Available: 25 pcs/, '"From" above the cheapest price');
   const single = text({ ...base, variants: [{ selling_price: 30 }] });
-  assert.match(single, /₱30\.00/);
+  assert.match(single, /₱30(?![\d.])/);
   assert.doesNotMatch(single, /From/, 'one price: no "From"');
-  assert.match(text(base, 2), /×2\|.*₱88\.00/, 'the quantity badge sits before the price');
+  assert.match(text(base, 2), /×2\|.*₱88(?![\d.])/, 'the quantity badge sits before the price');
   assert.match(text({ ...base, quantity_on_hand: 0 }), /Out of stock/);
   // every option out (server sellable quantity) or unavailable = the product is out, even when quantity_on_hand is not 0
   const allOut = text({ ...base, variants: [{ selling_price: 48, sellable_quantity: 0 }, { selling_price: 40, unavailable: true }] });
@@ -46,7 +46,7 @@ const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
   assert.ok(pos.includes('options={CATEGORY_CHIPS}') && pos.includes('keepSelectedVisible'));
   assert.doesNotMatch(pos, /ListFiltersSheet/, 'no product filter sheet: category stays as pills');
   // one funnel beside the search box, for the stock only (in stock by default, out of stock, all products)
-  assert.ok(pos.includes("<FilterIconButton count={stockFilter === 'in_stock' ? 0 : 1} onPress={() => setStockFilterOpen(true)} />"), 'stock funnel, badge when not the default');
+  assert.ok(pos.includes("<FilterIconButton count={stockFilter === 'all' ? 0 : 1} onPress={() => setStockFilterOpen(true)} />"), 'stock funnel, badge when not the default');
   assert.ok(pos.includes('POS_STOCK_FILTER_OPTIONS.map((option) =>') && pos.includes('setStockFilter(option.value);'), 'the sheet lists the stock choices');
   // the search row (search + funnel) is above the pills, on the phone layout and the tablet split
   assert.equal((pos.match(/<View style=\{styles\.searchWrap\}>\{searchField\}<\/View>/g) ?? []).length, 2);
@@ -150,7 +150,7 @@ const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 
   view = open({ product, quantity_on_hand: 5, variants: [rice, viand] });
   assert.equal(selected, 'v', 'opens on the option that is in stock');
-  assert.match(view.text, /ANY-VEGGIE · 3 available\|.*With Rice\|Out of stock\|Viand Only\|₱40\.00\|/);
+  assert.match(view.text, /ANY-VEGGIE · 3 available\|.*With Rice\|Out of stock\|Viand Only\|₱40(?![.\d])\|/);
 
   // the order already holds all that is left: blocked too, but it is not out of stock
   const rice2 = { ...rice, max_quantity: 2 };

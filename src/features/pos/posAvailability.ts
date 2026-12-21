@@ -212,7 +212,7 @@ export function preferredVariantId(item: InventoryItem, previousId: string | nul
 
 /** Explain a recipe shortage without treating another similarly named stock as a substitute. */
 export function unavailableIngredientNames(item: InventoryItem): string[] {
-  if (item.quantity_on_hand > 0 || !item.stock_uses) return [];
+  if (!item.stock_uses) return [];
   const ctx = buildStockContext([item]);
   const variants = item.variants ?? [];
   const names = new Set<string>();

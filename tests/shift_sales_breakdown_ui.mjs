@@ -30,7 +30,7 @@ result = { error: new Error('Network error'), data: [{ method: 'cash', program: 
 assert.match(render(), /Unable to load breakdown/);
 assert.doesNotMatch(render(), /999/, 'a failed refresh does not show stale totals as current');
 result = { data: [], error: null, isLoading: false };
-assert.match(render(), /₱0\.00/, 'successful empty results show zero');
+assert.match(render(), /₱0(?![.\d])/, 'successful empty results show zero');
 
 const html = renderToStaticMarkup(React.createElement(ShiftSalesBreakdownContent, { rows: [
   { method: 'cash', program: 'standard', amount: 40, orders: 2 },
@@ -42,7 +42,7 @@ const html = renderToStaticMarkup(React.createElement(ShiftSalesBreakdownContent
 for (const label of ['Cash sales', 'GCash sales', 'Standard', 'PWD', 'Back office / guard', 'Employee / guest meal orders', 'Unrecorded sales', 'not remitted cash']) {
   assert.ok(html.includes(label), label);
 }
-assert.match(html, /₱58\.75/);
-assert.match(html, /₱12\.00/);
-assert.match(html, /₱7\.00/);
+assert.match(html, />₱58<\/div>/);
+assert.match(html, /₱12(?![.\d])/);
+assert.match(html, /₱7(?![.\d])/);
 console.log('Shift sales breakdown UI: disclosure, loading, failure, zero, tender totals and meal counts passed.');
