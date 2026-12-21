@@ -109,11 +109,7 @@ export function ChangeEmailForm({
         return;
       }
       reset({ current_password: '', new_email: '', confirm_email: '' });
-      setSuccess(
-        result.confirmed
-          ? 'Your email has been updated.'
-          : 'Verification has been sent to your email. Complete verification to finish changing your email.',
-      );
+      setSuccess('Your email has been updated.');
       onSuccess?.(result);
     } catch (error) {
       const message = getChangeEmailErrorMessage(error);

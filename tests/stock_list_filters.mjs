@@ -116,6 +116,13 @@ const only = (patch) => names(all.filter((p) => f.matchesListFilters(p, { ...f.D
       assert.ok(src.includes('return groupByCategory(sorted, (row) => row.item!.product);'), 'category groups, the chosen sort inside each');
       assert.ok(src.includes("buildListRows(pagination.pageItems, groupTotals, listFilters.category === 'all', (row) => row.item!.product)"), 'no headings while one category is picked');
       assert.ok(src.includes('<CategoryGroupHeading key={listRow.key} title={listRow.title} count={listRow.count} />'));
+    } else if (name === 'Main Inventory') {
+      // Main Inventory: full category names as quick chips (horizontal scroll, no overlap); Stock + POS + Returns in the funnel sheet.
+      assert.ok(src.includes("const INVENTORY_FILTER_KEYS: ListFilterKey[] = ['pos', 'returns'];"));
+      assert.ok(src.includes('const CATEGORY_CHIPS = CATEGORY_FILTER_CHOICES.map('), 'full category names on Inventory chips');
+      assert.match(src, /<FilterChipRow\n\s+options=\{CATEGORY_CHIPS\}\n\s+value=\{listFilters\.category\}[\s\S]*?bleed=\{20\}\n\s+keepSelectedVisible/);
+      assert.ok(src.includes('<FilterIconButton count={funnelFilterCount} onPress={() => setFiltersOpen(true)} />'), `${name}: funnel button next to Sort`);
+      assert.match(src, /<ListFiltersSheet\n\s+visible=\{filtersOpen\}\n\s+filters=\{listFilters\}\n\s+keys=\{INVENTORY_FILTER_KEYS\}\n\s+extra=\{stockFilter\}/, `${name}: stock + POS + returns in funnel sheet`);
     } else {
       assert.ok(src.includes('<FilterIconButton count={countListFilters(listFilters)} onPress={() => setFiltersOpen(true)} />'), `${name}: funnel button next to Sort`);
       assert.match(src, /<ListFiltersSheet\n\s+visible=\{filtersOpen\}\n\s+filters=\{listFilters\}\n\s+keys=\{ALL_LIST_FILTER_KEYS\}/, `${name}: all three filters`);

@@ -14,7 +14,6 @@ import { managerColors } from '@/components/dashboard/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useSheetGuard } from '@/hooks/useSheetGuard';
 import { showToast } from '@/lib/toast';
-import { alertNotice } from '@/lib/confirmAction';
 import { canChangeOwnEmail } from '@/features/auth/roles';
 import { ChangeEmailForm } from '@/features/profile/ChangeEmailForm';
 import { ChangeNameForm } from '@/features/profile/ChangeNameForm';
@@ -173,11 +172,7 @@ export default function ManagerAccountScreen() {
           currentEmail={email}
           onCancel={emailSheet.requestClose}
           onGuardChange={emailSheet.onGuardChange}
-          onSuccess={(result) =>
-            result.confirmed
-              ? showToast('Email updated')
-              : alertNotice('Check your new email', 'Open the verification link sent to your new email to finish the change.', 'info')
-          }
+          onSuccess={() => showToast('Email updated')}
           onDone={emailSheet.close}
           labelStyle={styles.formLabel}
           errorStyle={styles.formError}

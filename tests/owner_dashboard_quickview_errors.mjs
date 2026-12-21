@@ -170,7 +170,7 @@ const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "
 const quickviewSlice = (t) => t.slice(t.indexOf('Today Quickview'), t.indexOf('Today Log'));
 const assertUnrelatedSections = (t) => {
   assert.match(t, /Hi, Test Owner/);
-  assert.match(t, /Transfer & Return Discrepancies/);
+  assert.match(t, /Delivery Inconsistencies/);
   assert.match(t, /2 transfer · 1 return/, 'the split by kind');
   assert.match(t, /3 issues/, 'the total, in the pill');
   assert.doesNotMatch(t, /\[button:Review|Review issues|Review discrepancies|Quantity discrepancy reported|do not restock/, 'no button and no repeated wording or long note');
@@ -439,20 +439,20 @@ sales.state.metrics = query({ data: metricsData });
 // 10. The discrepancy alert: the whole card is the tap target (no button); the line under the title says where the issues come from.
 {
   const source = readFileSync('app/(owner)/owner/dashboard.tsx', 'utf8');
-  assert.match(source, /accessibilityRole="button"[\s\S]{0,200}accessibilityHint="Opens the discrepancies report"[\s\S]{0,120}router\.push\('\/owner\/reports\/discrepancies' as never\)/, 'the card opens the report');
+  assert.match(source, /accessibilityRole="button"[\s\S]{0,200}accessibilityHint="Opens the delivery inconsistencies report"[\s\S]{0,120}router\.push\('\/owner\/reports\/discrepancies' as never\)/, 'the card opens the report');
   assert.match(source, /name="chevron-forward"/, 'with a chevron');
   const only = (transfer_discrepancies_count, return_discrepancies_count) => {
     sales.state.metrics = query({ data: { ...metricsData, transfer_discrepancies_count, return_discrepancies_count } });
     return text(render());
   };
   let t = only(0, 8);
-  assert.match(t, /Transfer & Return Discrepancies From returns 8 issues/);
+  assert.match(t, /Delivery Inconsistencies From returns 8 issues/);
   t = only(1, 0);
-  assert.match(t, /Transfer & Return Discrepancies From transfers 1 issue(?!s)/);
+  assert.match(t, /Delivery Inconsistencies From transfers 1 issue(?!s)/);
   t = only(2, 6);
-  assert.match(t, /Transfer & Return Discrepancies 2 transfer · 6 return 8 issues/);
+  assert.match(t, /Delivery Inconsistencies 2 transfer · 6 return 8 issues/);
   t = only(0, 0);
-  assert.doesNotMatch(t, /Transfer & Return Discrepancies/, 'nothing to flag, no alert');
+  assert.doesNotMatch(t, /Delivery Inconsistencies/, 'nothing to flag, no alert');
   sales.state.metrics = query({ data: metricsData });
 }
 

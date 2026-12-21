@@ -1,7 +1,7 @@
 import Ionicons from '@react-native-vector-icons/ionicons';
 import { useQuery } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ConstrainedWidth } from '@/components/ConstrainedWidth';
@@ -136,6 +136,22 @@ export default function OwnerDiscrepancyAnalytics() {
   const cutoverKnown = cutoverQuery.isSuccess;
   const quantityEra = { cutoverAt, cutoverKnown };
 
+  const refetchTransfers = transferQuery.refetch;
+  const refetchReturns = returnQuery.refetch;
+  const refetchBranches = branches.refetch;
+  const refresh = useCallback(() => {
+    if (!ready) return;
+    void refetchTransfers();
+    void refetchReturns();
+    void refetchBranches();
+  }, [ready, refetchTransfers, refetchReturns, refetchBranches]);
+
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh]),
+  );
+
   const confirmedTransfers = confirmedQueryData(transferQuery);
   const confirmedReturns = confirmedQueryData(returnQuery);
   const transferRows = confirmedTransfers ?? [];
@@ -235,11 +251,18 @@ export default function OwnerDiscrepancyAnalytics() {
     (branches.data ?? []).find((branch) => branch.id === selectedBranchId)?.name ??
     transferRows.find((row) => row.branch_id === selectedBranchId)?.branch_name ??
     returnRows.find((row) => row.branch_id === selectedBranchId)?.branch_name;
-  const title = 'Transfer & Return Discrepancies';
+  const title = 'Delivery Inconsistencies';
   const subtitle = selectedBranchId ? selectedBranchName ?? 'Branch' : undefined;
+  const refreshing = transferQuery.isRefetching || returnQuery.isRefetching || branches.isRefetching;
 
   return (
-    <Screen backgroundColor="#FFFFFF" edges={['top']} contentContainerStyle={styles.screenContent}>
+    <Screen
+      backgroundColor="#FFFFFF"
+      edges={['top']}
+      refreshing={refreshing}
+      onRefresh={ready ? refresh : undefined}
+      contentContainerStyle={styles.screenContent}
+    >
       <ManagerScreenHeader title={title} subtitle={subtitle} showBack />
       <ConstrainedWidth style={styles.column}>
         <View style={styles.filterBleed}>
@@ -257,7 +280,7 @@ export default function OwnerDiscrepancyAnalytics() {
           layout="wide"
           emphasis
           icon="swap-horizontal-outline"
-          label="Total discrepancy units"
+          label="Total inconsistency units"
           value={combinedReady ? kpiTotals.totalUnits : '—'}
         />
         <OwnerSummaryKpiPair
@@ -301,13 +324,13 @@ export default function OwnerDiscrepancyAnalytics() {
             }}
           />
         ) : null}
-        {ready && loading ? <LoadingState label="Loading transfer and return discrepancies…" /> : null}
+        {ready && loading ? <LoadingState label="Loading delivery inconsistencies…" /> : null}
 
         {showHub && ready && transfersConfirmed && returnsConfirmed && !branches.isLoading && !error ? (
           <View style={styles.section}>
             <ReportSectionHeading title="BRANCHES" />
             {branchRows.length === 0 ? (
-              <EmptyState title="No branches" message="No branches are available for transfer and return discrepancies." />
+              <EmptyState title="No branches" message="No branches are available for delivery inconsistencies." />
             ) : (
               branchRows.map((row) => {
                 const title = row.isActive ? row.branchName : `Inactive · ${row.branchName}`;
@@ -325,7 +348,7 @@ export default function OwnerDiscrepancyAnalytics() {
                       router.push(transferReturnIssuesHref({ ...rangeArgs, branchId: row.branchId }) as never)
                     }
                     accessibilityLabel={`${title} ${meta}, ${badge.label}`}
-                    accessibilityHint="Opens transfer and return discrepancies for this branch"
+                    accessibilityHint="Opens delivery inconsistencies for this branch"
                   />
                 );
               })
@@ -337,7 +360,7 @@ export default function OwnerDiscrepancyAnalytics() {
           <View style={styles.filters}>
             <View style={styles.searchRow}>
               <View style={styles.searchField}>
-                <SearchInput value={search} onChangeText={setSearch} placeholder="Search transfer # or product" />
+                <SearchInput value={search} onChangeText={setSearch} placeholder="Search transfer #, return #, or product" />
               </View>
               <FilterIconButton count={filterCount} onPress={() => setFiltersOpen(true)} />
               <SortIconButton
@@ -362,7 +385,7 @@ export default function OwnerDiscrepancyAnalytics() {
 
         {!showHub && sectionsConfirmed && !error && listRows.length === 0 ? (
           <EmptyState
-            title="No transfer or return discrepancies"
+            title="No delivery inconsistencies"
             message="No missing or excess counts in this range for the selected branch."
           />
         ) : null}

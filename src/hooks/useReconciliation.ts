@@ -53,6 +53,7 @@ export function useTransferDiscrepanciesReport(
     queryFn: () =>
       reportTransferDiscrepancies(branchId, discrepancyType, rangeType, startDate, endDate),
     enabled: isReportRangeReady(rangeType, startDate, endDate),
+    staleTime: 0,
   });
 }
 
@@ -74,6 +75,7 @@ export function useReturnDiscrepanciesReport(
     queryFn: () =>
       reportReturnDiscrepancies(branchId, discrepancyType, rangeType, startDate, endDate),
     enabled: isReportRangeReady(rangeType, startDate, endDate),
+    staleTime: 0,
   });
 }
 

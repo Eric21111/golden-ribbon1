@@ -100,12 +100,12 @@ for (const file of [
 assert.ok(!existsSync('app/(owner)/owner/reports/stock-count-changes.tsx'), 'the old single-file route is now a folder (same URL)');
 assert.match(read('app/(manager)/_layout.tsx'), /manager\/reports\/stock-count-changes\/index/);
 const sidebar = read('src/components/dashboard/ManagerSidebar.tsx');
-assert.match(sidebar, /label: 'Stock Corrections', href: '\/manager\/reports\/stock-count-changes'/, 'the Main Manager sidebar (inside the Reports dropdown)');
-assert.match(sidebar, /label: 'Reports',[\s\S]*?toggleOnly: true,[\s\S]*?label: 'Shift Remittances'[\s\S]*?label: 'Waste History'[\s\S]*?label: 'Stock Corrections'[\s\S]*?label: 'Void Logs'/, 'Reports is a toggle-only dropdown with the four reports');
+const managerGroupsSrc = sidebar.slice(sidebar.indexOf('function getGroups'), sidebar.indexOf('function getOwnerGroups'));
+assert.doesNotMatch(managerGroupsSrc, /label: 'Reports'/, 'Reports menu is Owner-only and hidden from the Manager sidebar');
 assert.match(sidebar, /label: 'Stock Corrections', href: '\/owner\/reports\/stock-count-changes'/, 'the owner sidebar');
+assert.match(sidebar, /label: 'Void Logs', href: '\/owner\/reports\/void-logs'/, 'the owner sidebar keeps Void Logs');
 assert.doesNotMatch(sidebar, /label: 'Stock correction'[^s]/, 'one name everywhere');
 // Void logs keep their routes and their screen
-assert.match(sidebar, /label: 'Void Logs', href: '\/manager\/reports\/void-logs'/, 'Void logs: same label, now the Owner-style Overview route');
 for (const file of ['app/(manager)/manager/reports/void-logs/index.tsx', 'app/(manager)/manager/reports/void-logs/[branchId].tsx']) {
   assert.match(read(file), /MainBranchGuard/, `${file}: Main Manager only`);
 }

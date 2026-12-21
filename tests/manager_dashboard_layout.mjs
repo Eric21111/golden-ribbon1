@@ -205,7 +205,7 @@ sales.state.metrics = query({ data: metrics() });
   for (const [label, value] of [
     ["Today's Sales", '₱ 1,234'],
     ['Products in Stock', '12'],
-    ['Pending Incoming', '0'],
+    ['Deliveries', '0'],
     ['Returns in Transit', '0'],
   ]) {
     assert.ok(stats.includes(`${value} ${label}`), `${label} shows ${value} (${stats})`);
@@ -229,11 +229,11 @@ sales.state.metrics = query({ data: metrics({ pending_incoming_transfers_count: 
   assert.deepEqual(
     alerts.map((tile) => [tile.title, tile.value, press(tile)]),
     [
-      ['Pending Incoming', 3, '/manager/transfers'],
-      ['Returns in Transit', 2, '/manager/returns'],
+      ['Deliveries', 3, '/manager/transfers'],
+      ['Incoming Returns', 2, '/manager/returns'],
     ],
   );
-  assert.match(statsSlice(t), /3 Pending Incoming 2 Returns in Transit/);
+  assert.match(statsSlice(t), /3 Deliveries 2 Returns in Transit/);
 }
 
 // Main Branch Manager attention sources: hook gets the Main Branch id; counts become clickable alerts.
@@ -247,16 +247,16 @@ attentionHook.state.value = { pendingOutgoing: 4, transferDiscrepancies: 2, retu
   assert.deepEqual(
     alerts.map((tile) => [tile.title, tile.value, press(tile)]),
     [
-      ['Pending Transfers', 4, '/manager/transfers'],
-      ['Returns in Transit', 1, '/manager/returns'],
-      ['Transfer Discrepancies', 2, '/manager/reports/transfer-discrepancies'],
-      ['Return Discrepancies', 3, '/manager/reports/return-discrepancies'],
+      ['Outgoing Deliveries', 4, '/manager/transfers'],
+      ['Incoming Returns', 1, '/manager/returns'],
+      ['Transfer Inconsistencies', 2, '/manager/reports/transfer-discrepancies'],
+      ['Return Inconsistencies', 3, '/manager/reports/return-discrepancies'],
     ],
   );
   const section = attentionSlice(t);
   assert.doesNotMatch(section, /Nothing needs attention|Checking|Couldn't check/);
   assert.doesNotMatch(t, /\[tile:Shift remittances\]|\[tile:Waste History\]/, 'the report tiles are not on the dashboard any more');
-  assert.match(statsSlice(t), /0 Pending Incoming 1 Returns in Transit/, 'stats untouched by the new alerts');
+  assert.match(statsSlice(t), /0 Deliveries 1 Returns in Transit/, 'stats untouched by the new alerts');
 }
 
 // Zero counts from every source: empty state.
@@ -269,7 +269,7 @@ attentionHook.state.value = { loading: true };
 sales.state.metrics = query({ data: metrics({ returns_in_transit_count: 2 }) });
 {
   const section = attentionSlice(render().t);
-  assert.match(section, /\[tile:Returns in Transit:2\]/);
+  assert.match(section, /\[tile:Incoming Returns:2\]/);
   assert.match(section, /Checking transfers and discrepancies…/);
   assert.doesNotMatch(section, /Nothing needs attention/);
 }
@@ -279,7 +279,7 @@ attentionHook.state.value = { error: new Error('Network request failed'), pendin
 sales.state.metrics = query({ data: metrics() });
 {
   const section = attentionSlice(render().t);
-  assert.match(section, /\[tile:Pending Transfers:5\]/);
+  assert.match(section, /\[tile:Outgoing Deliveries:5\]/);
   assert.match(section, /Couldn't check transfers and discrepancies\./);
   assert.match(section, /Unable to connect\./, 'friendly message from getErrorMessage');
   assert.match(section, /\[button:Retry\]/);
@@ -339,10 +339,11 @@ sales.state.metrics = query({ data: metrics() });
 // Former Quick Access destinations stay reachable for the Main Branch Manager via sidebar / tab bar.
 {
   const sidebar = readFileSync('src/components/dashboard/ManagerSidebar.tsx', 'utf8');
-  const mainMenu = sidebar.slice(sidebar.indexOf('items: isMain'), sidebar.indexOf(': [', sidebar.indexOf("label: 'Waste History'")));
+  const mainMenu = sidebar.slice(sidebar.indexOf('items: isMain'), sidebar.indexOf(': [', sidebar.indexOf("label: 'Returns'")));
   for (const href of ['/manager/products', '/manager/branches', '/manager/transfers', '/manager/returns']) {
     assert.ok(mainMenu.includes(`href: '${href}'`), `main-manager sidebar links ${href}`);
   }
+  assert.doesNotMatch(mainMenu, /label: 'Reports'/, 'Reports is only available on Owner sidebar');
   const tabs = readFileSync('src/components/RoleNavigation.tsx', 'utf8');
   for (const href of ['/manager/dashboard', '/manager/inventory', '/manager/transfers', '/manager/returns']) {
     assert.ok(tabs.includes(`menuHref('${href}')`), `manager tab bar links ${href}`);

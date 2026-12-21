@@ -116,7 +116,7 @@ export default function ManagerDashboard() {
                 compact={false}
                 left={{
                   icon: 'download-outline',
-                  label: 'Pending Incoming',
+                  label: 'Deliveries',
                   onPress: () => router.push('/manager/transfers'),
                   value: metrics?.pending_incoming_transfers_count ?? '—',
                 }}

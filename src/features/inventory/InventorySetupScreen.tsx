@@ -73,7 +73,7 @@ const schema = z
     notes: z.string().max(1000).optional(),
   })
   .refine((data) => data.items.some((item) => Number(item.quantity) > 0), {
-    message: 'Enter an opening quantity for at least one product.',
+    message: 'Enter a restock quantity for at least one product.',
     path: ['items', 'root'],
   });
 type Values = z.infer<typeof schema>;
@@ -273,7 +273,7 @@ export function InventorySetupScreen() {
     dirty: !openingCheck && (watchedItems.some((item) => item.quantity.trim() !== '') || notesValue.trim() !== ''),
     busy: mutation.isPending || checking,
     unconfirmed: openingCheck
-      ? { title: 'Leave without checking?', message: 'The opening stock may already be saved. Check Main Inventory before saving it again.' }
+      ? { title: 'Leave without checking?', message: 'The restock may already be saved. Check Main Inventory before saving it again.' }
       : null,
   });
 
@@ -292,7 +292,7 @@ export function InventorySetupScreen() {
     return (
       <Screen backgroundColor="#FFFFFF">
         <ErrorState
-          message="Couldn't check which products need opening stock, so nothing can be saved yet. What you entered is kept."
+          message="Couldn't check which products need restock, so nothing can be saved yet. What you entered is kept."
           onRetry={() => void refetchSetup()}
         />
       </Screen>
@@ -310,7 +310,7 @@ export function InventorySetupScreen() {
     }
     setStaleNotice(null);
     if (!values.items.some((item) => !fresh.shared.has(item.product_id) && Number(item.quantity) > 0)) {
-      setError('items.root' as never, { type: 'manual', message: 'Enter an opening quantity for at least one product.' });
+      setError('items.root' as never, { type: 'manual', message: 'Enter a restock quantity for at least one product.' });
       return;
     }
     const invalid = values.items.some((item) => {
@@ -372,7 +372,7 @@ export function InventorySetupScreen() {
     });
     // saved: back to Main Inventory (its list is refreshed by the save), not another blank Opening stock form
     leaveGuard.allowLeave();
-    showToast('Opening stock saved');
+    showToast('Restock saved');
     router.dismissTo('/manager/inventory' as never);
   }
 
@@ -380,7 +380,7 @@ export function InventorySetupScreen() {
     return (
       <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
         <View style={styles.layout}>
-          <ManagerScreenHeader title="Review Opening Stock" showBack onBack={openingCheck ? undefined : backToEdit} />
+          <ManagerScreenHeader title="Review Restock" showBack onBack={openingCheck ? undefined : backToEdit} />
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
@@ -467,7 +467,7 @@ export function InventorySetupScreen() {
   return (
     <Screen backgroundColor="#FFFFFF" edges={['top']} scroll={false} contentContainerStyle={styles.screen}>
       <View style={styles.layout}>
-        <ManagerScreenHeader title="Opening Stock" showBack />
+        <ManagerScreenHeader title="Restock" showBack />
 
         <View style={styles.filters}>
           <BulkQuantityPicker rows={displayIndexes.flatMap(({item}) => item ? [{id: item.product.id, name: item.product.name, category: item.product.product_category, current: watchedItems.find((row) => row.product_id === item.product.id)?.quantity}] : [])}
@@ -644,13 +644,20 @@ export function InventorySetupScreen() {
                 </View>
                 <View style={styles.stickySummaryDivider} />
                 <View style={styles.stickySummaryItem}>
-                  <Text style={styles.stickySummaryValue}>{`${completedCount} stock items`}</Text>
+                  <Text
+                    style={styles.stickySummaryValue}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                  >
+                    {`${completedCount} product items`}
+                  </Text>
                   <Text style={styles.stickySummaryLabel}>total units</Text>
                 </View>
               </View>
             ) : null}
             <ManagerActionButton
-              label="Review opening stock"
+              label="Review restock"
               icon="checkmark-circle-outline"
               loading={checking}
               onPress={onReview}
@@ -869,8 +876,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 10,
   },
-  stickySummaryItem: { flex: 1, alignItems: 'center', gap: 1 },
-  stickySummaryValue: { color: managerColors.royalBlue, fontFamily: 'Inter_700Bold', fontSize: 17 },
+  stickySummaryItem: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6, gap: 1 },
+  stickySummaryValue: { color: managerColors.royalBlue, fontFamily: 'Inter_700Bold', fontSize: 17, textAlign: 'center' },
   stickySummaryLabel: { color: managerColors.subtext, fontFamily: 'Inter_500Medium', fontSize: 11.5 },
   stickySummaryDivider: { width: 1, height: 28, backgroundColor: '#C7D6F2' },
   fieldLabel: { fontFamily: 'Inter_600SemiBold', color: managerColors.ink },

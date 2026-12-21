@@ -13,6 +13,10 @@ verify_jwt = false
 # The function verifies the caller token with Auth and checks the same account's credential.
 verify_jwt = false
 
+[functions.change-own-email]
+# The function verifies the caller token with Auth, checks role, and verifies the current PIN.
+verify_jwt = false
+
 [functions.push-dispatch]
 # Called only by Postgres (pg_net / pg_cron) with the project secret key, which
 # is not a JWT. The function compares the apikey header against its own secret keys.

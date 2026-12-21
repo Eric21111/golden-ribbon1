@@ -27,6 +27,7 @@ import {
   type StockFilter,
 } from '@/features/inventory/inventoryStatus';
 import { CategoryGroupHeading } from '@/features/products/CategoryGroupHeading';
+import { CategoryIcon } from '@/features/products/CategoryIcon';
 import { buildListRows, groupByCategory, groupCounts } from '@/features/products/categoryGroups';
 import { MainInventoryWasteSheet } from '@/features/inventory/MainInventoryWasteSheet';
 import { PendingMainWasteCards } from '@/features/inventory/PendingMainWasteCards';
@@ -36,15 +37,15 @@ import { useStockSetupData } from '@/hooks/useStockSetup';
 import { categoryRowProps } from '@/features/products/productCategoryIndicator';
 import { ListFilterSummary, ListFiltersSheet } from '@/features/products/ProductFilterControls';
 import {
-  ALL_LIST_FILTER_KEYS,
   DEFAULT_LIST_FILTERS,
   countListFilters,
   listFilterEmptyMessage,
   matchesListFilters,
   productSearchText,
+  type ListFilterKey,
   type ListFilters,
 } from '@/features/products/listFilters';
-import { resultCountText } from '@/features/products/productFilters';
+import { CATEGORY_FILTER_CHOICES, resultCountText } from '@/features/products/productFilters';
 import { useBranches } from '@/hooks/useBranches';
 import { useClientPagination } from '@/hooks/useClientPagination';
 import { useInventory } from '@/hooks/useInventory';
@@ -78,6 +79,14 @@ const SORT_OPTIONS: Array<{ label: string; value: SortOption }> = [
   { label: 'Quantity (High to Low)', value: 'qty-desc' },
   { label: 'Quantity (Low to High)', value: 'qty-asc' },
 ];
+
+// Category is shown as full-name quick chips under Search; Stock status lives alongside POS/Returns in the funnel sheet.
+const INVENTORY_FILTER_KEYS: ListFilterKey[] = ['pos', 'returns'];
+
+const CATEGORY_CHIPS = CATEGORY_FILTER_CHOICES.map((choice) => ({
+  ...choice,
+  leading: choice.value === 'all' ? undefined : <CategoryIcon category={choice.value} size={18} decorative />,
+}));
 
 export default function ManagerInventoryScreen() {
   const { profile } = useAuth();
@@ -160,14 +169,25 @@ export default function ManagerInventoryScreen() {
     return base;
   }, [isMain]);
 
-  const listFiltersOn = countListFilters(listFilters) > 0;
+  const stockFilter = useMemo(
+    () => ({
+      title: 'Stock',
+      options: filterOptions,
+      value: filter,
+      onChange: (value: string) => setFilter(value as StockFilter),
+    }),
+    [filterOptions, filter],
+  );
+
+  const funnelFilterCount = countListFilters(listFilters, INVENTORY_FILTER_KEYS) + (filter !== 'all' ? 1 : 0);
+  const listFiltersOn = funnelFilterCount > 0 || listFilters.category !== 'all';
   const empty =
-    listFiltersOn
+    listFilters.category !== 'all' || countListFilters(listFilters, INVENTORY_FILTER_KEYS) > 0
       ? listFilterEmptyMessage(Boolean(search.trim()))
       : filter === 'all' && !search.trim()
       ? {
           title: isMain ? 'No inventory found' : 'No inventory initialized',
-          message: isMain ? 'Add products, then set opening stock.' : 'Received products will appear here.',
+          message: isMain ? 'Add products, then restock.' : 'Received products will appear here.',
         }
       : filterEmptyMessage(filter, Boolean(search.trim()));
 
@@ -226,14 +246,20 @@ export default function ManagerInventoryScreen() {
             <View style={styles.searchField}>
               <SearchInput value={search} onChangeText={setSearch} placeholder="Search name or SKU" />
             </View>
-            <FilterIconButton count={countListFilters(listFilters)} onPress={() => setFiltersOpen(true)} />
+            <FilterIconButton count={funnelFilterCount} onPress={() => setFiltersOpen(true)} />
             <SortIconButton
               currentLabel={SORT_OPTIONS.find((option) => option.value === sort)?.label}
               active={sort !== 'name-asc'}
               onPress={() => setSortOpen(true)}
             />
           </View>
-          <FilterChipRow options={filterOptions} value={filter} onChange={setFilter} />
+          <FilterChipRow
+            options={CATEGORY_CHIPS}
+            value={listFilters.category}
+            onChange={(category) => setListFilters({ ...listFilters, category })}
+            bleed={20}
+            keepSelectedVisible
+          />
         </View>
 
         {query.error ? (
@@ -242,16 +268,19 @@ export default function ManagerInventoryScreen() {
           <LoadingState label="Loading inventory…" />
         ) : (
           <>
-            {listFiltersOn ? (
+            {funnelFilterCount > 0 ? (
               <ListFilterSummary
                 countText={resultCountText(filtered.length, query.data?.length)}
                 filters={listFilters}
-                keys={ALL_LIST_FILTER_KEYS}
+                keys={INVENTORY_FILTER_KEYS}
+                extra={stockFilter}
                 onChange={setListFilters}
               />
             ) : (
               <Text style={styles.resultsCount}>
-                {filtered.length} {filtered.length === 1 ? 'product' : 'products'}
+                {listFiltersOn
+                  ? resultCountText(filtered.length, query.data?.length)
+                  : `${filtered.length} ${filtered.length === 1 ? 'product' : 'products'}`}
               </Text>
             )}
             <FlatList
@@ -306,7 +335,7 @@ export default function ManagerInventoryScreen() {
                 onPress={() => router.push('/manager/transfers/create' as never)}
               />
               <ManagerActionButton
-                label="Opening stock"
+                label="Restock"
                 variant="secondary"
                 onPress={() => router.push('/manager/inventory/setup' as never)}
               />
@@ -404,7 +433,8 @@ export default function ManagerInventoryScreen() {
       <ListFiltersSheet
         visible={filtersOpen}
         filters={listFilters}
-        keys={ALL_LIST_FILTER_KEYS}
+        keys={INVENTORY_FILTER_KEYS}
+        extra={stockFilter}
         onChange={setListFilters}
         onClose={() => setFiltersOpen(false)}
       />

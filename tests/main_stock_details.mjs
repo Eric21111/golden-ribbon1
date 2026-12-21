@@ -35,7 +35,7 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
 {
   const item = (patch) => ({ updated_at: '2026-11-01T08:00:00Z', quantity_on_hand: 10, product: { is_active: true }, ...patch });
   assert.equal(d.sendAction(item({})).kind, 'send');
-  assert.deepEqual(d.sendAction(item({ updated_at: null, quantity_on_hand: 0 })), { kind: 'opening', label: 'Opening stock', hint: null }, 'never counted: the next step is opening stock');
+  assert.deepEqual(d.sendAction(item({ updated_at: null, quantity_on_hand: 0 })), { kind: 'opening', label: 'Restock', hint: null }, 'never counted: the next step is restock');
   const none = d.sendAction(item({ quantity_on_hand: 0 }));
   assert.equal(none.kind, 'blocked');
   assert.match(none.hint, /none left/);
@@ -168,7 +168,7 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
   // on-hand lives in the sheet hero badge (see section 7), not repeated here: this card keeps Updated
   assert.match(open, /STOCK AT MAIN\|Updated\|Never\|/, 'never counted: Updated reads Never');
   assert.doesNotMatch(open, /On hand|\|0 pcs\|/, 'no second on-hand figure, and never a 0 for a product never counted');
-  assert.ok(open.indexOf('Opening stock') > 0 && open.indexOf('Opening stock') < open.indexOf('SOLD AS'), 'the action comes before the long sections');
+  assert.ok(open.indexOf('Restock') > 0 && open.indexOf('Restock') < open.indexOf('SOLD AS'), 'the action comes before the long sections');
   // always open, one card per option: the option name, then SM 1 / SM 2 label-left, price-right
   assert.match(open, /SOLD AS\|With Rice\|SM 1\|₱35(?![.\d])\|SM 2\|Not added\|Beef Curry\|Rice\|Bottled Water or Coke Mismo\|Ulam Only\|SM 1\|₱28(?![.\d])\|SM 2\|Not added\|Beef Curry\|$/, 'one card, one block per option: name, full-width price rows, then what it takes as chips (the drink choices in one chip, "or")');
   assert.doesNotMatch(open, /Takes:|Drink:/, 'no sentences: chips only');
@@ -220,7 +220,7 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
   assert.match(extra, /View Rice stock/);
   assert.doesNotMatch(extra, /TAKES FROM STOCK|Takes:/, 'the "Rice ×1" recipe is not repeated under the source card');
   assert.match(extra, /SELLING PRICES\|SM 1\|₱10(?![.\d])/, 'its prices are still there');
-  assert.doesNotMatch(extra, /Opening stock\|Nothing can be sent|\|Send stock\||On hand|Not set|Add to waste/, 'it never asks for its own opening stock, transfer, or waste');
+  assert.doesNotMatch(extra, /Restock\|Nothing can be sent|\|Send stock\||On hand|Not set|Add to waste/, 'it never asks for its own restock, transfer, or waste');
   const extraSent = render(row('extra-rice', 'Extra Rice', { product: { selling_price: 10 }, quantity_on_hand: 3, updated_at: COUNTED }), { sharedSources: riceSource });
   assert.match(extraSent, /Own balance\|3 pcs · not used by sales/, 'a leftover own balance is shown, labelled as unused');
   assert.doesNotMatch(extraSent, /\|Send stock\||Add to waste/);
@@ -229,9 +229,9 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
   assert.match(render(row('extra-egg', 'Extra Egg'), { sharedSources: [{ id: 'egg', name: 'Egg' }, { id: 'rice', name: 'Rice' }] }), /Uses stock from\|Egg, Rice/);
   // while the setup is still being worked out nothing is offered (no flash of "Set opening stock")
   assert.match(render(row('extra-rice', 'Extra Rice'), { setupReady: false }), /Checking stock setup…/);
-  assert.doesNotMatch(render(row('extra-rice', 'Extra Rice'), { setupReady: false }), /Opening stock|\|Send stock\|/);
+  assert.doesNotMatch(render(row('extra-rice', 'Extra Rice'), { setupReady: false }), /Restock|\|Send stock\|/);
   // a product that mixes its own stock with other items is NOT shared: it counts its own
-  assert.match(render(row('extra-rice', 'Extra Rice')), /Opening stock/);
+  assert.match(render(row('extra-rice', 'Extra Rice')), /Restock/);
 
   // ---- Inventory Supplies: stock only, counts and sends its own stock, no prices or recipes
   state = { variants: [], branchProducts: [], branchVariants: [], uses: [], drinks: [] };
@@ -242,7 +242,7 @@ const SM2 = { id: 'sm2', name: 'SM 2' };
   assert.match(supply, /SELLING PRICES\|Not sold in the POS/, 'same card style as the other sections, no sentence');
   assert.doesNotMatch(supply, /TAKES FROM STOCK|Takes:|Default|has no price/);
   const supplyNew = render(row('egg', 'Egg', { product: { sell_in_pos: false, selling_price: null } }));
-  assert.match(supplyNew, /Opening stock/, 'a supply never counted is asked for opening stock');
+  assert.match(supplyNew, /Restock/, 'a supply never counted is asked for restock');
   assert.doesNotMatch(supplyNew, /Nothing can be sent/);
   console.log('5. rendered sheet, five categories: ok');
 }

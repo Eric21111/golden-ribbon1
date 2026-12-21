@@ -17,7 +17,8 @@ assert.doesNotMatch(source, /formatLiveStock|modeLookupReady|RankProgressRow|Man
 assert.match(source, /ReportSectionHeading title="BRANCHES"/);
 assert.match(source, /Completed sales/);
 assert.match(source, /Discrepancy units/);
-assert.match(source, /Transfer & Return Discrepancies/);
+assert.match(source, /Delivery Inconsistencies/);
+assert.doesNotMatch(source, /Inventory Reconciliation|Transfer & Return Discrepancies/);
 assert.match(source, /Product Sales/);
 assert.match(source, /Branch Operations/);
 assert.doesNotMatch(source, /Open issue|Completed transactions|Issue qty/);

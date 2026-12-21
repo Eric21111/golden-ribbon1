@@ -48,7 +48,7 @@ const at = (needle) => {
   assert.ok(src.includes('const totalSelectedQuantity = counted.reduce('), 'so does the units total');
   assert.ok(src.includes('if (quantity <= 0 || !inventoryItem || !countableIds.has(item.product_id)) return [];'), 'and the review list (what is submitted)');
   assert.ok(src.includes("if (!values.items.some((item) => !fresh.shared.has(item.product_id) && Number(item.quantity) > 0)) {"), 'a quantity on a hidden product alone does not get you to the review');
-  assert.ok(src.includes("setError('items.root' as never, { type: 'manual', message: 'Enter an opening quantity for at least one product.' });"));
+  assert.ok(src.includes("setError('items.root' as never, { type: 'manual', message: 'Enter a restock quantity for at least one product.' });"));
   assert.ok(src.includes('const totalCount = countableItems.length;'));
   console.log('2. counts and review: ok');
 }

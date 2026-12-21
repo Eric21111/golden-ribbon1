@@ -22,31 +22,31 @@ export function buildAttentionItems(counts: {
 }): AttentionItem[] {
   const items: Array<Omit<AttentionItem, 'value'> & { value: number | undefined }> = [
     {
-      title: 'Pending Incoming',
+      title: 'Deliveries',
       value: counts.pendingIncoming,
       description: 'Count and receive stock sent to this branch',
       href: '/manager/transfers',
     },
     {
-      title: 'Pending Transfers',
+      title: 'Outgoing Deliveries',
       value: counts.pendingOutgoing,
       description: 'Sent to branches and awaiting receipt',
       href: '/manager/transfers',
     },
     {
-      title: 'Returns in Transit',
+      title: 'Incoming Returns',
       value: counts.returnsInTransit,
       description: 'Unsold stock returning to Main Branch',
       href: '/manager/returns',
     },
     {
-      title: 'Transfer Discrepancies',
+      title: 'Transfer Inconsistencies',
       value: counts.transferDiscrepancies,
       description: 'Unresolved missing or excess items on received transfers',
       href: '/manager/reports/transfer-discrepancies',
     },
     {
-      title: 'Return Discrepancies',
+      title: 'Return Inconsistencies',
       value: counts.returnDiscrepancies,
       description: 'Unresolved missing or excess items on received returns',
       href: '/manager/reports/return-discrepancies',

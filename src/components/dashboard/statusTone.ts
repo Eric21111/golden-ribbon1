@@ -39,11 +39,10 @@ export function transferStatusBadgeLabel(status: TransferStatus): string {
     case 'received':
       return 'Received';
     case 'received_with_discrepancy':
-      return 'Discrepancy';
+      return 'Inconsistency';
     case 'draft':
-      return 'Draft';
     case 'cancelled':
-      return 'Cancelled';
+      return status === 'draft' ? 'Draft' : 'Cancelled';
   }
 }
 
@@ -55,11 +54,10 @@ export function returnStatusBadgeLabel(status: ReturnStatus): string {
     case 'received':
       return 'Received';
     case 'received_with_discrepancy':
-      return 'Discrepancy';
+      return 'Inconsistency';
     case 'draft':
-      return 'Draft';
     case 'cancelled':
-      return 'Cancelled';
+      return status === 'draft' ? 'Draft' : 'Cancelled';
   }
 }
 

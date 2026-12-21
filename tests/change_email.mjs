@@ -81,6 +81,10 @@ assert.equal(
   'Current PIN is incorrect.'
 );
 assert.equal(
+  getChangeEmailErrorMessage(new Error('Current PIN is incorrect.')),
+  'Current PIN is incorrect.'
+);
+assert.equal(
   getChangeEmailErrorMessage({ message: 'Auth session missing' }),
   'Your session has expired. Sign in again.'
 );
@@ -91,6 +95,14 @@ assert.equal(
 assert.equal(
   getChangeEmailErrorMessage(new Error('A user with this email address has already been registered')),
   'That email is already registered.'
+);
+assert.equal(
+  getChangeEmailErrorMessage(new Error('email_exists')),
+  'That email is already registered.'
+);
+assert.equal(
+  getChangeEmailErrorMessage(new Error('Email update service is currently unavailable. Please try again later.')),
+  'Email update service is currently unavailable. Please try again later.'
 );
 assert.equal(
   getChangeEmailErrorMessage(new Error('Unable to validate email address: invalid format')),
@@ -118,8 +130,9 @@ assert.equal(canChangeOwnEmail({ role: 'cashier', branch: { is_main_branch: fals
 const service = readFileSync('src/services/accountService.ts', 'utf8');
 assert.match(service, /export async function changeOwnEmail\(currentPassword: string, newEmail: string\)/);
 assert.match(service, /assert_can_change_own_email/);
-assert.match(service, /supabase\.auth\.signInWithPassword/);
-assert.match(service, /supabase\.auth\.updateUser\(\{\s*email:/);
+assert.match(service, /supabase\.functions\.invoke\('change-own-email'/);
+assert.match(service, /supabase\.auth\.refreshSession/);
+assert.doesNotMatch(service, /supabase\.auth\.updateUser\(\{\s*email:/);
 assert.equal(service.includes('userId'), false);
 assert.equal(service.includes('user_id'), false);
 assert.equal(service.includes('employeeId'), false);
@@ -137,12 +150,13 @@ assert.equal(form.includes('user_id'), false);
 assert.equal(form.includes('userId'), false);
 assert.match(form, /<PinField/);
 assert.match(readFileSync('src/components/PinField.tsx', 'utf8'), /secureTextEntry=\{!revealed\}/);
-assert.match(form, /Verification has been sent to your email/);
+assert.match(form, /Your email has been updated\./);
+assert.doesNotMatch(form, /Verification has been sent/);
 
 const account = readFileSync('app/(owner)/owner/profile.tsx', 'utf8');
 assert.match(account, /canChangeOwnEmail/);
 assert.match(account, /Change email/);
-assert.match(account, /Waiting for verification/);
+assert.doesNotMatch(account, /Waiting for verification/);
 // Change email is a popup (ChangeEmailForm in a BottomSheet), gated by canChangeOwnEmail,
 // not a separate routed screen — the standalone route + EmailChangeGuard were removed.
 assert.match(account, /ChangeEmailForm/);
@@ -158,8 +172,18 @@ assert.equal(existsSync('app/(manager)/manager/change-email.tsx'), false);
 assert.equal(existsSync('app/(cashier)/cashier/change-email.tsx'), false);
 assert.equal(existsSync('src/features/auth/EmailChangeGuard.tsx'), false);
 
+const edgeFn = readFileSync('supabase/functions/change-own-email/index.ts', 'utf8');
+assert.match(edgeFn, /authClient\.auth\.getUser\(token\)/);
+assert.match(edgeFn, /profile\.role === 'owner'/);
+assert.match(edgeFn, /is_main_branch === true/);
+assert.match(edgeFn, /signInWithPassword/);
+assert.match(edgeFn, /signOut\(\{\s*scope:\s*'local'\s*\}\)/);
+assert.match(edgeFn, /updateUserById\(user\.id,\s*\{\s*email:\s*newEmail,\s*email_confirm:\s*true/);
+assert.doesNotMatch(edgeFn, /body\.userId|body\.user_id|body\.employeeId/);
+assert.match(readFileSync('supabase/config.toml', 'utf8'), /\[functions\.change-own-email\][\s\S]{0,160}verify_jwt = false/);
+
 const migration = readFileSync('supabase/migrations/20260912120000_milestone_11_1_change_own_email.sql', 'utf8');
 assert.match(migration, /is_owner\(\) or public\.is_main_branch_manager\(\)/);
 assert.equal(migration.includes('service_role'), false);
 
-console.log('Change-email tests passed: validation, authorization, no target user id, and pending-verification copy.');
+console.log('Change-email tests passed: validation, authorization, PIN-only Edge Function update, no target user id, and instant confirmation.');

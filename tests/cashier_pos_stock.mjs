@@ -108,8 +108,8 @@ assert.match(incomingSource, /What is wrong/);
 const ownerHome = readFileSync('app/(owner)/owner/dashboard.tsx', 'utf8');
 assert.match(ownerHome, /transfer_discrepancies_count/);
 assert.match(ownerHome, /return_discrepancies_count/);
-// eedaf55 renamed the card (same wording as Reports): "Transfer & Return Discrepancies"
-assert.match(ownerHome, /<Text style=\{styles\.alertTitle\}>Transfer & Return Discrepancies<\/Text>/);
+// Renamed to match Owner Reports: "Delivery Inconsistencies"
+assert.match(ownerHome, /<Text style=\{styles\.alertTitle\}>Delivery Inconsistencies<\/Text>/);
 assert.doesNotMatch(ownerHome, /Quantity discrepancies/);
 
 await asUser(cashier, async () => {

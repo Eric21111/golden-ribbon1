@@ -16,12 +16,10 @@ import { managerColors } from '@/components/dashboard/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useSheetGuard } from '@/hooks/useSheetGuard';
 import { showToast } from '@/lib/toast';
-import { alertNotice } from '@/lib/confirmAction';
 import { canChangeOwnEmail } from '@/features/auth/roles';
 import { ChangeEmailForm } from '@/features/profile/ChangeEmailForm';
 import { ChangeNameForm } from '@/features/profile/ChangeNameForm';
 import { ChangePasswordForm } from '@/features/profile/ChangePasswordForm';
-import { pendingEmailFromUser } from '@/services/accountService';
 
 function ActionRow({
   icon,
@@ -59,7 +57,6 @@ export default function OwnerAccountScreen() {
 
   const roleLabel = profile.role.charAt(0).toUpperCase() + profile.role.slice(1);
   const email = session.user.email ?? 'Not available';
-  const pendingEmail = pendingEmailFromUser(session.user);
   const branch = profile.branch?.name ?? 'All branches';
   const canChangeEmail = canChangeOwnEmail(profile);
 
@@ -84,12 +81,6 @@ export default function OwnerAccountScreen() {
           <SummaryCard
             rows={[
               { label: 'Email', value: email, icon: 'mail-outline' },
-              ...(pendingEmail
-                ? [
-                    { label: 'Pending email', value: pendingEmail, icon: 'time-outline' as const },
-                    { label: 'Status', value: 'Waiting for verification', icon: 'hourglass-outline' as const },
-                  ]
-                : []),
               { label: 'Branch', value: branch, icon: 'storefront-outline' },
               { label: 'Role', value: roleLabel, icon: 'briefcase-outline' },
             ]}
@@ -191,11 +182,7 @@ export default function OwnerAccountScreen() {
           currentEmail={email}
           onCancel={emailSheet.requestClose}
           onGuardChange={emailSheet.onGuardChange}
-          onSuccess={(result) =>
-            result.confirmed
-              ? showToast('Email updated')
-              : alertNotice('Check your new email', 'Open the verification link sent to your new email to finish the change.', 'info')
-          }
+          onSuccess={() => showToast('Email updated')}
           onDone={emailSheet.close}
           labelStyle={styles.formLabel}
           errorStyle={styles.formError}

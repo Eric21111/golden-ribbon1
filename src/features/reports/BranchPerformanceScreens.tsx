@@ -14,7 +14,6 @@ import { StatTile } from '@/components/dashboard/StatTile';
 import { managerColors, statChipColors } from '@/components/dashboard/theme';
 import {
   branchHubHref,
-  branchInventoryReconciliationHref,
   firstSearchParam,
   parseReportDateFilter,
   salesOverviewHref,
@@ -188,7 +187,7 @@ function BranchOperationsCard({ item, navRange }: { item: BranchPerformanceItem;
             ? `${item.branch_name} no transfer or return discrepancies`
             : `${item.branch_name} ${[issues.missing > 0 ? `${issues.missing} missing` : null, issues.excess > 0 ? `${issues.excess} excess` : null].filter(Boolean).join(', ')}`
         }
-        accessibilityHint="Opens Transfer & Return Discrepancies for this branch and range"
+        accessibilityHint="Opens Delivery Inconsistencies for this branch and range"
         onPress={() => router.push(transferReturnIssuesHref(range) as never)}
         style={({ pressed }) => [styles.badgeRow, pressed && styles.pressed]}
       >
@@ -299,7 +298,7 @@ export function BranchPerformanceDetailScreen() {
             <ListRowCard
               icon="alert-circle-outline"
               iconColor="red"
-              title="Transfer & Return Discrepancies"
+              title="Delivery Inconsistencies"
               subtitle={
                 issues.missing === 0 && issues.excess === 0
                   ? 'No discrepancies'
@@ -307,16 +306,8 @@ export function BranchPerformanceDetailScreen() {
                       .filter(Boolean)
                       .join(' · ')
               }
-              accessibilityLabel="Transfer & Return Discrepancies"
+              accessibilityLabel="Delivery Inconsistencies"
               onPress={() => router.push(transferReturnIssuesHref(range) as never)}
-            />
-            <ListRowCard
-              icon="checkmark-done-outline"
-              iconColor="green"
-              title="Inventory Reconciliation"
-              subtitle="Physical stock versus the ledger"
-              accessibilityLabel="Inventory Reconciliation"
-              onPress={() => router.push(branchInventoryReconciliationHref(range) as never)}
             />
           </>
         ) : null}

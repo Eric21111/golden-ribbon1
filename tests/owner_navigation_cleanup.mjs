@@ -183,18 +183,13 @@ const routesOf = (rendered) =>
     ['Sales Overview', '/owner/reports/sales-overview'],
     ['Product Sales', '/owner/reports/product-sales'],
     ['Shift Remittances', '/owner/reports/shift-remittances'],
-    ['Inventory Reconciliation', '/owner/reports/inventory-reconciliation'],
-    ['Transfer & Return Discrepancies', '/owner/reports/discrepancies'],
+    ['Delivery Inconsistencies', '/owner/reports/discrepancies'],
     ['Waste History', '/owner/reports/waste-history'],
     ['Stock Corrections', '/owner/reports/stock-count-changes'],
     ['Void Logs', '/owner/reports/void-logs'],
     ['Branch Operations', '/owner/reports/branch-performance'],
   ]);
-  assert.doesNotMatch(html, /Inventory Summary|Discrepancies Reconciliation|Discrepancy Analytics|Product Sales Performance/);
-  assert.equal(
-    rendered.find((tile) => tile.title === 'Inventory Reconciliation').description,
-    undefined,
-  );
+  assert.doesNotMatch(html, /Inventory Summary|Inventory Reconciliation|Transfer & Return Discrepancies|Discrepancies Reconciliation|Discrepancy Analytics|Product Sales Performance/);
   assert.ok(
     rendered.every((tile) => !tile.description),
     'report tiles are title-only',
@@ -204,7 +199,11 @@ const routesOf = (rendered) =>
     /StockCorrectionsOverviewScreen/,
     'stock corrections screen kept',
   );
-  assert.ok(existsSync('app/(owner)/owner/reports/inventory-reconciliation.tsx'), 'inventory reconciliation stays separate');
+  assert.match(
+    readFileSync('app/(owner)/owner/reports/inventory-reconciliation.tsx', 'utf8'),
+    /Redirect|\/owner\/reports/,
+    'inventory reconciliation redirects back to reports',
+  );
 }
 
 // Owner Product Sales and Void logs use company overviews; branch history stays on [branchId].
@@ -249,7 +248,8 @@ const routesOf = (rendered) =>
 {
   const sidebar = readFileSync('src/components/dashboard/ManagerSidebar.tsx', 'utf8');
   const ownerBlock = sidebar.slice(sidebar.indexOf('function getOwnerGroups'), sidebar.indexOf('interface ManagerSidebarProps'));
-  assert.match(ownerBlock, /Transfer & Return Discrepancies/);
+  assert.match(ownerBlock, /Delivery Inconsistencies/);
+  assert.doesNotMatch(ownerBlock, /Inventory Reconciliation|Transfer & Return Discrepancies/);
   assert.match(ownerBlock, /href: '\/owner\/reports\/discrepancies'/);
   assert.match(ownerBlock, /href: '\/owner\/reports\/void-logs'/);
   assert.match(ownerBlock, /Stock Corrections/);

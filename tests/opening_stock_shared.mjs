@@ -84,7 +84,7 @@ const sharedNames = (s, products) => products.filter((p) => s.shared.has(p.id)).
   assert.ok(src.includes('items: inventory.data.map((item) => ({ product_id: item.product.id, quantity: \'\' })),'), 'the form fields are unchanged');
   assert.ok(src.includes('const completedCount = counted.filter((item) => Number(item.quantity) > 0).length;'), 'completed counts typed quantities of the products that are listed');
   // review and validation are unchanged: at least one product with a quantity, whole pieces only
-  assert.ok(src.includes("message: 'Enter an opening quantity for at least one product.'"));
+  assert.ok(src.includes("message: 'Enter a restock quantity for at least one product.'"));
   assert.ok(src.includes('isValidPieceQuantity(item.quantity)'));
   // coming from Stock details
   assert.ok(src.includes('const { product: preselectId } = useLocalSearchParams<{ product?: string }>();'));

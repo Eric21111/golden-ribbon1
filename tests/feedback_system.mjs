@@ -145,7 +145,7 @@ const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 
   // H2 / H3 / H4: review back goes to edit; leaving with input asks
   has('src/features/transfers/CreateTransferScreen.tsx', /showBack onBack=\{unconfirmed \? undefined : backToEdit\}/, 'review ‹ goes back to edit');
-  has('src/features/inventory/InventorySetupScreen.tsx', /title="Review Opening Stock" showBack onBack=\{openingCheck \? undefined : backToEdit\}/, 'review ‹ goes back to edit (asks first while a save is unconfirmed)');
+  has('src/features/inventory/InventorySetupScreen.tsx', /title="Review Restock" showBack onBack=\{openingCheck \? undefined : backToEdit\}/, 'review ‹ goes back to edit (asks first while a save is unconfirmed)');
   has('src/features/returns/ReceiveReturnScreen.tsx', /showBack onBack=\{unconfirmed \? undefined : backToCounts\}/, 'review ‹ goes back to counts');
   has('app/(cashier)/cashier/local-purchase.tsx', /onHeaderBack=\{\(\) => \{\s*setError\(''\);\s*setReviewing\(false\);/, 'review ‹ goes back to the list');
   has('app/(cashier)/cashier/returns/create.tsx', /onHeaderBack=\{savedRequest \? undefined : \(\) => \{/, 'review ‹ goes back to the list');
@@ -194,7 +194,7 @@ const read = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
     ['app/(manager)/manager/products/index.tsx', /showToast\(`Product saved · /],
     ['app/(manager)/manager/products/index.tsx', /showToast\(`\$\{product\.name\} archived · /],
     ['app/(manager)/manager/products/archived.tsx', /showToast\(kind === 'restore'/],
-    ['src/features/inventory/InventorySetupScreen.tsx', /showToast\('Opening stock saved'\)/],
+    ['src/features/inventory/InventorySetupScreen.tsx', /showToast\('Restock saved'\)/],
     ['src/features/transfers/CreateTransferScreen.tsx', /showToast\(`Transfer sent to /],
     ['app/(cashier)/cashier/incoming.tsx', /showToast\(`Stock from \$\{transfer\.from_branch_name\} added to your branch`\)/],
     ['app/(cashier)/cashier/incoming.tsx', /showToast\('Issue reported to Main Branch'\)/],

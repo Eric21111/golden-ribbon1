@@ -55,7 +55,7 @@ function getGroups(isMain: boolean): SidebarGroup[] {
               selectedIcon: 'cube',
               children: [
                 { label: 'Send Stock', href: '/manager/transfers/create', icon: 'paper-plane-outline', selectedIcon: 'paper-plane' },
-                { label: 'Opening Stock', href: '/manager/inventory/setup', icon: 'clipboard-outline', selectedIcon: 'clipboard-outline' },
+                { label: 'Restock', href: '/manager/inventory/setup', icon: 'clipboard-outline', selectedIcon: 'clipboard-outline' },
               ],
             },
             {
@@ -65,7 +65,7 @@ function getGroups(isMain: boolean): SidebarGroup[] {
               selectedIcon: 'swap-horizontal',
               children: [
                 {
-                  label: 'Transfer Discrepancies',
+                  label: 'Transfer Inconsistencies',
                   href: '/manager/reports/transfer-discrepancies',
                   icon: 'alert-circle-outline',
                   selectedIcon: 'alert-circle',
@@ -79,25 +79,11 @@ function getGroups(isMain: boolean): SidebarGroup[] {
               selectedIcon: 'return-up-back',
               children: [
                 {
-                  label: 'Return Discrepancies',
+                  label: 'Return Inconsistencies',
                   href: '/manager/reports/return-discrepancies',
                   icon: 'alert-circle-outline',
                   selectedIcon: 'alert-circle',
                 },
-              ],
-            },
-            {
-              label: 'Reports',
-              // not a screen: it only opens the list below
-              href: '/manager/reports',
-              icon: 'stats-chart-outline',
-              selectedIcon: 'stats-chart',
-              toggleOnly: true,
-              children: [
-                { label: 'Shift Remittances', href: '/manager/reports/shift-remittances', icon: 'cash-outline', selectedIcon: 'cash' },
-                { label: 'Waste History', href: '/manager/reports/waste-history', icon: 'leaf-outline', selectedIcon: 'leaf' },
-                { label: 'Stock Corrections', href: '/manager/reports/stock-count-changes', icon: 'swap-vertical-outline', selectedIcon: 'swap-vertical' },
-                { label: 'Void Logs', href: '/manager/reports/void-logs', icon: 'create-outline', selectedIcon: 'create' },
               ],
             },
           ]
@@ -139,8 +125,7 @@ function getOwnerGroups(): SidebarGroup[] {
             { label: 'Sales Overview', href: '/owner/reports/sales-overview', icon: 'bar-chart-outline', selectedIcon: 'bar-chart' },
             { label: 'Product Sales', href: '/owner/reports/product-sales', icon: 'pricetag-outline', selectedIcon: 'pricetag' },
             { label: 'Shift Remittances', href: '/owner/reports/shift-remittances', icon: 'cash-outline', selectedIcon: 'cash' },
-            { label: 'Inventory Reconciliation', href: '/owner/reports/inventory-reconciliation', icon: 'checkmark-done-outline', selectedIcon: 'checkmark-done' },
-            { label: 'Transfer & Return Discrepancies', href: '/owner/reports/discrepancies', icon: 'alert-circle-outline', selectedIcon: 'alert-circle' },
+            { label: 'Delivery Inconsistencies', href: '/owner/reports/discrepancies', icon: 'alert-circle-outline', selectedIcon: 'alert-circle' },
             { label: 'Waste History', href: '/owner/reports/waste-history', icon: 'leaf-outline', selectedIcon: 'leaf' },
             { label: 'Stock Corrections', href: '/owner/reports/stock-count-changes', icon: 'swap-vertical-outline', selectedIcon: 'swap-vertical' },
             { label: 'Void Logs', href: '/owner/reports/void-logs', icon: 'create-outline', selectedIcon: 'create' },

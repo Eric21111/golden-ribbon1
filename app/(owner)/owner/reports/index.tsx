@@ -46,15 +46,9 @@ export default function OwnerReportsHub() {
 
         <ReportSection title="Inventory & Operations">
           <NavTile
-            icon="checkmark-done-outline"
-            accent="green"
-            title="Inventory Reconciliation"
-            onPress={() => router.push('/owner/reports/inventory-reconciliation')}
-          />
-          <NavTile
             icon="alert-circle-outline"
             accent="red"
-            title="Transfer & Return Discrepancies"
+            title="Delivery Inconsistencies"
             onPress={() => router.push('/owner/reports/discrepancies' as never)}
           />
           <NavTile

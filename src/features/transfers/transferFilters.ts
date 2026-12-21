@@ -6,14 +6,14 @@ export const OWNER_STATUS_CHOICES: Array<{ label: string; value: TransferStatusF
   { label: 'All Status', value: '' },
   { label: 'Pending', value: 'pending_receipt' },
   { label: 'Received', value: 'received' },
-  { label: 'Discrepancy', value: 'received_with_discrepancy' },
+  { label: 'Inconsistencies', value: 'received_with_discrepancy' },
 ];
 
 export const MANAGER_STATUS_CHOICES: Array<{ label: string; value: TransferStatusFilter }> = [
   { label: 'All Status', value: '' },
   { label: 'Pending', value: 'pending_receipt' },
   { label: 'Received', value: 'received' },
-  { label: 'Discrepancy', value: 'received_with_discrepancy' },
+  { label: 'Inconsistencies', value: 'received_with_discrepancy' },
 ];
 
 export function transferFilterEmptyMessage(
@@ -34,9 +34,9 @@ export function transferFilterEmptyMessage(
         message: 'Nothing is waiting for receipt. Switch to All to see history.',
       };
     case 'received':
-      return { title: 'No received transfers', message: 'No transfers without a discrepancy match this filter.' };
+      return { title: 'No received transfers', message: 'No transfers without an inconsistency match this filter.' };
     case 'received_with_discrepancy':
-      return { title: 'No discrepancy transfers', message: 'No transfers with receive differences.' };
+      return { title: 'No inconsistency transfers', message: 'No transfers with receive differences.' };
     default:
       return { title: 'No transfer history', message: 'Create a transfer to send Main Branch stock.' };
   }

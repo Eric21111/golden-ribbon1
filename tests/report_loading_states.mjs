@@ -100,6 +100,7 @@ const ui = {
   'react-native': rnw,
   'expo-router': {
     router: { push() {} },
+    useFocusEffect() {},
     useLocalSearchParams: () => params,
   },
   'expo-linear-gradient': { LinearGradient: Pass },
@@ -513,8 +514,9 @@ transferState = query({ isLoading: true, isFetching: true });
 returnState = query({ isLoading: true, isFetching: true });
 {
   const text = renderIssues();
-  assert.match(text, /LOADING:Loading transfer and return discrepancies…/);
-  assert.match(text, /Total discrepancy units:—/);
+  assert.match(text, /HEADER:Delivery Inconsistencies/);
+  assert.match(text, /LOADING:Loading delivery inconsistencies…/);
+  assert.match(text, /Total inconsistency units:—/);
   assert.match(text, /Transfer units:—/);
   assert.match(text, /Return units:—/);
   assert.doesNotMatch(text, /Transfer units:0/);
@@ -528,8 +530,8 @@ returnState = query({ isLoading: true, isFetching: true });
   const text = renderIssues();
   assert.match(text, /Transfer units:3 pcs/);
   assert.match(text, /Return units:—/);
-  assert.match(text, /Total discrepancy units:—/);
-  assert.match(text, /LOADING:Loading transfer and return discrepancies…/);
+  assert.match(text, /Total inconsistency units:—/);
+  assert.match(text, /LOADING:Loading delivery inconsistencies…/);
   assert.doesNotMatch(text, /EMPTY:No branches/);
   assert.doesNotMatch(text, /ROW:SM1/);
 }
@@ -546,7 +548,7 @@ returnState = query({
   assert.match(text, /ERROR:Unable to connect/);
   assert.match(text, /Transfer units:3 pcs/);
   assert.match(text, /Return units:—/);
-  assert.match(text, /Total discrepancy units:—/);
+  assert.match(text, /Total inconsistency units:—/);
   assert.doesNotMatch(text, /EMPTY:/);
   assert.doesNotMatch(text, /ROW:SM1/);
 }
@@ -559,7 +561,7 @@ params = { branchId: 'b1' };
   assert.match(text, /Transfer units:3 pcs/);
   assert.match(text, /Return units:—/);
   assert.doesNotMatch(text, /ROW:RET-1/);
-  assert.doesNotMatch(text, /EMPTY:No transfer or return discrepancies/);
+  assert.doesNotMatch(text, /EMPTY:No delivery inconsistencies/);
   assert.doesNotMatch(text, /Open:0/);
 }
 
@@ -567,13 +569,13 @@ transferState = query({ data: [], isLoading: false, isFetched: true });
 returnState = query({ data: [], isLoading: false, isFetched: true });
 {
   const text = renderIssues();
-  assert.match(text, /Total discrepancy units:0/);
+  assert.match(text, /Total inconsistency units:0/);
   assert.match(text, /Transfer units:0/);
   assert.match(text, /Return units:0/);
-  assert.doesNotMatch(text, /Total discrepancy units:0 pcs/);
+  assert.doesNotMatch(text, /Total inconsistency units:0 pcs/);
   assert.doesNotMatch(text, /Transfer units:0 pcs/);
   assert.doesNotMatch(text, /Return units:0 pcs/);
-  assert.match(text, /EMPTY:No transfer or return discrepancies/);
+  assert.match(text, /EMPTY:No delivery inconsistencies/);
   assert.doesNotMatch(text, /ERROR:/);
   assert.doesNotMatch(text, /LOADING:/);
 }
@@ -594,13 +596,13 @@ returnState = query({
 });
 {
   const text = renderIssues();
-  assert.match(text, /Total discrepancy units:7 pcs/);
+  assert.match(text, /Total inconsistency units:7 pcs/);
   assert.match(text, /Transfer units:3 pcs/);
   assert.match(text, /Return units:4 pcs/);
   assert.match(text, /ROW:TR-1/);
   assert.match(text, /ROW:RET-1/);
   assert.doesNotMatch(text, /LOADING:/);
-  assert.doesNotMatch(text, /Total discrepancy units:—/);
+  assert.doesNotMatch(text, /Total inconsistency units:—/);
 }
 
 const eggRecord = {
@@ -628,7 +630,7 @@ params = { branchId: 'b1' };
   const text = renderIssues();
   assert.match(text, /Transfer units:3 pcs · 2 eggs/);
   assert.match(text, /Return units:1 pc\|/);
-  assert.match(text, /Total discrepancy units:4 pcs · 2 eggs/);
+  assert.match(text, /Total inconsistency units:4 pcs · 2 eggs/);
   assert.match(text, /COUNT:3 of 3 records/);
   assert.doesNotMatch(text, /ERROR:/);
   assert.doesNotMatch(text, /EMPTY:/);
@@ -642,13 +644,13 @@ params = {};
 params = { range: 'custom' };
 {
   const text = renderIssues();
-  assert.match(text, /Total discrepancy units:—/);
+  assert.match(text, /Total inconsistency units:—/);
   assert.match(text, /Transfer units:—/);
   assert.match(text, /Return units:—/);
   assert.match(text, /EMPTY:Select a date range/);
   assert.doesNotMatch(text, /half-egg/);
   assert.doesNotMatch(text, /eggs/);
-  assert.doesNotMatch(text, /EMPTY:No transfer or return discrepancies/);
+  assert.doesNotMatch(text, /EMPTY:No delivery inconsistencies/);
 }
 transferState = query({ data: [transferRecord, eggRecord], isLoading: false, isFetched: true });
 params = { branchId: 'b1' };

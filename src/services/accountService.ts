@@ -57,8 +57,35 @@ export async function changeOwnPassword(currentPassword: string, newPassword: st
   if (updateError) throw updateError;
 }
 
+async function invokeChangeOwnEmail(currentPin: string, newEmail: string): Promise<{ email: string; confirmed: boolean }> {
+  const { data, error } = await supabase.functions.invoke('change-own-email', {
+    body: { currentPin, newEmail },
+  });
+  if (error) {
+    const context = (error as { context?: Response }).context;
+    if (context) {
+      let message = '';
+      try {
+        const details = await context.json() as { message?: string };
+        message = details.message ?? '';
+      } catch {
+        // Keep the original invocation error when the body is not JSON.
+      }
+      if (message) throw new Error(message);
+      if (context.status === 404 || context.status >= 500) {
+        throw new Error('Email update service is currently unavailable. Please try again later.');
+      }
+    }
+    throw error;
+  }
+  const payload = (data ?? {}) as { email?: unknown; confirmed?: unknown };
+  const email = typeof payload.email === 'string' && payload.email.trim() ? payload.email.trim() : newEmail;
+  return { email, confirmed: payload.confirmed !== false };
+}
+
 /**
- * Requests an email change for the currently authenticated Auth user only.
+ * Updates the email of the currently authenticated Auth user immediately after
+ * verifying their current 6-digit PIN server-side (no email verification code).
  * Authorization is enforced server-side for Owner / Main Branch Manager.
  */
 export async function changeOwnEmail(currentPassword: string, newEmail: string): Promise<ChangeOwnEmailResult> {
@@ -75,32 +102,25 @@ export async function changeOwnEmail(currentPassword: string, newEmail: string):
   if (!nextEmail) {
     throw new Error('Enter a valid email address.');
   }
-  if (nextEmail.toLowerCase() === user.email.trim().toLowerCase()) {
+  if (nextEmail === user.email.trim().toLowerCase()) {
     throw new Error('New email must be different from the current email.');
   }
 
-  const { data: verified, error: verifyError } = await supabase.auth.signInWithPassword({
-    email: user.email,
-    password: currentPassword,
-  });
-  if (verifyError) throw verifyError;
-  if (!verified.user || verified.user.id !== user.id) {
-    throw new Error('Your session has expired. Sign in again.');
+  const updated = await invokeChangeOwnEmail(currentPassword, nextEmail);
+
+  const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+  let activeEmail = refreshed.user?.email?.trim() ?? '';
+  if (refreshError || activeEmail.toLowerCase() !== updated.email.toLowerCase()) {
+    const { data: reauthed } = await supabase.auth.signInWithPassword({
+      email: updated.email,
+      password: currentPassword,
+    });
+    activeEmail = reauthed.user?.email?.trim() || updated.email;
   }
 
-  const { data: updated, error: updateError } = await supabase.auth.updateUser({
-    email: nextEmail,
-  });
-  if (updateError) throw updateError;
-
-  const nextUser = updated.user ?? verified.user;
-  const currentEmail = nextUser.email?.trim() || user.email;
-  const pendingEmail = pendingEmailFromUser(nextUser);
-  const confirmed = currentEmail.toLowerCase() === nextEmail.toLowerCase();
-
   return {
-    currentEmail,
-    pendingEmail: confirmed ? null : (pendingEmail ?? nextEmail),
-    confirmed,
+    currentEmail: activeEmail || updated.email,
+    pendingEmail: null,
+    confirmed: true,
   };
 }

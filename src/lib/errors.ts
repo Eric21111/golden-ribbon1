@@ -268,6 +268,7 @@ export function getChangeEmailErrorMessage(error: unknown): string {
   const message = readErrorMessage(error).toLowerCase();
 
   if (
+    message.includes('current pin is incorrect') ||
     message.includes('invalid login credentials') ||
     message.includes('invalid_credentials') ||
     message.includes('invalid credentials')
@@ -292,7 +293,8 @@ export function getChangeEmailErrorMessage(error: unknown): string {
   if (
     message.includes('already registered') ||
     message.includes('already been registered') ||
-    message.includes('already exists')
+    message.includes('already exists') ||
+    message.includes('email_exists')
   ) {
     return 'That email is already registered.';
   }
@@ -316,6 +318,13 @@ export function getChangeEmailErrorMessage(error: unknown): string {
   }
   if (message.includes('rate limit') || message.includes('too many')) {
     return 'Too many email-change attempts. Please try again later.';
+  }
+  if (
+    message.includes('service is currently unavailable') ||
+    message.includes('requested function was not found') ||
+    message.includes('relay error')
+  ) {
+    return 'Email update service is currently unavailable. Please try again later.';
   }
   if (isNetworkError(message)) {
     return 'Unable to connect. Check your internet connection and try again.';
